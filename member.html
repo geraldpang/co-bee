@@ -344,6 +344,17 @@ body { height: 100%; background: #F4F6F8; font-family: -apple-system, BlinkMacSy
   .hp-pt-name { font-size: 13px; font-weight: 600; color: #1a1a18; }
   .hp-pt-lines { font-size: 11.5px; color: #888780; margin-top: 3px; line-height: 1.5; }
   .hp-pt-amt { font-size: 14px; font-weight: 700; color: #007A77; white-space: nowrap; }
+  .hp-pt-scroll.on { max-height: 202px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; margin-top: 8px; padding: 0 4px 2px 0; border-top: 0.5px solid #E0DFD8; border-bottom: 0.5px solid #E0DFD8; }
+  .g-field label { display: block; font-size: 12px; color: #5F5E5A; margin-bottom: 4px; }
+  .g-field label span { color: #E24B4A; }
+  .g-field input { width: 100%; box-sizing: border-box; height: 42px; border: 0.5px solid #D3D1C7; border-radius: 8px; padding: 0 12px; font-size: 14px; font-family: inherit; color: #1a1a18; background: white; outline: none; }
+  .g-field input:focus { border-color: #009A97; box-shadow: 0 0 0 2px rgba(0,154,151,0.15); }
+  .g-field .g-err { display: none; font-size: 11px; color: #B23A39; margin-top: 4px; }
+  .g-field.bad input { border: 1px solid #E24B4A; }
+  .g-field.bad .g-err { display: block; }
+  .g-check { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: #4A4945; cursor: pointer; line-height: 1.35; }
+  .g-check input { width: 17px; height: 17px; margin: 1px 0 0; accent-color: #009A97; flex-shrink: 0; }
+    .hp-pt-more { font-size: 11px; color: #888780; text-align: center; margin-top: 6px; }
 
   /* Payment success pop-up (after CONFIRM PAYMENT with a PayNow screenshot) */
   .pay-ok-overlay {
@@ -1343,8 +1354,9 @@ select:focus { border-color: #009A97; }
 
 
   /* Payment screen — editable item rows */
-  .hp-step { width:26px; height:26px; border-radius:50%; border:0.5px solid #D3D1C7; background:white; cursor:pointer; font-size:16px; line-height:1; color:#1a1a18; font-family:inherit; display:flex; align-items:center; justify-content:center; padding:0; }
-  .hp-step.plus { border:none; background:#009A97; color:white; }
+  .hp-stepper { display:flex; align-items:center; border:0.5px solid #D3D1C7; border-radius:22px; overflow:hidden; }
+  .hp-step { width:34px; height:32px; border:none; background:white; cursor:pointer; font-size:17px; line-height:1; color:#4A4945; font-family:inherit; display:flex; align-items:center; justify-content:center; padding:0; }
+  .hp-step.plus { background:#009A97; color:white; }
   .hp-del { display:inline-flex; align-items:center; gap:4px; background:none; border:none; padding:0; font-size:11px; font-weight:500; color:#888780; cursor:pointer; font-family:inherit; }
   .hp-del:hover { color:#E24B4A; }
 
@@ -1860,7 +1872,7 @@ select:focus { border-color: #009A97; }
 
       <!-- Notes + Please note combined card -->
       <div style="background:white;border-radius:12px;border:0.5px solid #e0dfd8;margin:10px 14px 0;overflow:hidden;">
-        <div style="padding:12px 14px 10px;border-bottom:0.5px solid #f0f0f0;">
+        <div style="padding:12px 14px;">
           <div style="font-size:11px;font-weight:600;color:#888780;letter-spacing:0.06em;margin-bottom:8px;">PLEASE NOTE</div>
           <div style="display:flex;flex-direction:column;gap:5px;">
             <div style="display:flex;gap:7px;font-size:12px;color:#888780;align-items:flex-start;">
@@ -1872,10 +1884,6 @@ select:focus { border-color: #009A97; }
               <span>More information: <a href="https://sss.com" style="color:#009A97;text-decoration:underline;">sss.com</a></span>
             </div>
           </div>
-        </div>
-        <div style="padding:12px 14px;">
-          <div style="font-size:11px;font-weight:600;color:#888780;letter-spacing:0.06em;margin-bottom:6px;">NOTES TO THE HOST</div>
-          <textarea id="ev1-notes" placeholder="Optional message to the host..." style="width:100%;height:64px;border:0.5px solid #D3D1C7;border-radius:8px;padding:8px 10px;font-size:12px;font-family:inherit;outline:none;resize:none;background:#FAFAF8;"></textarea>
         </div>
       </div>
 
@@ -1889,63 +1897,39 @@ select:focus { border-color: #009A97; }
     <!-- SCREEN HITPAY: Payment — order details + HitPay payment, styled to match Screen 1 -->
     <div id="ev-screen-hitpay" style="display:none;">
 
-      <!-- Order + event card (same card language as Screen 1 header card) -->
-      <div style="background:white;border-radius:14px;margin:12px 14px 0;overflow:hidden;border:0.5px solid #e0dfd8;box-shadow:0 1px 8px rgba(0,0,0,0.05);">
-        <div style="text-align:center;padding:12px 14px 10px;border-bottom:0.5px solid #f0f0f0;">
-          <div style="font-size:11px;font-weight:600;color:#888780;letter-spacing:0.08em;">CHECKOUT</div>
-          <div id="hp-event-title" style="font-size:12px;color:#888780;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Groupbuy Event</div>
-        </div>
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;padding:12px 14px 10px;">
-          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-            <div id="hp-host-av" style="width:40px;height:40px;border-radius:50%;background:#E8971A;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:white;flex-shrink:0;">MC</div>
-            <div style="min-width:0;">
-              <div id="hp-host" style="font-size:13px;font-weight:600;color:#1a1a18;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Minh Cong</div>
-              <div id="hp-group" style="font-size:11px;color:#888780;">M6 group</div>
-            </div>
-          </div>
-          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;">
-            <div style="text-align:right;line-height:1.25;">
-              <div id="hp-coll-date" style="font-size:12px;font-weight:600;color:#E8971A;">22-05-2026</div>
-              <div id="hp-coll-time" style="font-size:11px;color:#E8971A;">10AM - 5PM</div>
-            </div>
-            <div id="hp-buys" style="background:#f0f0f0;color:#888780;font-size:11px;font-weight:700;border-radius:20px;padding:3px 10px;">1 BUY</div>
-          </div>
-        </div>
-        <div style="padding:0 14px 14px;">
-          <div id="hp-paymode" class="hp-pt-badge">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-            Pay Together available
-          </div>
-          <div style="display:grid;grid-template-columns:80px 1fr;gap:6px 0;font-size:12px;">
-            <span style="color:#888780;">Closing</span><span id="hp-closing" style="color:#5F5E5A;font-weight:500;">15-05-2026</span>
-            <span style="color:#888780;">Collection</span><span id="hp-collection" style="color:#5F5E5A;font-weight:500;">22-05-2026</span>
-            <span style="color:#888780;">Address</span><span id="hp-address" style="color:#5F5E5A;font-weight:500;">Simei Street 1</span>
-          </div>
-        </div>
-      </div>
 
-      <!-- Items card (CART — same header style as Screen 1 ITEMS) -->
-      <div style="background:white;border-radius:14px;border:0.5px solid #e0dfd8;margin:10px 14px 0;overflow:hidden;">
-        <div style="padding:10px 14px;border-bottom:0.5px solid #f0f0f0;">
-          <div style="font-size:11px;font-weight:600;color:#888780;letter-spacing:0.06em;">CART</div>
+      <!-- Order + event card — compact: host + group on the CHECKOUT line, then the
+           event title, collection date/time and address. Closing date, BUY count and the
+           Pay Together pill are left out here (the Pay Together card below covers it). -->
+      <div style="background:white;border-radius:14px;margin:12px 14px 0;overflow:hidden;border:0.5px solid #e0dfd8;box-shadow:0 1px 8px rgba(0,0,0,0.05);">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:0.5px solid #f0f0f0;">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            <div id="hp-host-av" style="width:24px;height:24px;border-radius:50%;background:#E8971A;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:white;flex-shrink:0;">MC</div>
+            <div style="font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><span id="hp-host" style="font-weight:600;color:#1a1a18;">Minh Cong</span> <span style="color:#888780;">·</span> <span id="hp-group" style="color:#888780;">M6 group</span></div>
+          </div>
+          <div style="font-size:11px;font-weight:600;color:#888780;letter-spacing:0.08em;flex-shrink:0;">CHECKOUT CART</div>
+        </div>
+        <div style="padding:10px 14px 12px;display:flex;flex-direction:column;gap:7px;">
+          <div id="hp-event-title" style="font-size:15px;font-weight:700;color:#1a1a18;line-height:1.3;">Groupbuy Event</div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:#5F5E5A;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#888780" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><rect x="3" y="5" width="18" height="16" rx="2"/><line x1="16" y1="3" x2="16" y2="7"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="3" y1="11" x2="21" y2="11"/></svg>
+            <span>Collect <span id="hp-coll-date" style="font-weight:600;">22-05-2026</span>, <span id="hp-coll-time">10AM - 5PM</span></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:#5F5E5A;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#888780" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+            <span id="hp-address">Simei Street 1</span>
+          </div>
+        </div>
+      
+        <!-- Items live in the same card as the event (one "Your order" card) -->
+        <div style="margin:0 14px;border-top:1px dashed #D3D1C7;"></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px 2px;">
+          <div style="font-size:11px;font-weight:600;color:#888780;letter-spacing:0.08em;">ITEMS · <span id="hp-item-count">0</span></div>
+          <button onclick="cancelHitPay()" style="background:none;border:none;padding:4px 0;font-size:12px;font-weight:600;color:#5F5E5A;cursor:pointer;font-family:inherit;">Edit items</button>
         </div>
         <div id="hp-items"></div>
-      </div>
-
-      <!-- Totals (same teal-light band as Screen 1 Order Total) -->
-      <div style="margin:10px 14px 0;border-radius:12px;overflow:hidden;border:0.5px solid #e0dfd8;">
-        <div style="background:white;padding:12px 14px;display:flex;flex-direction:column;gap:7px;font-size:12px;">
-          <div style="display:flex;justify-content:space-between;"><span style="color:#888780;">Total</span><span id="hp-subtotal" style="color:#1a1a18;font-weight:500;">$0.00</span></div>
-          <div id="hp-row-discount" style="display:flex;justify-content:space-between;"><span style="color:#888780;">Discount</span><span id="hp-discount" style="color:#1a1a18;font-weight:500;">$0.00</span></div>
-          <div id="hp-row-admin" style="display:flex;justify-content:space-between;"><span style="color:#888780;">Admin fee</span><span id="hp-admin" style="color:#1a1a18;font-weight:500;">$0.00</span></div>
-          <div id="hp-row-delivery" style="display:flex;justify-content:space-between;align-items:center;">
-            <span style="color:#888780;">Delivery</span>
-            <span id="hp-delivery" style="color:#1a1a18;font-weight:500;">$0.00</span>
-          </div>
-        </div>
-        <div style="background:#E0F5F5;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;border-top:0.5px solid #80CCCB;">
-          <span style="font-size:13px;font-weight:600;color:#007A77;">Final</span>
-          <span id="hp-final" style="font-size:18px;font-weight:700;color:#007A77;">$0.00</span>
+        <div style="display:flex;justify-content:space-between;padding:10px 14px 12px;border-top:0.5px solid #f0f0f0;font-size:13px;">
+          <span style="color:#888780;">Items subtotal</span><span id="hp-items-subtotal" style="font-weight:600;color:#1a1a18;">$0.00</span>
         </div>
       </div>
 
@@ -1957,10 +1941,57 @@ select:focus { border-color: #009A97; }
         <div id="hp-pt-list"></div>
       </div>
 
-      <!-- Notes to the host (carried over from Screen 1) -->
+      <!-- Payment summary — "Total to pay" includes any Pay Together orders -->
+      <div style="margin:10px 14px 0;border-radius:12px;overflow:hidden;border:0.5px solid #e0dfd8;background:white;">
+        <div style="padding:12px 14px 2px;font-size:11px;font-weight:600;color:#888780;letter-spacing:0.06em;">PAYMENT SUMMARY</div>
+        <div style="padding:8px 14px 12px;display:flex;flex-direction:column;gap:7px;font-size:13px;">
+          <div style="display:flex;justify-content:space-between;"><span style="color:#5F5E5A;">This order · <span id="hp-sum-count">0</span> items</span><span id="hp-subtotal" style="color:#1a1a18;">$0.00</span></div>
+          <div id="hp-row-discount" style="display:flex;justify-content:space-between;"><span style="color:#5F5E5A;">Discount</span><span id="hp-discount" style="color:#1a1a18;">$0.00</span></div>
+          <div id="hp-row-admin" style="display:flex;justify-content:space-between;"><span style="color:#5F5E5A;">Admin fee</span><span id="hp-admin" style="color:#1a1a18;">$0.00</span></div>
+          <div id="hp-row-delivery" style="display:flex;justify-content:space-between;"><span style="color:#5F5E5A;">Delivery</span><span id="hp-delivery" style="color:#1a1a18;">$0.00</span></div>
+          <div id="hp-row-pt" style="display:none;justify-content:space-between;"><span style="color:#5F5E5A;">Pay Together · <span id="hp-pt-count">0 orders</span></span><span id="hp-pt-amt" style="color:#1a1a18;">$0.00</span></div>
+        </div>
+        <div style="background:#E0F5F5;padding:12px 14px;display:flex;justify-content:space-between;align-items:baseline;border-top:0.5px solid #80CCCB;">
+          <span style="font-size:14px;font-weight:700;color:#007A77;">Total to pay</span>
+          <span id="hp-final" style="font-size:20px;font-weight:800;color:#007A77;">$0.00</span>
+        </div>
+      </div>
+
+      <!-- Your details — guest checkout only (no co·bee account). Sits below Total to pay
+           so guests see the price before typing; errors show right above Make Payment. -->
+      <div id="hp-guest-card" style="display:none;background:white;border-radius:12px;border:0.5px solid #e0dfd8;margin:10px 14px 0;padding:12px 14px;">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px;">
+          <div style="font-size:11px;font-weight:600;color:#888780;letter-spacing:0.06em;">YOUR DETAILS</div>
+          <div style="font-size:12px;color:#5F5E5A;">Have an account? <button onclick="guestLogIn()" style="background:none;border:none;padding:0;font-size:12px;font-weight:700;color:#007A77;text-decoration:underline;cursor:pointer;font-family:inherit;">Log in</button></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="g-field"><label for="g-name">Name <span>*</span></label><input id="g-name" type="text" autocomplete="name" oninput="guestClearError(this)"><div class="g-err">Enter your name</div></div>
+          <div class="g-field"><label for="g-mobile">Mobile <span>*</span></label><input id="g-mobile" type="tel" inputmode="tel" autocomplete="tel" placeholder="8123 4567" oninput="guestClearError(this)"><div class="g-err">Enter your mobile number</div></div>
+          <div class="g-field"><label for="g-email">E-mail <span>*</span></label><input id="g-email" type="email" autocomplete="email" placeholder="name@example.com" oninput="guestClearError(this)"><div class="g-err">Enter a valid e-mail</div></div>
+          <label class="g-check"><input type="checkbox" id="g-create">Create a co·bee account to track and manage your orders</label>
+          <label class="g-check"><input type="checkbox" id="g-remember">Remember name and mobile on this device</label>
+        </div>
+      </div>
+
+      <!-- Note to the host (the only place it is written; not on the event page) -->
       <div style="background:white;border-radius:12px;border:0.5px solid #e0dfd8;margin:10px 14px 0;padding:12px 14px;">
-        <div style="font-size:11px;font-weight:600;color:#888780;letter-spacing:0.06em;margin-bottom:6px;">NOTES TO THE HOST</div>
-        <textarea id="hp-notes" placeholder="Optional message to the host..." style="width:100%;height:64px;border:0.5px solid #D3D1C7;border-radius:8px;padding:8px 10px;font-size:12px;font-family:inherit;outline:none;resize:none;background:#FAFAF8;"></textarea>
+        <label for="hp-notes" style="display:block;font-size:11px;font-weight:600;color:#888780;letter-spacing:0.06em;margin-bottom:6px;">NOTE TO THE HOST <span style="font-weight:400;letter-spacing:0;">(optional)</span></label>
+        <textarea id="hp-notes" placeholder="Collecting after 3pm, thanks!" style="width:100%;height:56px;border:0.5px solid #D3D1C7;border-radius:8px;padding:8px 10px;font-size:13px;font-family:inherit;outline:none;resize:none;background:#FAFAF8;box-sizing:border-box;"></textarea>
+      </div>
+
+      <!-- DEV-ONLY: preview Checkout with / without Pay Together. Lives inside the
+           Checkout screen so it only shows there. Not part of the real product UI. -->
+      <div class="dev-view-toggle dev-pay-toggle" onclick="toggleDevPaymentMode()" title="Dev only: which payment the event uses — PayNow (QR + screenshot) or payment gateway (Stripe)" style="bottom:128px;">
+        <span class="dev-pay-toggle-label">Payment: PayNow</span>
+        <div class="dev-switch"></div>
+      </div>
+      <div class="dev-view-toggle" id="dev-guest-toggle" onclick="toggleDevGuest()" title="Dev only: preview Checkout as a guest (no co·bee account)" style="bottom:90px;">
+        <span id="dev-guest-toggle-label">Guest checkout off</span>
+        <div class="dev-switch"></div>
+      </div>
+      <div class="dev-view-toggle pt-dev admin-on" id="dev-pt-toggle" onclick="toggleDevPayTogether()" title="Dev only: preview Checkout with or without Pay Together" style="bottom:52px;">
+        <span id="dev-pt-toggle-label">Pay Together on</span>
+        <div class="dev-switch"></div>
       </div>
 
       <!-- Actions (same pair as Screen 1) -->
@@ -1971,7 +2002,76 @@ select:focus { border-color: #009A97; }
     </div>
 
     <!-- SCREEN QR: PayNow QR + screenshot upload (after Make Payment) -->
+    <!-- SCREEN GATEWAY: card / wallet payment through the payment gateway (after Make Payment).
+         Gateway-neutral wording; the provider is a setting. The real app redirects to the
+         gateway's hosted payment page and returns here when it reports success or cancel. -->
+    <div id="ev-screen-gateway" style="display:none;">
+      <!-- DEV-ONLY: switch payment type on the payment screen too -->
+      <div class="dev-view-toggle dev-pay-toggle" onclick="toggleDevPaymentMode()" title="Dev only: which payment the event uses — PayNow (QR + screenshot) or payment gateway (Stripe)" style="bottom:52px;">
+        <span class="dev-pay-toggle-label">Payment: PayNow</span>
+        <div class="dev-switch"></div>
+      </div>
+
+      <!-- After Make Payment the real app leaves co·bee for the gateway's hosted page (Stripe
+           Checkout) and comes back on success / cancel. PROTOTYPE: that page is shown as a
+           static, labelled screenshot of the Stripe sandbox — not a working form. -->
+      <div style="margin:12px 14px 0;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+          <div style="font-size:11px;font-weight:700;color:#888780;letter-spacing:0.06em;">PROTOTYPE · STRIPE CHECKOUT (SCREENSHOT)</div>
+          <div style="font-size:12px;color:#5F5E5A;">Order <span id="gw-ordernum" style="font-weight:700;color:#1a1a18;">1</span> · <span id="gw-amount" style="font-weight:700;color:#1a1a18;">$0.00</span></div>
+        </div>
+        <figure style="margin:0;">
+          <a href="uploads/stripe-sandbox-checkout.jpg" target="_blank" rel="noopener" style="display:block;border:0.5px solid #D3D1C7;border-radius:10px;overflow:hidden;background:white;box-shadow:0 1px 8px rgba(0,0,0,0.05);">
+            <img src="uploads/stripe-sandbox-checkout.jpg" alt="Screenshot of Stripe's sandbox checkout page (reference only)" style="display:block;width:100%;height:auto;">
+          </a>
+          <figcaption style="font-size:11px;color:#888780;margin-top:6px;">Screenshot of the Stripe sandbox page the member is sent to · not interactive · tap to view full size</figcaption>
+        </figure>
+      </div>
+
+      <div id="gw-sim" style="margin:12px 14px 0;border:1px dashed #B4B2A9;border-radius:12px;padding:12px 14px;background:#FAFAF8;">
+        <div style="font-size:12px;color:#5F5E5A;margin-bottom:10px;line-height:1.45;">Choose what Stripe reports back to co·bee:</div>
+        <div style="display:flex;gap:8px;">
+          <button onclick="gatewayResult(false)" style="flex:1;height:42px;border:0.5px solid #D3D1C7;border-radius:8px;background:white;font-size:13px;font-weight:600;color:#5F5E5A;cursor:pointer;font-family:inherit;">Payment cancelled</button>
+          <button onclick="gatewayResult(true)" style="flex:1;height:42px;border:none;border-radius:8px;background:#1a1a18;font-size:13px;font-weight:600;color:white;cursor:pointer;font-family:inherit;">Payment succeeded</button>
+        </div>
+      </div>
+
+      <div style="margin:12px 14px 28px;">
+        <button onclick="backFromGateway()" style="width:100%;height:46px;border:0.5px solid #D3D1C7;border-radius:10px;background:white;font-size:14px;font-weight:600;color:#888780;cursor:pointer;font-family:inherit;">Back to checkout</button>
+      </div>
+    </div>
+
+    <!-- SCREEN PAID: the only thing shown after a successful payment — same for PayNow
+         and the payment gateway. "View order receipt" opens the order receipt page. -->
+    <div id="ev-screen-paid" style="display:none;padding:20px 14px 32px;">
+      <div style="position:relative;max-width:420px;margin:0 auto;display:flex;flex-direction:column;align-items:center;text-align:center;">
+        <div style="width:64px;height:64px;border-radius:50%;background:#009A97;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(0,154,151,0.28);margin-top:8px;">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        </div>
+        <div style="display:inline-flex;align-items:center;gap:5px;margin-top:16px;padding:4px 12px;border-radius:99px;background:#E0F5F5;border:0.5px solid #80CCCB;font-size:12px;font-weight:700;color:#007A77;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
+          Paid via <span id="paid-via">PayNow</span>
+        </div>
+        <div style="font-size:22px;font-weight:800;color:#1a1a18;margin-top:12px;">Payment successful!</div>
+        <div style="font-size:14px;color:#5F5E5A;margin-top:6px;line-height:1.45;">Your payment has been confirmed. Your order with <strong id="paid-host" style="color:#1a1a18;">Minh Cong</strong> is all set.</div>
+        <div style="width:100%;box-sizing:border-box;margin-top:18px;background:#FAFAF8;border:0.5px solid #E0DFD8;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:12px;font-size:13px;text-align:left;">
+          <div style="display:flex;justify-content:space-between;gap:12px;"><span style="color:#888780;">Event</span><span id="paid-event" style="font-weight:600;color:#1a1a18;text-align:right;">—</span></div>
+          <div style="display:flex;justify-content:space-between;gap:12px;"><span style="color:#888780;">Order Ref</span><span id="paid-ref" style="font-weight:600;color:#007A77;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">—</span></div>
+          <div style="display:flex;justify-content:space-between;gap:12px;"><span style="color:#888780;">Paid on</span><span id="paid-on" style="font-weight:600;color:#1a1a18;">—</span></div>
+          <div style="display:flex;justify-content:space-between;gap:12px;"><span style="color:#888780;">Collection</span><span id="paid-collect" style="font-weight:600;color:#1a1a18;">—</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-top:12px;border-top:1px dashed #D3D1C7;"><span style="font-weight:700;color:#1a1a18;">Total paid</span><span id="paid-amount" style="font-size:20px;font-weight:800;color:#007A77;">$0.00</span></div>
+        </div>
+        <button onclick="paidViewOrder()" style="width:100%;height:52px;margin-top:18px;background:#009A97;border:none;border-radius:14px;font-size:15px;font-weight:700;color:white;cursor:pointer;font-family:inherit;box-shadow:0 4px 14px rgba(0,154,151,0.25);">View order receipt</button>
+        <button onclick="switchTab('purchase')" style="margin-top:12px;background:none;border:none;padding:6px;font-size:14px;font-weight:600;color:#009A97;cursor:pointer;font-family:inherit;">Go to My Purchase</button>
+      </div>
+    </div>
+
     <div id="ev-screen-qr" style="display:none;">
+      <!-- DEV-ONLY: switch payment type on the payment screen too -->
+      <div class="dev-view-toggle dev-pay-toggle" onclick="toggleDevPaymentMode()" title="Dev only: which payment the event uses — PayNow (QR + screenshot) or payment gateway (Stripe)" style="bottom:52px;">
+        <span class="dev-pay-toggle-label">Payment: PayNow</span>
+        <div class="dev-switch"></div>
+      </div>
 
       <!-- Order header card -->
       <div style="background:white;border-radius:14px;margin:12px 14px 0;overflow:hidden;border:0.5px solid #e0dfd8;box-shadow:0 1px 8px rgba(0,0,0,0.05);">
@@ -2041,151 +2141,68 @@ select:focus { border-color: #009A97; }
     </div>
 
     <!-- SCREEN 2: Order confirmation + payment -->
-    <div id="ev-screen-2" style="display:none;padding:14px 14px 32px;">
-
-      <!-- Order header -->
-      <div style="text-align:center;margin-bottom:16px;">
-        <div style="font-size:11px;font-weight:600;color:#888780;letter-spacing:0.08em;margin-bottom:4px;">ORDER CONFIRMED</div>
-        <div style="font-size:22px;font-weight:700;color:#1a1a18;">Order #<span id="ev2-ordernum">1</span></div>
-      </div>
-
-      <!-- Event info card - matches screen 1 style -->
-      <div style="background:white;border-radius:14px;border:0.5px solid #e0dfd8;overflow:hidden;margin-bottom:12px;box-shadow:0 1px 6px rgba(0,0,0,0.04);">
-        <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px 10px;">
-          <div style="display:flex;align-items:center;gap:10px;">
-            <div style="width:40px;height:40px;border-radius:50%;background:#009A97;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:white;flex-shrink:0;">M6</div>
-            <div><div style="font-size:13px;font-weight:600;color:#1a1a18;">M6 group</div><div style="font-size:11px;color:#888780;">Minh Cong</div></div>
+    <div id="ev-screen-2" style="display:none;">
+      <!-- ORDER RECEIPT (after payment) — same card design as Checkout, read-only.
+           Filled from the paid order by renderOrderDetails(). -->
+      <div style="background:white;border-radius:14px;margin:12px 14px 0;overflow:hidden;border:0.5px solid #e0dfd8;box-shadow:0 1px 8px rgba(0,0,0,0.05);">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:0.5px solid #f0f0f0;">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            <div id="od-host-av" style="width:24px;height:24px;border-radius:50%;background:#E8971A;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:white;flex-shrink:0;">MC</div>
+            <div style="font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><span id="od-host" style="font-weight:600;color:#1a1a18;">Minh Cong</span> <span style="color:#888780;">·</span> <span id="od-group" style="color:#888780;">M6 group</span></div>
           </div>
-          <div style="text-align:right;">
-            <div id="ev2-buys" style="background:#f0f0f0;color:#888780;font-size:11px;font-weight:700;border-radius:20px;padding:3px 10px;display:inline-block;">1 BUY</div>
+          <div style="font-size:11px;font-weight:600;color:#888780;letter-spacing:0.08em;flex-shrink:0;">ORDER RECEIPT · #<span id="ev2-ordernum" style="color:#1a1a18;">1</span></div>
+        </div>
+        <div style="padding:10px 14px 12px;display:flex;flex-direction:column;gap:7px;">
+          <div id="ev2-title" style="font-size:15px;font-weight:700;color:#1a1a18;line-height:1.3;">Groupbuy Event</div>
+          <span id="ev2-desc" style="display:none;"></span><span id="ev2-buys" style="display:none;"></span>
+          <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:#5F5E5A;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#888780" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><rect x="3" y="5" width="18" height="16" rx="2"/><line x1="16" y1="3" x2="16" y2="7"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="3" y1="11" x2="21" y2="11"/></svg>
+            <span>Collect <span id="od-coll-date" style="font-weight:600;">—</span><span id="od-coll-time"></span></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:#5F5E5A;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#888780" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+            <span id="od-address">—</span>
           </div>
         </div>
-        <div style="border-top:0.5px solid #f0f0f0;padding:12px 14px;">
-          <div id="ev2-title" style="font-size:13px;font-weight:600;color:#1a1a18;margin-bottom:3px;"></div>
-          <div id="ev2-desc" style="font-size:12px;color:#1a1a18;margin-bottom:10px;"></div>
-          <div style="display:grid;grid-template-columns:80px 1fr;gap:5px 0;font-size:12px;">
-            <span style="color:#888780;">Closing:</span><span style="color:#1a1a18;">15-05-2026</span>
-            <span style="color:#888780;">Collection:</span><span style="color:#1a1a18;">29-05-2026</span>
-            <span style="color:#888780;">Address:</span><span style="color:#1a1a18;">Simei Street 1</span>
-          </div>
-          <!-- No Cancel Order: members can't cancel an order themselves -->
-          <div style="display:flex;justify-content:flex-end;gap:14px;margin-top:10px;">
-            <button style="background:none;border:none;font-size:12px;font-weight:600;color:#009A97;cursor:pointer;font-family:inherit;padding:0;">Edit</button>
-          </div>
+        <div style="margin:0 14px;border-top:1px dashed #D3D1C7;"></div>
+        <div style="padding:10px 14px 2px;font-size:11px;font-weight:600;color:#888780;letter-spacing:0.08em;">ITEMS · <span id="od-item-count">0</span></div>
+        <div id="od-items"></div>
+        <div style="display:flex;justify-content:space-between;padding:10px 14px 12px;border-top:0.5px solid #f0f0f0;font-size:13px;">
+          <span style="color:#888780;">Items subtotal</span><span id="od-items-subtotal" style="font-weight:600;color:#1a1a18;">$0.00</span>
         </div>
       </div>
 
-            <!-- Order summary card -->
-      <div style="background:white;border-radius:14px;border:0.5px solid #e0dfd8;overflow:hidden;margin-bottom:12px;box-shadow:0 1px 6px rgba(0,0,0,0.04);">
-        <div style="padding:12px 14px;border-bottom:0.5px solid #f0f0f0;">
-          <div style="font-size:11px;font-weight:600;color:#888780;letter-spacing:0.06em;margin-bottom:12px;">ORDER SUMMARY</div>
-          <!-- Items -->
-          <div style="display:flex;flex-direction:column;gap:0;">
-
-            <!-- Regular item -->
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;padding:8px 0;border-bottom:0.5px solid #f8f8f8;">
-              <div style="flex:1;">
-                <div style="font-size:12px;font-weight:600;color:#1a1a18;">Spec</div>
-                <div style="font-size:11px;color:#888780;margin-top:1px;">Frame: Blue · Lens: Clear</div>
-              </div>
-              <div style="text-align:right;flex-shrink:0;margin-left:12px;">
-                <div style="font-size:12px;color:#888780;">QTY: 1</div>
-                <div style="font-size:13px;font-weight:600;color:#1a1a18;">$20.00</div>
-              </div>
-            </div>
-
-            <!-- Item with option - different option -->
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;padding:8px 0;border-bottom:0.5px solid #f8f8f8;">
-              <div style="flex:1;">
-                <div style="font-size:12px;font-weight:600;color:#1a1a18;">Spec</div>
-                <div style="font-size:11px;color:#888780;margin-top:1px;">Frame: Red · Lens: Tinted</div>
-              </div>
-              <div style="text-align:right;flex-shrink:0;margin-left:12px;">
-                <div style="font-size:12px;color:#888780;">QTY: 1</div>
-                <div style="font-size:13px;font-weight:600;color:#1a1a18;">$20.00</div>
-              </div>
-            </div>
-
-            <!-- Toothpaste -->
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;padding:8px 0;border-bottom:0.5px solid #f8f8f8;">
-              <div style="flex:1;">
-                <div style="font-size:12px;font-weight:600;color:#1a1a18;">Toothpaste</div>
-                <div style="font-size:11px;color:#888780;margin-top:1px;">Clean teeth</div>
-              </div>
-              <div style="text-align:right;flex-shrink:0;margin-left:12px;">
-                <div style="font-size:12px;color:#888780;">QTY: 2</div>
-                <div style="font-size:13px;font-weight:600;color:#1a1a18;">$4.00</div>
-              </div>
-            </div>
-
-            <!-- Chestnut split case -->
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;padding:8px 0;">
-              <div style="flex:1;">
-                <div style="font-size:12px;font-weight:600;color:#1a1a18;">Chestnut</div>
-                <div style="font-size:11px;color:#888780;margin-top:1px;">Individual (split case · 1/6)</div>
-              </div>
-              <div style="text-align:right;flex-shrink:0;margin-left:12px;">
-                <div style="font-size:12px;color:#888780;">QTY: 1</div>
-                <div style="font-size:13px;font-weight:600;color:#1a1a18;">$3.00</div>
-              </div>
-            </div>
-
-          </div>
+      <!-- Payment summary — same as Checkout, ending in Total paid, plus how it was paid -->
+      <div style="margin:10px 14px 0;border-radius:12px;overflow:hidden;border:0.5px solid #e0dfd8;background:white;">
+        <div style="padding:12px 14px 2px;font-size:11px;font-weight:600;color:#888780;letter-spacing:0.06em;">PAYMENT SUMMARY</div>
+        <div style="padding:8px 14px 12px;display:flex;flex-direction:column;gap:7px;font-size:13px;">
+          <div style="display:flex;justify-content:space-between;"><span style="color:#5F5E5A;">This order · <span id="od-sum-count">0</span> items</span><span id="ev2-total" style="color:#1a1a18;">$0.00</span></div>
+          <div id="od-row-discount" style="display:flex;justify-content:space-between;"><span style="color:#5F5E5A;">Discount</span><span id="ev2-discount" style="color:#1a1a18;">$0.00</span></div>
+          <div id="od-row-admin" style="display:flex;justify-content:space-between;"><span style="color:#5F5E5A;">Admin fee</span><span id="ev2-admin" style="color:#1a1a18;">$0.00</span></div>
+          <div id="od-row-delivery" style="display:flex;justify-content:space-between;align-items:center;"><span style="color:#5F5E5A;">Delivery</span><span><span id="ev2-delivery-tbc" style="display:none;font-size:10px;font-weight:700;color:#888780;background:#F1EFE8;border-radius:5px;padding:1px 6px;margin-right:6px;">TBC</span><span id="ev2-delivery" style="color:#1a1a18;">$0.00</span></span></div>
+          <div id="od-row-pt" style="display:none;justify-content:space-between;"><span style="color:#5F5E5A;">Pay Together · <span id="od-pt-count">0 orders</span></span><span id="od-pt-amt" style="color:#1a1a18;">$0.00</span></div>
         </div>
-        <!-- Totals -->
-        <div style="padding:12px 14px;">
-          <div style="display:flex;flex-direction:column;gap:7px;font-size:12px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span style="color:#888780;">Subtotal</span>
-              <span id="ev2-total" style="color:#1a1a18;font-weight:500;">$47.00</span>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <div style="display:flex;align-items:center;gap:6px;">
-                <span style="color:#888780;">Discount</span>
-              </div>
-              <span id="ev2-discount" style="color:#888780;">$0.00</span>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <div style="display:flex;align-items:center;gap:6px;">
-                <span style="color:#888780;">Delivery</span>
-                <span id="ev2-delivery-tbc" style="font-size:10px;color:#888780;background:#f0f0f0;border-radius:4px;padding:1px 5px;">TBC</span>
-              </div>
-              <span id="ev2-delivery" style="color:#888780;">$0.00</span>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span style="color:#888780;">Admin fee</span>
-              <span id="ev2-admin" style="color:#888780;">$0.00</span>
-            </div>
-          </div>
-          <div style="margin-top:10px;padding-top:10px;border-top:0.5px solid #e0dfd8;display:flex;justify-content:space-between;align-items:center;">
-            <span style="font-size:14px;font-weight:700;color:#1a1a18;">Total</span>
-            <span id="ev2-final" style="font-size:18px;font-weight:700;color:#1a1a18;">$47.00</span>
-          </div>
+        <div style="background:#E0F5F5;padding:12px 14px;display:flex;justify-content:space-between;align-items:baseline;border-top:0.5px solid #80CCCB;">
+          <span style="font-size:14px;font-weight:700;color:#007A77;">Total paid</span>
+          <span id="ev2-final" style="font-size:20px;font-weight:800;color:#007A77;">$0.00</span>
         </div>
-        <div style="padding:12px 14px;border-top:0.5px solid #f0f0f0;background:#FAFAF8;">
-          <div style="font-size:10px;font-weight:600;color:#888780;letter-spacing:0.06em;margin-bottom:6px;">NOTES TO THE HOST</div>
-          <textarea style="width:100%;height:56px;border:0.5px solid #D3D1C7;border-radius:8px;padding:8px 10px;font-size:12px;font-family:inherit;outline:none;resize:none;background:white;" placeholder="Optional notes..."></textarea>
+        <div style="padding:10px 14px 12px;display:flex;flex-direction:column;gap:6px;font-size:12px;">
+          <div style="display:flex;justify-content:space-between;"><span style="color:#888780;">Paid via</span><span id="od-paid-via" style="font-weight:600;color:#1a1a18;">PayNow</span></div>
+          <div style="display:flex;justify-content:space-between;"><span style="color:#888780;">Paid on</span><span id="od-paid-on" style="font-weight:600;color:#1a1a18;">—</span></div>
+          <div style="display:flex;justify-content:space-between;"><span style="color:#888780;">Order Ref</span><span id="od-ref" style="font-weight:600;color:#007A77;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">—</span></div>
+          <span id="ev2-payamt" style="display:none;"></span>
         </div>
       </div>
 
-            <!-- Payment confirmation card (PayNow screenshot submitted) -->
-      <div style="background:white;border-radius:14px;border:0.5px solid #e0dfd8;overflow:hidden;margin-bottom:16px;box-shadow:0 1px 6px rgba(0,0,0,0.04);">
-        <div style="padding:18px 14px;display:flex;align-items:center;gap:12px;">
-          <div style="width:42px;height:42px;border-radius:50%;background:#E8F8EF;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#27AE60" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-          </div>
-          <div>
-            <div style="font-size:14px;font-weight:700;color:#1a1a18;">Payment Submitted</div>
-            <div style="font-size:11px;color:#888780;">Paid <strong id="ev2-payamt" style="color:#1a1a18;">$0.00</strong> via PayNow · host will verify your screenshot</div>
-          </div>
-        </div>
+      <!-- Note to the host — read-only after payment; hidden when empty -->
+      <div id="od-note-card" style="display:none;background:white;border-radius:12px;border:0.5px solid #e0dfd8;margin:10px 14px 0;padding:12px 14px;">
+        <div style="font-size:11px;font-weight:600;color:#888780;letter-spacing:0.06em;margin-bottom:6px;">NOTE TO THE HOST</div>
+        <div id="od-note" style="font-size:13px;color:#1a1a18;line-height:1.45;white-space:pre-wrap;"></div>
       </div>
 
-            <!-- Confirm button -->
-      <button onclick="confirmPayment()" style="width:100%;height:52px;background:#009A97;border:none;border-radius:12px;font-size:15px;font-weight:700;color:white;cursor:pointer;font-family:inherit;letter-spacing:0.05em;box-shadow:0 4px 14px rgba(0,154,151,0.3);">
-        Done
-      </button>
-
+      <div style="margin:14px 14px 32px;">
+        <button onclick="switchTab('purchase')" style="width:100%;height:48px;background:#009A97;border:none;border-radius:10px;font-size:14px;font-weight:700;color:white;cursor:pointer;font-family:inherit;">Go to My Purchase</button>
+      </div>
     </div>
 
   </div>
@@ -4933,6 +4950,8 @@ function showDetail(title, desc, host, group, daysLeft, ordersPlaced, shared) {
   document.getElementById('ev-screen-2').style.display = 'none';
   document.getElementById('ev-screen-hitpay').style.display = 'none';
   document.getElementById('ev-screen-qr').style.display = 'none';
+  document.getElementById('ev-screen-gateway').style.display = 'none';
+  document.getElementById('ev-screen-paid').style.display = 'none';
   CURRENT_ORDER_NO = '';
   PT_SELECTED = {};
   var hpNotes = document.getElementById('hp-notes'); if (hpNotes) hpNotes.value = '';
@@ -5228,9 +5247,8 @@ function populatePaymentScreen(subtotal) {
 
   renderHpItems();
 
-  // Notes typed on the order screen carry over to Checkout
-  var n1 = document.getElementById('ev1-notes'), n2 = document.getElementById('hp-notes');
-  if (n1 && n2) n2.value = n1.value;
+  // The note to the host is written on Checkout only (no note box on the event page);
+  // it is kept when the member goes Back and returns, and cleared for a new event.
 
 }
 
@@ -5252,28 +5270,25 @@ function renderHpItems() {
   var img = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#80CCCB" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>';
   var trash = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
   var rows = '';
+  var itemCount = 0;
   catalogue.forEach(function (it) {
     var qEl = document.getElementById(it.id);
     var qty = qEl ? parseInt(qEl.textContent || 0) : 0;
     if (!qty) return;
+    itemCount += qty;
     var line = qty * it.price;
     if (it.id === 'p7' && qty >= 3) line -= 3;   // Sticker Pack per-product discount
-    rows += '<div class="hp-item" style="display:flex;gap:12px;align-items:center;padding:12px 14px;border-top:0.5px solid #f0f0f0;">'
-      + '<div style="width:48px;height:48px;border-radius:8px;background:#E0F5F5;flex-shrink:0;display:flex;align-items:center;justify-content:center;">' + img + '</div>'
+    // Summary row: quantity is read-only (changed via "Edit items"), but each item can be removed (with Undo)
+    rows += '<div class="hp-item" style="display:flex;gap:12px;align-items:center;padding:10px 14px;border-top:0.5px solid #f0f0f0;">'
+      + '<div style="width:40px;height:40px;border-radius:8px;background:#E0F5F5;flex-shrink:0;display:flex;align-items:center;justify-content:center;">' + img + '</div>'
       + '<div style="flex:1;min-width:0;">'
-      +   '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;">'
-      +     '<div style="font-size:13px;font-weight:600;color:#1a1a18;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + it.name + '</div>'
-      +     '<div style="font-size:14px;font-weight:700;color:#009A97;flex-shrink:0;">$' + line.toFixed(2) + '</div>'
-      +   '</div>'
-      +   (it.desc ? '<div style="font-size:11px;color:#888780;margin-top:1px;">' + it.desc + '</div>' : '')
-      +   '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;">'
-      +     '<button class="hp-del" title="Remove item" onclick="hpRemoveItem(\'' + it.id + '\')">' + trash + '<span>Remove</span></button>'
-      +     '<div style="display:flex;align-items:center;gap:10px;">'
-      +       '<button class="hp-step" onclick="hpChangeQty(\'' + it.id + '\',-1)">−</button>'
-      +       '<span style="font-size:14px;font-weight:700;min-width:18px;text-align:center;color:#1a1a18;">' + qty + '</span>'
-      +       '<button class="hp-step plus" onclick="hpChangeQty(\'' + it.id + '\',1)">+</button>'
-      +     '</div>'
-      +   '</div>'
+      +   '<div style="font-size:13px;font-weight:600;color:#1a1a18;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + it.name + '</div>'
+      +   '<div style="font-size:11px;color:#888780;margin-top:1px;">' + (it.desc ? it.desc + ' · ' : '') + '$' + it.price.toFixed(2) + ' each</div>'
+      +   '<button class="hp-del" style="margin-top:6px;" aria-label="Remove ' + it.name + ' from order" onclick="hpRemoveItem(\'' + it.id + '\')">' + trash + '<span>Remove</span></button>'
+      + '</div>'
+      + '<div style="text-align:right;flex-shrink:0;">'
+      +   '<div style="font-size:14px;font-weight:700;color:#009A97;">$' + line.toFixed(2) + '</div>'
+      +   '<div style="font-size:11px;color:#888780;margin-top:1px;">Qty ' + qty + '</div>'
       + '</div></div>';
   });
   var empty = !rows;
@@ -5293,6 +5308,10 @@ function renderHpItems() {
   var amt = computeOrderAmounts(updateTotal2());
   var finalAmt = amt.payable;
   setText('hp-subtotal', money(amt.subtotal));
+  setText('hp-items-subtotal', money(amt.subtotal));
+  setText('hp-item-count', itemCount);
+  setText('hp-sum-count', itemCount);
+  CO_ITEM_COUNT = itemCount;
   setText('hp-discount', amt.discount > 0 ? '-' + money(amt.discount) : '$0.00');
   document.getElementById('hp-row-discount').style.display = amt.discount > 0 ? 'flex' : 'none';
   setText('hp-admin', money(amt.adminFee));
@@ -5379,9 +5398,19 @@ var EVENT_PAY_TOGETHER = true;
 var UNPAID_ORDERS = [
   { id: 'u1', title: 'Moi nua', host: 'Minh Cong', group: 'M6 group', collect: '01-12-2025', amount: 24.00 },
   { id: 'u2', title: 'Japanese Snacks Restock', host: 'Minh Cong', group: 'M6 group', collect: '06-12-2025', amount: 18.50 },
-  { id: 'u3', title: 'Fresh Durian Box', host: 'Minh Cong', group: 'M6 group', collect: '13-12-2025', amount: 32.00 }
+  { id: 'u3', title: 'Fresh Durian Box', host: 'Minh Cong', group: 'M6 group', collect: '13-12-2025', amount: 32.00 },
+  // Extra samples so the list passes 5 events and shows the in-card scroll
+  { id: 'u4', title: 'Korean Kimchi Bulk Buy', host: 'Minh Cong', group: 'M6 group', collect: '20-12-2025', amount: 15.00 },
+  { id: 'u5', title: 'Organic Eggs (30s)', host: 'Minh Cong', group: 'M6 group', collect: '27-12-2025', amount: 12.60 },
+  { id: 'u6', title: 'CNY Pineapple Tarts', host: 'Minh Cong', group: 'M6 group', collect: '10-01-2026', amount: 28.00 }
 ];
+/* Pay Together shows at most 4 events at a time: "This order" pinned on top plus
+   3 others; past 4 events the others scroll inside the card. */
+var PT_SCROLL_AFTER = 4;
 var PT_SELECTED = {};          // unpaid order id -> true when ticked
+// Guest checkout (no co·bee account): shows Your details; Pay Together needs an
+// account to find past unpaid orders, so it is hidden for guests.
+var GUEST_CHECKOUT = false;
 var PT_THIS_AMOUNT = 0;
 
 function unpaidWithThisHost() {
@@ -5394,14 +5423,31 @@ function ptSelectedOrders() {
 function payTogetherTotal() {
   return PT_THIS_AMOUNT + ptSelectedOrders().reduce(function (s, o) { return s + o.amount; }, 0);
 }
+/* Checkout totals: "Total to pay" and the sticky bar include any Pay Together
+   orders the member ticked; "This order" rows stay this event only. */
+var CO_ITEM_COUNT = 0;
 function renderPayTogether(thisAmount) {
+  renderPayTogetherCard(thisAmount);
+  var picked = (EVENT_PAY_TOGETHER && !GUEST_CHECKOUT) ? ptSelectedOrders() : [];
+  var ptAmt = picked.reduce(function (s, o) { return s + o.amount; }, 0);
+  var total = thisAmount + ptAmt;
+  function setText(id, v) { var el = document.getElementById(id); if (el) el.textContent = v; }
+  var ptRow = document.getElementById('hp-row-pt');
+  if (ptRow) ptRow.style.display = picked.length ? 'flex' : 'none';
+  setText('hp-pt-count', picked.length + (picked.length === 1 ? ' order' : ' orders'));
+  setText('hp-pt-amt', money(ptAmt));
+  setText('hp-final', money(total));
+  var pay = document.getElementById('hp-pay-btn');
+  if (pay && !pay.disabled) pay.textContent = picked.length ? 'Make Payment · ' + money(total) : 'Make Payment';
+}
+function renderPayTogetherCard(thisAmount) {
   PT_THIS_AMOUNT = thisAmount;
   var others = unpaidWithThisHost();
   var badge = document.getElementById('hp-paymode');
   var card = document.getElementById('hp-pt-card');
   if (badge) badge.style.display = EVENT_PAY_TOGETHER ? 'inline-flex' : 'none';
   if (!card) return;
-  if (!EVENT_PAY_TOGETHER || !others.length) { card.style.display = 'none'; PT_SELECTED = {}; return; }
+  if (!EVENT_PAY_TOGETHER || GUEST_CHECKOUT || !others.length) { card.style.display = 'none'; PT_SELECTED = {}; return; }
   card.style.display = 'block';
   var title = document.getElementById('ev1-title').textContent || 'This event';
   document.getElementById('hp-pt-sub').textContent = 'You have ' + others.length + ' other unpaid event' + (others.length > 1 ? 's' : '') + ' with ' + CURRENT_EVENT.host + '. Tick the ones to pay in the same payment.';
@@ -5409,6 +5455,8 @@ function renderPayTogether(thisAmount) {
       '<div class="hp-pt-name">' + title + ' <span class="hp-pt-tag">This order</span></div>' +
       '<div class="hp-pt-lines">' + (CURRENT_EVENT.group || '') + '</div></div>' +
       '<div class="hp-pt-amt">$' + thisAmount.toFixed(2) + '</div></div>';
+  var scrolls = others.length + 1 > PT_SCROLL_AFTER;
+  html += '<div id="hp-pt-scroll" class="hp-pt-scroll' + (scrolls ? ' on' : '') + '">';
   others.forEach(function (o) {
     var on = !!PT_SELECTED[o.id];
     html += '<div class="hp-pt-opt' + (on ? ' sel' : '') + '" onclick="togglePayTogether(\'' + o.id + '\')" role="checkbox" aria-checked="' + on + '">' +
@@ -5416,11 +5464,72 @@ function renderPayTogether(thisAmount) {
       '<div class="hp-pt-lines">' + o.group + ' · Collection ' + o.collect + '</div></div>' +
       '<div class="hp-pt-amt">$' + o.amount.toFixed(2) + '</div></div>';
   });
+  html += '</div>';
+  if (scrolls) html += '<div class="hp-pt-more">Scroll to see all ' + (others.length + 1) + ' events</div>';
   var n = ptSelectedOrders().length + 1, total = payTogetherTotal();
   html += '<div class="hp-pt-sum"><span>' + n + (n === 1 ? ' event' : ' events') + ' selected</span><strong>$' + total.toFixed(2) + '</strong></div>';
+  // Re-rendering resets the inner scroll, so keep the member's place in the list
+  var oldScroll = document.getElementById('hp-pt-scroll');
+  var keepTop = oldScroll ? oldScroll.scrollTop : 0;
   document.getElementById('hp-pt-list').innerHTML = html;
+  var newScroll = document.getElementById('hp-pt-scroll');
+  if (newScroll) newScroll.scrollTop = keepTop;
   var pay = document.getElementById('hp-pay-btn');
   if (pay && !pay.disabled) pay.textContent = n > 1 ? 'Make Payment · $' + total.toFixed(2) : 'Make Payment';
+}
+// DEV-ONLY: flips the event's Pay Together setting so Checkout can be previewed
+// without it. Off = the Pay Together card and summary row are not shown at all.
+function toggleDevPayTogether() {
+  EVENT_PAY_TOGETHER = !EVENT_PAY_TOGETHER;
+  var t = document.getElementById('dev-pt-toggle');
+  var l = document.getElementById('dev-pt-toggle-label');
+  if (t) t.classList.toggle('admin-on', EVENT_PAY_TOGETHER);
+  if (l) l.textContent = EVENT_PAY_TOGETHER ? 'Pay Together on' : 'Pay Together off';
+  renderPayTogether(PT_THIS_AMOUNT);
+}
+// DEV-ONLY: preview Checkout as a guest. In the real app this follows sign-in state.
+function toggleDevGuest() { setGuestCheckout(!GUEST_CHECKOUT); }
+function setGuestCheckout(on) {
+  GUEST_CHECKOUT = on;
+  var t = document.getElementById('dev-guest-toggle');
+  var l = document.getElementById('dev-guest-toggle-label');
+  if (t) t.classList.toggle('admin-on', on);
+  if (l) l.textContent = on ? 'Guest checkout on' : 'Guest checkout off';
+  var card = document.getElementById('hp-guest-card');
+  if (card) card.style.display = on ? 'block' : 'none';
+  document.querySelectorAll('#hp-guest-card .g-field').forEach(function (f) { f.classList.remove('bad'); });
+  renderPayTogether(PT_THIS_AMOUNT);
+}
+// Prototype: "Log in" just switches back to the member view.
+function guestLogIn() {
+  setGuestCheckout(false);
+  showToast('Logged in as ' + CURRENT_USER_NAME, 'success');
+}
+function guestClearError(input) {
+  var f = input.closest('.g-field'); if (f) f.classList.remove('bad');
+}
+// Required: name, mobile (8 digits, SG), e-mail. Marks every bad field, scrolls to the first.
+function guestDetailsValid() {
+  if (!GUEST_CHECKOUT) return true;
+  var checks = [
+    ['g-name', function (v) { return v.trim().length > 0; }],
+    ['g-mobile', function (v) { return /^[689]\d{7}$/.test(v.replace(/[\s+-]/g, '').replace(/^65/, '')); }],
+    ['g-email', function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()); }]
+  ];
+  var first = null;
+  checks.forEach(function (c) {
+    var el = document.getElementById(c[0]);
+    var ok = el && c[1](el.value);
+    el.closest('.g-field').classList.toggle('bad', !ok);
+    if (!ok && !first) first = el;
+  });
+  if (first) {
+    first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    first.focus({ preventScroll: true });
+    showToast('Please fill in your details', 'warning');
+    return false;
+  }
+  return true;
 }
 function togglePayTogether(id) {
   PT_SELECTED[id] = !PT_SELECTED[id];
@@ -5428,6 +5537,7 @@ function togglePayTogether(id) {
 }
 
 function makePayment() {
+  if (!guestDetailsValid()) return;
   var finalTxt = '$' + payTogetherTotal().toFixed(2);
   // The order is created here (not on Checkout), so the number is assigned now
   if (!CURRENT_ORDER_NO) CURRENT_ORDER_NO = String(Math.floor(Math.random() * 10) + 1);
@@ -5439,6 +5549,8 @@ function makePayment() {
   var ptCount = ptSelectedOrders().length ? ptSelectedOrders().length + 1 : 0;
   document.getElementById('qr-event-title').textContent = ptCount ? title + ' + ' + (ptCount - 1) + ' more · Pay Together' : title;
   if (ptCount) ref += '-pt' + ptCount;
+  LAST_PAY_REF = ref;
+  if (PAYMENT_MODE === 'gateway') { showGatewayScreen(orderNo, ptCount ? title + ' + ' + (ptCount - 1) + ' more · Pay Together' : title, finalTxt); return; }
   document.getElementById('qr-amount').textContent = finalTxt;
   document.getElementById('qr-amount-inline').textContent = finalTxt;
   document.getElementById('qr-paynow').textContent = HOST_PAYNOW;
@@ -5448,6 +5560,109 @@ function makePayment() {
   renderFakeQr();
   document.getElementById('ev-screen-hitpay').style.display = 'none';
   document.getElementById('ev-screen-qr').style.display = 'block';
+  document.getElementById('view-event-detail').scrollTop = 0;
+}
+
+/* Payment mode — set per event in hosting.html › Payment options.
+   'paynow'  : PayNow QR + screenshot upload (no platform fee)
+   'gateway' : card / wallets via the payment gateway's hosted page (provider is a setting) */
+var PAYMENT_MODE = 'paynow';
+function toggleDevPaymentMode() {
+  PAYMENT_MODE = PAYMENT_MODE === 'paynow' ? 'gateway' : 'paynow';
+  var gw = PAYMENT_MODE === 'gateway';
+  document.querySelectorAll('.dev-pay-toggle').forEach(function (t) { t.classList.toggle('admin-on', gw); });
+  document.querySelectorAll('.dev-pay-toggle-label').forEach(function (l) { l.textContent = gw ? 'Payment: Gateway (Stripe)' : 'Payment: PayNow'; });
+  // On a payment screen, swap straight to the other payment screen for the same order
+  var onQr = document.getElementById('ev-screen-qr').style.display === 'block';
+  var onGw = document.getElementById('ev-screen-gateway').style.display === 'block';
+  if (onQr || onGw) {
+    document.getElementById('ev-screen-qr').style.display = 'none';
+    document.getElementById('ev-screen-gateway').style.display = 'none';
+    makePayment();
+  }
+}
+function showGatewayScreen(orderNo, title, amountTxt) {
+  function setText(id, v) { var el = document.getElementById(id); if (el) el.textContent = v; }
+  setText('gw-ordernum', orderNo);
+  setText('gw-event-title', title);
+  setText('gw-amount', amountTxt);
+  setText('gw-amount-inline', amountTxt);
+  setText('gw-host', CURRENT_EVENT.host || 'the host');
+  document.getElementById('ev-screen-hitpay').style.display = 'none';
+  document.getElementById('ev-screen-gateway').style.display = 'block';
+  document.getElementById('view-event-detail').scrollTop = 0;
+}
+function gatewayResult(ok) {
+  if (ok) {
+    showPaymentResult(document.getElementById('gw-amount').textContent);
+  } else {
+    // Real app: Stripe's cancel link returns the member to Checkout
+    document.getElementById('ev-screen-gateway').style.display = 'none';
+    document.getElementById('ev-screen-hitpay').style.display = 'block';
+    document.getElementById('view-event-detail').scrollTop = 0;
+    showToast('Payment cancelled — you have not been charged', 'warning');
+  }
+}
+var LAST_PAY_REF = '';
+// Gateway provider shown on the result ("Paid via …"); a setting, kept out of the flow logic
+var GATEWAY_NAME = 'Stripe';
+// Shared result for both payment types: only the payment result screen is shown
+function showPaymentResult(amountTxt) {
+  function setText(id, v) { var el = document.getElementById(id); if (el) el.textContent = v; }
+  setText('paid-via', PAYMENT_MODE === 'gateway' ? GATEWAY_NAME : 'PayNow');
+  setText('paid-amount', amountTxt);
+  setText('paid-host', CURRENT_EVENT.host || 'the host');
+  setText('paid-event', document.getElementById('ev1-title').textContent || '—');
+  setText('paid-ref', LAST_PAY_REF || '—');
+  var cd = document.getElementById('hp-coll-date');
+  setText('paid-collect', cd ? cd.textContent : '—');
+  var d = new Date(), mon = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  setText('paid-on', d.getDate() + ' ' + mon[d.getMonth()] + ' ' + d.getFullYear() + ', ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2));
+  ['ev-screen-hitpay', 'ev-screen-qr', 'ev-screen-gateway', 'ev-screen-2'].forEach(function (id) {
+    var el = document.getElementById(id); if (el) el.style.display = 'none';
+  });
+  document.getElementById('ev-screen-paid').style.display = 'block';
+  document.getElementById('view-event-detail').scrollTop = 0;
+}
+// Order receipt page: same cards as Checkout, read-only, filled from the paid order
+function renderOrderDetails() {
+  function txt(id) { var el = document.getElementById(id); return el ? el.textContent : ''; }
+  function setText(id, v) { var el = document.getElementById(id); if (el) el.textContent = v; }
+  function showRow(id, srcId) { var a = document.getElementById(id), b = document.getElementById(srcId); if (a && b) a.style.display = b.style.display; }
+  setText('od-host', txt('hp-host')); setText('od-group', txt('hp-group')); setText('od-host-av', txt('hp-host-av'));
+  setText('ev2-title', txt('hp-event-title'));
+  setText('od-coll-date', txt('hp-coll-date'));
+  setText('od-coll-time', txt('hp-coll-time') ? ', ' + txt('hp-coll-time') : '');
+  setText('od-address', txt('hp-address'));
+  // Items: Checkout's rows without the Remove buttons
+  var items = document.getElementById('od-items');
+  items.innerHTML = document.getElementById('hp-items').innerHTML;
+  items.querySelectorAll('.hp-del').forEach(function (b) { b.remove(); });
+  setText('od-item-count', txt('hp-item-count')); setText('od-sum-count', txt('hp-sum-count'));
+  setText('od-items-subtotal', txt('hp-items-subtotal'));
+  showRow('od-row-discount', 'hp-row-discount'); showRow('od-row-admin', 'hp-row-admin');
+  showRow('od-row-pt', 'hp-row-pt');
+  setText('od-pt-count', txt('hp-pt-count')); setText('od-pt-amt', txt('hp-pt-amt'));
+  var amt = computeOrderAmounts(updateTotal2());
+  var dRow = document.getElementById('od-row-delivery');
+  if (dRow) dRow.style.display = amt.deliveryMode === 'none' ? 'none' : 'flex';
+  if (amt.deliveryMode === 'tbc') setText('ev2-delivery', '');   // just the TBC tag, no $0.00
+  setText('ev2-final', txt('paid-amount'));
+  setText('od-paid-via', txt('paid-via')); setText('od-paid-on', txt('paid-on')); setText('od-ref', txt('paid-ref'));
+  var note = (document.getElementById('hp-notes') || {}).value || '';
+  setText('od-note', note.trim());
+  document.getElementById('od-note-card').style.display = note.trim() ? 'block' : 'none';
+}
+// "View order receipt" -> the order receipt page
+function paidViewOrder() {
+  renderOrderDetails();
+  document.getElementById('ev-screen-paid').style.display = 'none';
+  document.getElementById('ev-screen-2').style.display = 'block';
+  document.getElementById('view-event-detail').scrollTop = 0;
+}
+function backFromGateway() {
+  document.getElementById('ev-screen-gateway').style.display = 'none';
+  document.getElementById('ev-screen-hitpay').style.display = 'block';
   document.getElementById('view-event-detail').scrollTop = 0;
 }
 
@@ -5537,10 +5752,9 @@ function confirmQrPayment() {
     setTimeout(function () { up.style.borderColor = '#80CCCB'; }, 1500);
     return;
   }
-  document.getElementById('ev-screen-qr').style.display = 'none';
-  document.getElementById('ev-screen-2').style.display = 'block';
-  document.getElementById('view-event-detail').scrollTop = 0;
-  openPayOkModal();
+  // Same result as the payment gateway: Order Confirmed with the success block (no pop-up)
+  var tw = document.getElementById('toast-wrap'); if (tw) tw.innerHTML = '';
+  showPaymentResult(document.getElementById('qr-amount').textContent);
 }
 
 /* Payment success pop-up: confirms the PayNow screenshot went to the host,
@@ -5564,8 +5778,6 @@ function closePayOkModal() {
 }
 
 function cancelHitPay() {
-  var n1 = document.getElementById('ev1-notes'), n2 = document.getElementById('hp-notes');
-  if (n1 && n2) n1.value = n2.value;
   document.getElementById('ev-screen-hitpay').style.display = 'none';
   document.getElementById('ev-screen-1').style.display = 'block';
   document.getElementById('view-event-detail').scrollTop = 0;
@@ -5575,7 +5787,7 @@ function hitPayPaymentComplete() {
   document.getElementById('ev-screen-hitpay').style.display = 'none';
   document.getElementById('ev-screen-2').style.display = 'block';
   document.getElementById('view-event-detail').scrollTop = 0;
-  showToast('Payment received via HitPay', 'success');
+  showToast('Payment received', 'success');
 }
 
 function confirmPayment() {
@@ -5636,6 +5848,8 @@ function showDetail(title, desc, host, group, daysLeft, ordersPlaced, shared) {
   document.getElementById('ev-screen-2').style.display = 'none';
   document.getElementById('ev-screen-hitpay').style.display = 'none';
   document.getElementById('ev-screen-qr').style.display = 'none';
+  document.getElementById('ev-screen-gateway').style.display = 'none';
+  document.getElementById('ev-screen-paid').style.display = 'none';
   CURRENT_ORDER_NO = '';
   PT_SELECTED = {};
   var hpNotes = document.getElementById('hp-notes'); if (hpNotes) hpNotes.value = '';
