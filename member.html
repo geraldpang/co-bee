@@ -1889,7 +1889,7 @@ select:focus { border-color: #009A97; }
 
       <!-- Actions -->
       <div style="display:flex;gap:10px;margin:12px 14px 28px;">
-        <button onclick="showView('view-all')" style="flex:1;height:48px;border:0.5px solid #D3D1C7;border-radius:10px;background:white;font-size:14px;font-weight:600;color:#888780;cursor:pointer;font-family:inherit;">Cancel</button>
+        <button onclick="eventCancel()" style="flex:1;height:48px;border:0.5px solid #D3D1C7;border-radius:10px;background:white;font-size:14px;font-weight:600;color:#888780;cursor:pointer;font-family:inherit;">Cancel</button>
         <button onclick="placeOrder2()" style="flex:2;height:48px;background:#009A97;border:none;border-radius:10px;font-size:14px;font-weight:700;color:white;cursor:pointer;font-family:inherit;">Place Order</button>
       </div>
     </div>
@@ -1996,7 +1996,7 @@ select:focus { border-color: #009A97; }
 
       <!-- Actions (same pair as Screen 1) -->
       <div style="display:flex;gap:10px;margin:12px 14px 28px;">
-        <button onclick="cancelHitPay()" style="flex:1;height:48px;border:0.5px solid #D3D1C7;border-radius:10px;background:white;font-size:14px;font-weight:600;color:#888780;cursor:pointer;font-family:inherit;">Back</button>
+        <button onclick="checkoutBack()" style="flex:1;height:48px;border:0.5px solid #D3D1C7;border-radius:10px;background:white;font-size:14px;font-weight:600;color:#888780;cursor:pointer;font-family:inherit;">Back</button>
         <button id="hp-pay-btn" onclick="makePayment()" style="flex:2;height:48px;background:#009A97;border:none;border-radius:10px;font-size:14px;font-weight:700;color:white;cursor:pointer;font-family:inherit;">Make Payment</button>
       </div>
     </div>
@@ -2806,8 +2806,9 @@ Try adding different quantities to watch the Order Total update. Discounts are w
     </div>
     <div class="purchase-feed">
 
-      <!-- 1. Awaiting payment -->
-      <div class="pcard ps-unpaid">
+      <!-- 1. Awaiting payment — amounts, item count and the items panel are filled by
+           renderPurchaseCard('p1') from PURCHASE_ORDERS, the same figures Checkout shows -->
+      <div class="pcard ps-unpaid" id="pcard-box-p1">
         <div class="pcard-head">
           <div class="pcard-host"><div class="avatar lg" style="background:#009A97;font-size:12px;">M6</div><div><div class="pcard-hname">M6 group</div><div class="pcard-hgrp">Minh Cong</div></div></div>
           <div class="pcard-meta">01-12-2025<br/>1PM – 8PM</div>
@@ -2815,31 +2816,15 @@ Try adding different quantities to watch the Order Total update. Discounts are w
         <div class="pcard-summary" onclick="togglePcard('pcard-p1')">
           <div class="pcard-title">Moi nua</div>
           <div class="pcard-summary-right">
-            <span class="pcard-total">$24.00</span>
-            <span class="pcard-icount">2 items</span>
+            <span class="pcard-total" id="pcard-total-p1">$0.00</span>
+            <span class="pcard-icount" id="pcard-icount-p1">0 items</span>
             <svg class="pcard-chevron" id="pcard-chev-p1" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
           </div>
         </div>
-        <div class="pcard-items" id="pcard-p1">
-          <div style="padding:10px 14px;border-bottom:0.5px solid #f0f0f0;">
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
-              <div><div style="font-size:12px;font-weight:600;color:#1a1a18;">Spec</div><div style="font-size:11px;color:#888780;">Frame: Blue · Lens: Clear</div></div>
-              <div style="text-align:right;"><div style="font-size:11px;color:#888780;">QTY: 2</div><div style="font-size:13px;font-weight:600;color:#1a1a18;">$40.00</div></div>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;">
-              <div><div style="font-size:12px;font-weight:600;color:#1a1a18;">Toothpaste</div><div style="font-size:11px;color:#888780;">Clean teeth</div></div>
-              <div style="text-align:right;"><div style="font-size:11px;color:#888780;">QTY: 1</div><div style="font-size:13px;font-weight:600;color:#1a1a18;">$2.00</div></div>
-            </div>
-          </div>
-          <div style="padding:8px 14px;display:flex;flex-direction:column;gap:4px;font-size:11px;background:#FAFAF8;">
-            <div style="display:flex;justify-content:space-between;"><span style="color:#888780;">Subtotal</span><span style="font-weight:500;">$42.00</span></div>
-            <div style="display:flex;justify-content:space-between;"><span style="color:#888780;">Delivery <span style="background:#f0f0f0;border-radius:3px;padding:0 4px;">TBC</span></span><span style="color:#888780;">$0.00</span></div>
-            <div style="display:flex;justify-content:space-between;font-weight:700;padding-top:4px;border-top:0.5px solid #e0dfd8;"><span>Total</span><span>$42.00</span></div>
-          </div>
-        </div>
-        <div class="pcard-action">
-          <button class="view-order-btn" onclick="alert('Order detail view coming')">View order details <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg></button>
-          <button class="pcard-cta"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>Make payment</button>
+        <div class="pcard-items" id="pcard-p1"></div>
+        <div class="pcard-action" id="pcard-action-p1">
+          <button class="view-order-btn" onclick="openPurchaseOrder('p1', false)">View order details <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg></button>
+          <button class="pcard-cta" onclick="openPurchaseOrder('p1', true)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>Make payment</button>
         </div>
       </div>
 
@@ -5396,7 +5381,7 @@ var EVENT_PAY_TOGETHER = true;
 // Sample unpaid orders (one per event). Moi nua mirrors My Purchase's
 // "Awaiting payment" card; the other two are extra samples so several can be picked.
 var UNPAID_ORDERS = [
-  { id: 'u1', title: 'Moi nua', host: 'Minh Cong', group: 'M6 group', collect: '01-12-2025', amount: 24.00 },
+  { id: 'u1', title: 'Moi nua', host: 'Minh Cong', group: 'M6 group', collect: '01-12-2025', amount: 22.10 },
   { id: 'u2', title: 'Japanese Snacks Restock', host: 'Minh Cong', group: 'M6 group', collect: '06-12-2025', amount: 18.50 },
   { id: 'u3', title: 'Fresh Durian Box', host: 'Minh Cong', group: 'M6 group', collect: '13-12-2025', amount: 32.00 },
   // Extra samples so the list passes 5 events and shows the in-card scroll
@@ -5415,7 +5400,8 @@ var PT_THIS_AMOUNT = 0;
 
 function unpaidWithThisHost() {
   var host = (CURRENT_EVENT && CURRENT_EVENT.host) || '';
-  return UNPAID_ORDERS.filter(function (o) { return o.host === host; });
+  var thisTitle = (document.getElementById('ev1-title') || {}).textContent || '';
+  return UNPAID_ORDERS.filter(function (o) { return o.host === host && o.title !== thisTitle; });
 }
 function ptSelectedOrders() {
   return unpaidWithThisHost().filter(function (o) { return PT_SELECTED[o.id]; });
@@ -5609,6 +5595,7 @@ var GATEWAY_NAME = 'Stripe';
 // Shared result for both payment types: only the payment result screen is shown
 function showPaymentResult(amountTxt) {
   function setText(id, v) { var el = document.getElementById(id); if (el) el.textContent = v; }
+  if (CO_FROM_PURCHASE) markPurchasePaid(CO_FROM_PURCHASE);
   setText('paid-via', PAYMENT_MODE === 'gateway' ? GATEWAY_NAME : 'PayNow');
   setText('paid-amount', amountTxt);
   setText('paid-host', CURRENT_EVENT.host || 'the host');
@@ -5670,6 +5657,106 @@ function backToCart() {
   document.getElementById('ev-screen-qr').style.display = 'none';
   document.getElementById('ev-screen-hitpay').style.display = 'block';
   document.getElementById('view-event-detail').scrollTop = 0;
+}
+
+/* ─── My Purchase → Checkout / Payment ───
+   An unpaid order in My Purchase reopens Checkout (CHECKOUT CART) loaded with
+   that order's items:
+     View order details → Checkout cart
+     Make payment       → straight on to the event's payment, as Make Payment on
+                          Checkout does: PayNow QR + screenshot, or the payment
+                          gateway's hosted page (PAYMENT_MODE)
+   Back on Checkout (and Cancel on the event page) returns to My Purchase.
+   Items are Screen 1 stepper ids -> qty, so the card, Checkout and payment all
+   come from one calculation (updateTotal2 + computeOrderAmounts). */
+var PURCHASE_ORDERS = {
+  p1: { orderNo: '4', title: 'Moi nua', desc: 'Fresh chestnuts and household items, collected at the usual spot.',
+        host: 'Minh Cong', group: 'M6 group', daysLeft: 3, buys: 5,
+        collectDate: '01-12-2025', collectTime: '1PM – 8PM',
+        items: { p2: 2, p3: 2 } }
+};
+var CO_FROM_PURCHASE = '';   // My Purchase card key while its order is open in Checkout / payment
+
+function loadPurchaseItems(items) {
+  ['p2', 'p3', 'p4', 'p6', 'p7'].forEach(function (id) { var el = document.getElementById(id); if (el) el.textContent = '0'; });
+  document.querySelectorAll('#ev-screen-1 [id^="ps"]').forEach(function (el) { el.textContent = '0'; });
+  Object.keys(items).forEach(function (id) { var el = document.getElementById(id); if (el) el.textContent = String(items[id]); });
+  return updateTotal2();
+}
+
+function openPurchaseOrder(key, pay) {
+  var o = PURCHASE_ORDERS[key];
+  if (!o) return;
+  showDetail(o.title, o.desc, o.host, o.group, o.daysLeft, o.buys);
+  loadPurchaseItems(o.items);
+  CO_FROM_PURCHASE = key;
+  CURRENT_ORDER_NO = o.orderNo;   // existing order: keeps its number
+  document.getElementById('ev2-ordernum').textContent = o.orderNo;
+  placeOrder2();                  // fills and shows Checkout
+  function setText(id, v) { var el = document.getElementById(id); if (el) el.textContent = v; }
+  setText('hp-collection', o.collectDate);
+  setText('hp-coll-date', o.collectDate);
+  setText('hp-coll-time', o.collectTime);
+  if (pay) makePayment();
+}
+
+function backToPurchase() {
+  CO_FROM_PURCHASE = '';
+  ['ev-screen-1', 'ev-screen-2', 'ev-screen-hitpay', 'ev-screen-qr', 'ev-screen-gateway', 'ev-screen-paid'].forEach(function (id) {
+    var el = document.getElementById(id); if (el) el.style.display = 'none';
+  });
+  switchTab('purchase');
+}
+function checkoutBack() { if (CO_FROM_PURCHASE) backToPurchase(); else cancelHitPay(); }
+function eventCancel() { if (CO_FROM_PURCHASE) backToPurchase(); else showView('view-all'); }
+
+/* Card figures — same catalogue and charges as Checkout */
+function renderPurchaseCard(key) {
+  var o = PURCHASE_ORDERS[key], panel = document.getElementById('pcard-' + key);
+  if (!o || !panel) return;
+  var rows = '', units = 0, subtotal = 0;
+  HP_CATALOGUE.forEach(function (it) {
+    var q = o.items[it.id] || 0;
+    if (!q) return;
+    var line = q * it.price;
+    if (it.id === 'p7' && q >= 3) line -= 3;
+    units += q; subtotal += line;
+    rows += '<div style="display:flex;justify-content:space-between;align-items:flex-start;padding:4px 0;">'
+      + '<div><div style="font-size:12px;font-weight:600;color:#1a1a18;">' + it.name + '</div><div style="font-size:11px;color:#888780;">' + it.desc + '</div></div>'
+      + '<div style="text-align:right;"><div style="font-size:11px;color:#888780;">QTY: ' + q + '</div><div style="font-size:13px;font-weight:600;color:#1a1a18;">' + money(line) + '</div></div></div>';
+  });
+  var a = computeOrderAmounts(subtotal);
+  function row(label, val, extra) {
+    return '<div style="display:flex;justify-content:space-between;"><span style="color:#888780;">' + label + '</span><span style="font-weight:500;' + (extra || '') + '">' + val + '</span></div>';
+  }
+  var sums = row('Subtotal', money(a.subtotal));
+  if (a.discount > 0) sums += row('Discount', '-' + money(a.discount), 'color:#009A97;');
+  if (a.adminFee > 0) sums += row('Admin fee', money(a.adminFee));
+  if (a.deliveryMode === 'flat') sums += row('Delivery', money(a.deliveryFee));
+  if (a.deliveryMode === 'tbc') sums += row('Delivery', 'TBC', 'background:#f0f0f0;border-radius:3px;padding:0 5px;color:#888780;');
+  sums += '<div style="display:flex;justify-content:space-between;font-weight:700;padding-top:4px;border-top:0.5px solid #e0dfd8;"><span>Total</span><span>' + money(a.payable) + '</span></div>';
+  panel.innerHTML = '<div style="padding:6px 14px;border-bottom:0.5px solid #f0f0f0;">' + rows + '</div>'
+    + '<div style="padding:8px 14px;display:flex;flex-direction:column;gap:4px;font-size:11px;background:#FAFAF8;">' + sums + '</div>';
+  document.getElementById('pcard-total-' + key).textContent = money(a.payable);
+  document.getElementById('pcard-icount-' + key).textContent = units + (units === 1 ? ' item' : ' items');
+}
+
+/* After paying from My Purchase: the card moves on and leaves the unpaid list.
+   PayNow waits for the host to check the screenshot; the gateway confirms payment itself. */
+function markPurchasePaid(key) {
+  var o = PURCHASE_ORDERS[key];
+  var box = document.getElementById('pcard-box-' + key), act = document.getElementById('pcard-action-' + key);
+  if (o) UNPAID_ORDERS = UNPAID_ORDERS.filter(function (u) { return u.title !== o.title; });
+  if (!box || !act) return;
+  var gw = PAYMENT_MODE === 'gateway';
+  box.classList.remove('ps-unpaid');
+  box.classList.add(gw ? 'ps-fulfill' : 'ps-pending');
+  act.querySelector('.pcard-cta').remove();
+  var st = document.createElement('div');
+  st.className = 'pcard-status';
+  st.innerHTML = '<div class="pcard-sdot"></div><span class="pcard-stxt">' + (gw ? 'Paid · to be fulfilled on ' + o.collectDate : 'Payment sent · pending host confirmation') + '</span>';
+  act.appendChild(st);
+  act.querySelector('.view-order-btn').onclick = function () { showToast('Order receipt coming', 'warning'); };
 }
 
 /* Fake QR: 29x29 modules, 3 finder patterns + seeded pseudo-random fill */
@@ -5852,6 +5939,7 @@ function showDetail(title, desc, host, group, daysLeft, ordersPlaced, shared) {
   document.getElementById('ev-screen-paid').style.display = 'none';
   CURRENT_ORDER_NO = '';
   PT_SELECTED = {};
+  CO_FROM_PURCHASE = '';
   var hpNotes = document.getElementById('hp-notes'); if (hpNotes) hpNotes.value = '';
   showView('view-event-detail');
 }
@@ -5993,6 +6081,7 @@ function applyDefaultGecFilter() {
   });
 }
 
+document.addEventListener('DOMContentLoaded', function () { renderPurchaseCard('p1'); });
 function togglePcard(id) {
   const items = document.getElementById(id);
   const chevron = document.getElementById('pcard-chev-' + id.replace('pcard-',''));
