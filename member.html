@@ -2829,7 +2829,7 @@ Try adding different quantities to watch the Order Total update. Discounts are w
       </div>
 
       <!-- 2. Pending confirmation -->
-      <div class="pcard ps-pending">
+      <div class="pcard ps-pending" id="pcard-box-p2">
         <div class="pcard-head">
           <div class="pcard-host"><div class="avatar lg" style="background:#009A97;font-size:12px;">M6</div><div><div class="pcard-hname">M6 group</div><div class="pcard-hgrp">Minh Cong</div></div></div>
           <div class="pcard-meta">20-02-2026<br/>9AM – 4PM</div>
@@ -2837,32 +2837,20 @@ Try adding different quantities to watch the Order Total update. Discounts are w
         <div class="pcard-summary" onclick="togglePcard('pcard-p2')">
           <div class="pcard-title">Bubble Tea</div>
           <div class="pcard-summary-right">
-            <span class="pcard-total">$12.00</span>
-            <span class="pcard-icount">1 item</span>
+            <span class="pcard-total" id="pcard-total-p2">$12.00</span>
+            <span class="pcard-icount" id="pcard-icount-p2"></span>
             <svg class="pcard-chevron" id="pcard-chev-p2" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
           </div>
         </div>
-        <div class="pcard-items" id="pcard-p2">
-          <div style="padding:10px 14px;border-bottom:0.5px solid #f0f0f0;">
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;">
-              <div><div style="font-size:12px;font-weight:600;color:#1a1a18;">Chestnut</div><div style="font-size:11px;color:#888780;">Individual (split case · 1/6)</div></div>
-              <div style="text-align:right;"><div style="font-size:11px;color:#888780;">QTY: 1</div><div style="font-size:13px;font-weight:600;color:#1a1a18;">$3.00</div></div>
-            </div>
-          </div>
-          <div style="padding:8px 14px;display:flex;flex-direction:column;gap:4px;font-size:11px;background:#FAFAF8;">
-            <div style="display:flex;justify-content:space-between;"><span style="color:#888780;">Subtotal</span><span style="font-weight:500;">$3.00</span></div>
-            <div style="display:flex;justify-content:space-between;font-weight:700;padding-top:4px;border-top:0.5px solid #e0dfd8;"><span>Total</span><span>$3.00</span></div>
-          </div>
-          <div class="pcard-total-row"><span class="pcard-total-lbl">Total</span><span class="pcard-total-amt">$12.00</span></div>
-        </div>
-        <div class="pcard-action">
-          <button class="view-order-btn" onclick="alert('Order detail view coming')">View order details <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg></button>
+        <div class="pcard-items" id="pcard-p2"></div>
+        <div class="pcard-action" id="pcard-action-p2">
+          <button class="view-order-btn" onclick="openPurchaseReceipt('p2')">View order receipt <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg></button>
           <div class="pcard-status"><div class="pcard-sdot"></div><span class="pcard-stxt">Pending confirmation</span></div>
         </div>
       </div>
 
       <!-- 3. To be fulfilled -->
-      <div class="pcard ps-fulfill">
+      <div class="pcard ps-fulfill" id="pcard-box-p3">
         <div class="pcard-head">
           <div class="pcard-host"><div class="avatar lg" style="background:#009A97;font-size:12px;">M5</div><div><div class="pcard-hname">M5 group</div><div class="pcard-hgrp">Minh Cong</div></div></div>
           <div class="pcard-meta">27-02-2026<br/>1PM – 8PM</div>
@@ -2870,24 +2858,20 @@ Try adding different quantities to watch the Order Total update. Discounts are w
         <div class="pcard-summary" onclick="togglePcard('pcard-p3')">
           <div class="pcard-title">M5 first event 2026</div>
           <div class="pcard-summary-right">
-            <span class="pcard-total">$66.00</span>
-            <span class="pcard-icount">4 items</span>
+            <span class="pcard-total" id="pcard-total-p3">$66.00</span>
+            <span class="pcard-icount" id="pcard-icount-p3"></span>
             <svg class="pcard-chevron" id="pcard-chev-p3" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
           </div>
         </div>
-        <div class="pcard-items" id="pcard-p3">
-          <div class="pcard-item-row"><span class="pcard-item-name">Standard pack</span><span class="pcard-item-qty">×3</span><span class="pcard-item-price">$36.00</span></div>
-          <div class="pcard-item-row"><span class="pcard-item-name">Bundle pack</span><span class="pcard-item-qty">×1</span><span class="pcard-item-price">$30.00</span></div>
-          <div class="pcard-total-row"><span class="pcard-total-lbl">Total</span><span class="pcard-total-amt">$66.00</span></div>
-        </div>
-        <div class="pcard-action">
-          <button class="view-order-btn" onclick="alert('Order detail view coming')">View order details <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg></button>
+        <div class="pcard-items" id="pcard-p3"></div>
+        <div class="pcard-action" id="pcard-action-p3">
+          <button class="view-order-btn" onclick="openPurchaseReceipt('p3')">View order receipt <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg></button>
           <div class="pcard-status"><div class="pcard-sdot"></div><span class="pcard-stxt">To be fulfilled on 27 Feb · 1PM – 8PM</span></div>
         </div>
       </div>
 
       <!-- 4. Collection day -->
-      <div class="pcard ps-ready">
+      <div class="pcard ps-ready" id="pcard-box-p4">
         <div class="pcard-head">
           <div class="pcard-host"><div class="avatar lg" style="background:#009A97;font-size:12px;">M5</div><div><div class="pcard-hname">M5 group</div><div class="pcard-hgrp">Minh Cong</div></div></div>
           <div class="pcard-meta">27-02-2026<br/>1PM – 8PM</div>
@@ -2895,24 +2879,21 @@ Try adding different quantities to watch the Order Total update. Discounts are w
         <div class="pcard-summary" onclick="togglePcard('pcard-p4')">
           <div class="pcard-title">M5 March round</div>
           <div class="pcard-summary-right">
-            <span class="pcard-total">$18.00</span>
-            <span class="pcard-icount">1 item</span>
+            <span class="pcard-total" id="pcard-total-p4">$18.00</span>
+            <span class="pcard-icount" id="pcard-icount-p4"></span>
             <svg class="pcard-chevron" id="pcard-chev-p4" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
           </div>
         </div>
-        <div class="pcard-items" id="pcard-p4">
-          <div class="pcard-item-row"><span class="pcard-item-name">Standard pack</span><span class="pcard-item-qty">×1</span><span class="pcard-item-price">$18.00</span></div>
-          <div class="pcard-total-row"><span class="pcard-total-lbl">Total</span><span class="pcard-total-amt">$18.00</span></div>
-        </div>
-        <div class="pcard-action">
-          <button class="view-order-btn" onclick="alert('Order detail view coming')">View order details <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg></button>
+        <div class="pcard-items" id="pcard-p4"></div>
+        <div class="pcard-action" id="pcard-action-p4">
+          <button class="view-order-btn" onclick="openPurchaseReceipt('p4')">View order receipt <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg></button>
           <div class="pcard-status"><div class="pcard-sdot"></div><span class="pcard-stxt">Collection today · 27 Feb · 1PM – 8PM</span></div>
           <button class="pcard-cta"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Acknowledge collection</button>
         </div>
       </div>
 
       <!-- 5. Collected awaiting host -->
-      <div class="pcard ps-collected">
+      <div class="pcard ps-collected" id="pcard-box-p5">
         <div class="pcard-head">
           <div class="pcard-host"><div class="avatar lg" style="background:#009A97;font-size:12px;">M6</div><div><div class="pcard-hname">M6 group</div><div class="pcard-hgrp">Minh Cong</div></div></div>
           <div class="pcard-meta">20-02-2026<br/>9AM – 4PM</div>
@@ -2920,23 +2901,20 @@ Try adding different quantities to watch the Order Total update. Discounts are w
         <div class="pcard-summary" onclick="togglePcard('pcard-p5')">
           <div class="pcard-title">Bubble Tea Feb</div>
           <div class="pcard-summary-right">
-            <span class="pcard-total">$8.00</span>
-            <span class="pcard-icount">1 item</span>
+            <span class="pcard-total" id="pcard-total-p5">$8.00</span>
+            <span class="pcard-icount" id="pcard-icount-p5"></span>
             <svg class="pcard-chevron" id="pcard-chev-p5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
           </div>
         </div>
-        <div class="pcard-items" id="pcard-p5">
-          <div class="pcard-item-row"><span class="pcard-item-name">Standard pack</span><span class="pcard-item-qty">×1</span><span class="pcard-item-price">$8.00</span></div>
-          <div class="pcard-total-row"><span class="pcard-total-lbl">Total</span><span class="pcard-total-amt">$8.00</span></div>
-        </div>
-        <div class="pcard-action">
-          <button class="view-order-btn" onclick="alert('Order detail view coming')">View order details <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg></button>
+        <div class="pcard-items" id="pcard-p5"></div>
+        <div class="pcard-action" id="pcard-action-p5">
+          <button class="view-order-btn" onclick="openPurchaseReceipt('p5')">View order receipt <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg></button>
           <div class="pcard-status"><div class="pcard-sdot"></div><span class="pcard-stxt">Collected — awaiting host confirmation</span></div>
         </div>
       </div>
 
       <!-- 6. Event closed -->
-      <div class="pcard ps-closed">
+      <div class="pcard ps-closed" id="pcard-box-p6">
         <div class="pcard-head">
           <div class="pcard-host"><div class="avatar lg" style="background:#B4B2A9;font-size:12px;">M6</div><div><div class="pcard-hname">M6 group</div><div class="pcard-hgrp">Minh Cong</div></div></div>
           <div class="pcard-meta">01-12-2025<br/>1PM – 8PM</div>
@@ -2944,17 +2922,14 @@ Try adding different quantities to watch the Order Total update. Discounts are w
         <div class="pcard-summary" onclick="togglePcard('pcard-p6')">
           <div class="pcard-title" style="color:#888780;">Moi nua (Dec round)</div>
           <div class="pcard-summary-right">
-            <span class="pcard-total" style="color:#888780;">$12.00</span>
-            <span class="pcard-icount">1 item</span>
+            <span class="pcard-total" id="pcard-total-p6" style="color:#888780;">$12.00</span>
+            <span class="pcard-icount" id="pcard-icount-p6"></span>
             <svg class="pcard-chevron" id="pcard-chev-p6" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
           </div>
         </div>
-        <div class="pcard-items" id="pcard-p6">
-          <div class="pcard-item-row"><span class="pcard-item-name">Standard pack</span><span class="pcard-item-qty">×1</span><span class="pcard-item-price">$12.00</span></div>
-          <div class="pcard-total-row"><span class="pcard-total-lbl">Total</span><span class="pcard-total-amt">$12.00</span></div>
-        </div>
-        <div class="pcard-action">
-          <button class="view-order-btn" style="color:#B4B2A9;cursor:default;" onclick="">View order details <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg></button>
+        <div class="pcard-items" id="pcard-p6"></div>
+        <div class="pcard-action" id="pcard-action-p6">
+          <button class="view-order-btn" onclick="openPurchaseReceipt('p6')">View order receipt <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg></button>
           <div class="pcard-status"><div class="pcard-sdot"></div><span class="pcard-stxt">Event closed</span></div>
         </div>
       </div>
@@ -5595,7 +5570,6 @@ var GATEWAY_NAME = 'Stripe';
 // Shared result for both payment types: only the payment result screen is shown
 function showPaymentResult(amountTxt) {
   function setText(id, v) { var el = document.getElementById(id); if (el) el.textContent = v; }
-  if (CO_FROM_PURCHASE) markPurchasePaid(CO_FROM_PURCHASE);
   setText('paid-via', PAYMENT_MODE === 'gateway' ? GATEWAY_NAME : 'PayNow');
   setText('paid-amount', amountTxt);
   setText('paid-host', CURRENT_EVENT.host || 'the host');
@@ -5610,6 +5584,7 @@ function showPaymentResult(amountTxt) {
   });
   document.getElementById('ev-screen-paid').style.display = 'block';
   document.getElementById('view-event-detail').scrollTop = 0;
+  if (CO_FROM_PURCHASE) markPurchasePaid(CO_FROM_PURCHASE);   // after paid-* are filled, so the card keeps them
 }
 // Order receipt page: same cards as Checkout, read-only, filled from the paid order
 function renderOrderDetails() {
@@ -5673,7 +5648,23 @@ var PURCHASE_ORDERS = {
   p1: { orderNo: '4', title: 'Moi nua', desc: 'Fresh chestnuts and household items, collected at the usual spot.',
         host: 'Minh Cong', group: 'M6 group', daysLeft: 3, buys: 5,
         collectDate: '01-12-2025', collectTime: '1PM – 8PM',
-        items: { p2: 2, p3: 2 } }
+        items: { p2: 2, p3: 2 } },
+  // Paid orders — "View order receipt" opens the ORDER RECEIPT for these
+  p2: { orderNo: '7', title: 'Bubble Tea', desc: 'Chestnut split cases, shared with the group.', host: 'Minh Cong', group: 'M6 group',
+        daysLeft: 0, buys: 6, collectDate: '20-02-2026', collectTime: '9AM – 4PM', items: { p4: 4 },
+        paidVia: 'PayNow', paidOn: '12 Feb 2026, 20:14', ref: 'bt-no7', note: '' },
+  p3: { orderNo: '12', title: 'M5 first event 2026', desc: 'First M5 group buy of the year.', host: 'Minh Cong', group: 'M5 group',
+        daysLeft: 0, buys: 14, collectDate: '27-02-2026', collectTime: '1PM – 8PM', items: { p3: 5, p2: 8 },
+        paidVia: 'Stripe', paidOn: '18 Feb 2026, 09:41', ref: 'mfe2-no12', note: 'Collecting after 3pm, thanks!' },
+  p4: { orderNo: '3', title: 'M5 March round', desc: 'March restock for the M5 group.', host: 'Minh Cong', group: 'M5 group',
+        daysLeft: 0, buys: 9, collectDate: '27-02-2026', collectTime: '1PM – 8PM', items: { p3: 1, p4: 2, p2: 1 },
+        paidVia: 'PayNow', paidOn: '21 Feb 2026, 13:05', ref: 'mmr-no3', note: '' },
+  p5: { orderNo: '9', title: 'Bubble Tea Feb', desc: 'February round of the bubble tea buy.', host: 'Minh Cong', group: 'M6 group',
+        daysLeft: 0, buys: 11, collectDate: '20-02-2026', collectTime: '9AM – 4PM', items: { p7: 2 },
+        paidVia: 'Stripe', paidOn: '10 Feb 2026, 18:22', ref: 'btf-no9', note: '' },
+  p6: { orderNo: '2', title: 'Moi nua (Dec round)', desc: 'December round.', host: 'Minh Cong', group: 'M6 group',
+        daysLeft: 0, buys: 8, collectDate: '01-12-2025', collectTime: '1PM – 8PM', items: { p3: 1, p2: 1 },
+        paidVia: 'PayNow', paidOn: '25 Nov 2025, 11:30', ref: 'mndr-no2', note: '' }
 };
 var CO_FROM_PURCHASE = '';   // My Purchase card key while its order is open in Checkout / payment
 
@@ -5698,6 +5689,33 @@ function openPurchaseOrder(key, pay) {
   setText('hp-coll-date', o.collectDate);
   setText('hp-coll-time', o.collectTime);
   if (pay) makePayment();
+}
+
+/* Paid order → ORDER RECEIPT (ev-screen-2). The receipt is built by
+   renderOrderDetails() from Checkout's fields, so the order is loaded into
+   Checkout first (not shown), then the payment details are filled in. */
+function openPurchaseReceipt(key) {
+  var o = PURCHASE_ORDERS[key];
+  if (!o) return;
+  function setText(id, v) { var el = document.getElementById(id); if (el) el.textContent = v; }
+  showDetail(o.title, o.desc, o.host, o.group, o.daysLeft, o.buys);
+  loadPurchaseItems(o.items);
+  CO_FROM_PURCHASE = key;
+  CURRENT_ORDER_NO = o.orderNo;
+  setText('ev2-ordernum', o.orderNo);
+  var notes = document.getElementById('hp-notes'); if (notes) notes.value = o.note || '';
+  placeOrder2();
+  setText('hp-collection', o.collectDate);
+  setText('hp-coll-date', o.collectDate);
+  setText('hp-coll-time', o.collectTime);
+  setText('paid-amount', money(computeOrderAmounts(updateTotal2()).payable));
+  setText('paid-via', o.paidVia);
+  setText('paid-on', o.paidOn);
+  setText('paid-ref', o.ref);
+  renderOrderDetails();
+  document.getElementById('ev-screen-hitpay').style.display = 'none';
+  document.getElementById('ev-screen-2').style.display = 'block';
+  document.getElementById('view-event-detail').scrollTop = 0;
 }
 
 function backToPurchase() {
@@ -5756,7 +5774,15 @@ function markPurchasePaid(key) {
   st.className = 'pcard-status';
   st.innerHTML = '<div class="pcard-sdot"></div><span class="pcard-stxt">' + (gw ? 'Paid · to be fulfilled on ' + o.collectDate : 'Payment sent · pending host confirmation') + '</span>';
   act.appendChild(st);
-  act.querySelector('.view-order-btn').onclick = function () { showToast('Order receipt coming', 'warning'); };
+  if (o) {
+    o.paidVia = (document.getElementById('paid-via') || {}).textContent || (gw ? GATEWAY_NAME : 'PayNow');
+    o.paidOn = (document.getElementById('paid-on') || {}).textContent || '';
+    o.ref = LAST_PAY_REF;
+    o.note = ((document.getElementById('hp-notes') || {}).value || '').trim();
+  }
+  var vb = act.querySelector('.view-order-btn');
+  vb.innerHTML = 'View order receipt ' + vb.innerHTML.slice(vb.innerHTML.indexOf('<svg'));
+  vb.onclick = function () { openPurchaseReceipt(key); };
 }
 
 /* Fake QR: 29x29 modules, 3 finder patterns + seeded pseudo-random fill */
@@ -6081,7 +6107,7 @@ function applyDefaultGecFilter() {
   });
 }
 
-document.addEventListener('DOMContentLoaded', function () { renderPurchaseCard('p1'); });
+document.addEventListener('DOMContentLoaded', function () { Object.keys(PURCHASE_ORDERS).forEach(renderPurchaseCard); });
 function togglePcard(id) {
   const items = document.getElementById(id);
   const chevron = document.getElementById('pcard-chev-' + id.replace('pcard-',''));
