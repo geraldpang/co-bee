@@ -8,7 +8,7 @@
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 html,body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#F4F6F8;color:#1a1a18;font-size:13px;}
 
-.page{max-width:640px;margin:0 auto;padding:28px 24px 40px;}
+.page{max-width:760px;margin:0 auto;padding:28px 24px 40px;}
 
 .field{display:flex;flex-direction:column;gap:8px;margin-bottom:22px;}
 .field-label{font-size:14px;font-weight:600;color:#009A97;}
@@ -18,7 +18,7 @@ html,body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;bac
 .textarea:focus{border-color:#009A97;}
 
 /* Group photo + name/description row */
-.top-row{display:flex;gap:24px;margin-bottom:22px;align-items:flex-start;}
+.top-row{display:flex;gap:24px;margin-bottom:26px;align-items:flex-start;}
 .photo-circle{
   width:96px;height:96px;border-radius:50%;flex-shrink:0;
   background:#E0F5F5;border:2px dashed #80CCCB;
@@ -32,17 +32,37 @@ html,body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;bac
 .top-row-fields .field{margin-bottom:16px;}
 .top-row-fields .field:last-child{margin-bottom:0;}
 
-.section-gap{margin-top:26px;margin-bottom:26px;}
 
-/* Group settings card */
-.settings-card{background:#E0F5F5;border-radius:12px;padding:6px 22px;display:flex;flex-direction:column;}
-.settings-row{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:16px 0;border-bottom:0.5px solid rgba(0,154,151,0.14);flex-wrap:wrap;}
-.settings-row:last-child{border-bottom:none;}
-.settings-row-label{font-size:13px;color:#1a1a18;font-weight:500;flex-shrink:0;}
-.settings-row-options{display:flex;gap:28px;flex-wrap:wrap;flex-shrink:0;margin-left:auto;}
-.radio-label{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:500;color:#4A5568;letter-spacing:0.02em;}
-.radio-label input[type=radio]{accent-color:#009A97;width:17px;height:17px;cursor:pointer;}
-.radio-label.checked{color:#1a1a18;}
+/* Section cards (Group settings, Join question) */
+.sec-card{background:white;border:0.5px solid #D3D1C7;border-radius:12px;margin-bottom:16px;overflow:hidden;}
+.sec-head{padding:16px 18px;font-size:12px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#1a1a18;border-bottom:0.5px solid #E0DFD8;}
+.sec-body{padding:0 18px;}
+.opt-row{display:flex;gap:16px;padding:14px 0;border-bottom:0.5px solid #E0DFD8;align-items:flex-start;}
+.opt-row:last-child{border-bottom:none;}
+.opt-row-label{width:130px;flex-shrink:0;padding-top:12px;font-size:11px;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;color:#6E6D67;}
+.opt-pair{flex:1;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.opt-card{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border:0.5px solid #D3D1C7;border-radius:8px;background:white;cursor:pointer;transition:border-color 0.15s,background 0.15s;}
+.opt-card:hover{border-color:#80CCCB;}
+.opt-card input[type=radio]{accent-color:#009A97;width:16px;height:16px;margin:1px 0 0;flex-shrink:0;cursor:pointer;}
+.opt-card.checked{background:#E0F5F5;border:1px solid #009A97;}
+.opt-title{display:block;font-size:13px;font-weight:600;color:#1a1a18;}
+.opt-desc{display:block;margin-top:3px;font-size:11.5px;line-height:1.4;color:#6E6D67;}
+.sec-body-pad{padding:14px 18px 16px;}
+.sub-label{font-size:11px;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;color:#6E6D67;margin-bottom:8px;}
+.hint{margin-top:12px;font-size:11.5px;color:#6E6D67;}
+
+.opt-row.locked .opt-card{cursor:not-allowed;opacity:0.55;}
+.opt-row.locked .opt-card:hover{border-color:#D3D1C7;}
+.opt-row.locked .opt-card.checked:hover{border-color:#009A97;}
+.opt-row.locked .opt-card input{cursor:not-allowed;}
+.premium-tag{display:inline-block;margin-top:6px;padding:2px 7px;border-radius:6px;background:#FEF2DC;color:#8A5A0B;font-size:10px;font-weight:700;letter-spacing:0.05em;}
+.locked-note{grid-column:1/-1;font-size:11.5px;color:#6E6D67;}
+
+@media (max-width:560px){
+  .opt-row{flex-direction:column;gap:8px;align-items:stretch;}
+  .opt-row-label{width:auto;padding-top:0;}
+  .opt-pair{grid-template-columns:minmax(0,1fr);}
+}
 
 .save-wrap{display:flex;justify-content:center;margin-top:32px;}
 .btn-save{
@@ -79,48 +99,55 @@ html,body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;bac
     </div>
   </div>
 
-  <div class="section-gap">
-    <div class="field" style="margin-bottom:0;">
-      <div class="field-label">Question before joining group</div>
-      <input class="input" id="join-question" placeholder="Question?"/>
+  <div class="sec-card">
+    <div class="sec-head">Group settings</div>
+    <div class="sec-body">
+    <div class="opt-row">
+      <div class="opt-row-label">Group visibility</div>
+      <div class="opt-pair">
+        <label class="opt-card"><input type="radio" name="map-visibility" value="shown"><span><span class="opt-title">Show on map</span><span class="opt-desc">Your group appears on the co·bee homepage map. Only your general area is shown.</span></span></label>
+        <label class="opt-card checked"><input type="radio" name="map-visibility" value="hidden" checked><span><span class="opt-title">Keep off map</span><span class="opt-desc">Your group is not shown on the homepage map.</span></span></label>
+      </div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-row-label">Hosting permission</div>
+      <div class="opt-pair">
+        <label class="opt-card"><input type="radio" name="default-perm" value="host"><span><span class="opt-title">Member can host</span><span class="opt-desc">Any member can host group-buy events in this group.</span></span></label>
+        <label class="opt-card checked"><input type="radio" name="default-perm" value="member" checked><span><span class="opt-title">Only Host can host</span><span class="opt-desc">Only hosts can create group-buy events. Members can join them.</span></span></label>
+      </div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-row-label">Approval type</div>
+      <div class="opt-pair">
+        <label class="opt-card checked"><input type="radio" name="join-verify" value="admin" checked><span><span class="opt-title">Admin Approval</span><span class="opt-desc">Requires admin review before a member can join.</span></span></label>
+        <label class="opt-card"><input type="radio" name="join-verify" value="auto"><span><span class="opt-title">Auto Approval</span><span class="opt-desc">Automatically admit members.</span></span></label>
+      </div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-row-label">Member privacy</div>
+      <div class="opt-pair">
+        <label class="opt-card checked"><input type="radio" name="see-members" value="yes" checked><span><span class="opt-title">Visible</span><span class="opt-desc">All members can see who is in the group.</span></span></label>
+        <label class="opt-card"><input type="radio" name="see-members" value="no"><span><span class="opt-title">Hidden</span><span class="opt-desc">Members cannot see the full member list.</span></span></label>
+      </div>
+    </div>
+    <div class="opt-row locked">
+      <div class="opt-row-label">Group type<br><span class="premium-tag">PREMIUM</span></div>
+      <div class="opt-pair">
+        <label class="opt-card checked"><input type="radio" name="group-type" value="private" checked disabled><span><span class="opt-title">Private Group</span><span class="opt-desc">Events are private and only visible when the host shares the event link.</span></span></label>
+        <label class="opt-card"><input type="radio" name="group-type" value="public" disabled><span><span class="opt-title">Public Group</span><span class="opt-desc">Events are visible publicly.</span></span></label>
+        <div class="locked-note">Choosing Public Group is available for premium groups. This group is Private.</div>
+      </div>
+    </div>
     </div>
   </div>
 
-  <div class="field-label" style="margin-bottom:14px;">Group settings</div>
-  <div class="settings-card">
-
-    <div class="settings-row">
-      <div class="settings-row-label">Group type</div>
-      <div class="settings-row-options">
-        <label class="radio-label"><input type="radio" name="group-type" value="private"> PRIVATE</label>
-        <label class="radio-label checked"><input type="radio" name="group-type" value="public" checked> PUBLIC</label>
-      </div>
+  <div class="sec-card">
+    <div class="sec-head">Join question</div>
+    <div class="sec-body-pad">
+      <label class="sub-label" for="join-question" style="display:block;">Question to ask before joining</label>
+      <input class="input" id="join-question" placeholder="Question?"/>
+      <div class="hint">New members must answer this before their request is reviewed.</div>
     </div>
-
-    <div class="settings-row">
-      <div class="settings-row-label">Default user permission</div>
-      <div class="settings-row-options">
-        <label class="radio-label"><input type="radio" name="default-perm" value="host"> HOST</label>
-        <label class="radio-label checked"><input type="radio" name="default-perm" value="member" checked> MEMBER</label>
-      </div>
-    </div>
-
-    <div class="settings-row">
-      <div class="settings-row-label">Group join verification</div>
-      <div class="settings-row-options">
-        <label class="radio-label checked"><input type="radio" name="join-verify" value="admin" checked> ADMIN APPROVAL</label>
-        <label class="radio-label"><input type="radio" name="join-verify" value="auto"> AUTO APPROVAL</label>
-      </div>
-    </div>
-
-    <div class="settings-row">
-      <div class="settings-row-label">A member can see other members</div>
-      <div class="settings-row-options">
-        <label class="radio-label checked"><input type="radio" name="see-members" value="yes" checked> Yes</label>
-        <label class="radio-label"><input type="radio" name="see-members" value="no"> No</label>
-      </div>
-    </div>
-
   </div>
 
   <div class="save-wrap">
@@ -145,11 +172,11 @@ function previewPhoto(input) {
   reader.readAsDataURL(file);
 }
 
-// Keeps each radio pair's ".checked" label styling in sync as the host clicks around.
-document.querySelectorAll('.radio-label input[type=radio]').forEach(function (radio) {
+// Keeps each option pair's ".checked" card styling in sync as the host clicks around.
+document.querySelectorAll('.opt-card input[type=radio]').forEach(function (radio) {
   radio.addEventListener('change', function () {
     document.querySelectorAll('input[name="' + radio.name + '"]').forEach(function (r) {
-      r.closest('.radio-label').classList.toggle('checked', r.checked);
+      r.closest('.opt-card').classList.toggle('checked', r.checked);
     });
   });
 });
@@ -179,10 +206,13 @@ function saveStandardGroupSettings() {
     groupName: document.getElementById('group-name').value,
     groupDescription: document.getElementById('group-desc').value,
     joinQuestion: joinQuestion,
-    groupType: document.querySelector('input[name="group-type"]:checked').value,
+    // Group type is shown but locked here: choosing Public is premium-only
+    // (settings.html). Standard groups are always private.
+    groupType: 'private',
     defaultPermission: document.querySelector('input[name="default-perm"]:checked').value,
     joinVerification: joinVerify,
     membersCanSeeMembers: document.querySelector('input[name="see-members"]:checked').value,
+    mapVisibility: document.querySelector('input[name="map-visibility"]:checked').value,
     approvalMode: approvalMode
   };
 
