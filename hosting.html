@@ -100,6 +100,12 @@ body {
   padding: 10px 12px; font-size: 11.5px; color: #005f5d; display: none; line-height: 1.6;
 }
 .paste-detect-summary.show { display: block; }
+/* Order-list names must be registered co·bee members */
+.paste-member-note { display: flex; gap: 6px; align-items: flex-start; margin: 0 0 6px; font-size: 11px; line-height: 1.5; color: #888780; }
+.paste-member-note svg { flex-shrink: 0; margin-top: 2px; }
+.paste-unmatched { margin-top: 8px; background: #FEF2DC; border: 0.5px solid #F3D39C; border-radius: 8px; padding: 10px 12px; font-size: 11.5px; color: #854F0B; line-height: 1.6; display: none; }
+.paste-unmatched.show { display: block; }
+.paste-unmatched strong { color: #633806; }
 .paste-detect-summary strong { color: #005f5d; }
 
 /* ── ORDERS SECTION (STEP 2) ── */
@@ -692,6 +698,10 @@ select:focus { border-color: #009A97; }
         </div>
       </div>
       <div class="paste-panel-body" id="paste-panel-body">
+          <div class="paste-member-note">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#B4B2A9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            <span>Names in the order list must be registered co·bee members.</span>
+          </div>
           <textarea class="paste-textarea" id="paste-textarea" placeholder="Paste your Whatspp group-buy text or order list here e.g.
 
 Groupbuy Event Title
@@ -710,6 +720,7 @@ Sweets $5
             <button type="button" class="btn-autofill" onclick="autofillFromPaste()">✨ Auto-fill</button>
           </div>
           <div class="paste-detect-summary" id="paste-detect-summary"></div>
+          <div class="paste-unmatched" id="paste-unmatched"></div>
       </div>
 
       <!-- Event details -->
@@ -1585,6 +1596,7 @@ function autofillFromPaste() {
   if (!parsed.products.length && !parsed.title) {
     summaryEl.className = 'paste-detect-summary show';
     summaryEl.innerHTML = "Couldn't detect a product list or order roster in this text — you may need to fill the form in manually.";
+    document.getElementById('paste-unmatched').className = 'paste-unmatched';
     showToast("Couldn't detect a clear format", 'warning');
     return;
   }
@@ -1601,6 +1613,7 @@ function autofillFromPaste() {
   const createdProducts = [];
   let orderCount = 0;
   let matchedCount = 0;
+  const unmatched = [];
   parsed.products.forEach(function (p) {
     const itemId = addItem();
     setProductItemFields(itemId, p.name, p.price);
@@ -1617,6 +1630,7 @@ function autofillFromPaste() {
         const member = findUniqueMemberMatch(b.name);
         const phone = member ? member.phone : (b.code || '');
         if (member) matchedCount++;
+        else if (b.name && unmatched.indexOf(b.name) === -1) unmatched.push(b.name);
         ordersData.push({ id: ++orderIdSeq, productId: itemId, name: b.name, phone: phone, qty: b.qty });
         orderCount++;
       });
@@ -1631,7 +1645,18 @@ function autofillFromPaste() {
     + ' · <strong>' + orderCount + '</strong> order' + (orderCount === 1 ? '' : 's') + ' added'
     + (matchedCount ? ' (' + matchedCount + ' matched to members — phone auto-filled)' : '') + '.'
     + ' Check the details below, and review each product\'s Orders in Step 2.';
-  showToast('Form auto-filled from pasted text', 'success');
+  // Names that aren't registered co·bee members (no unique match in the directory)
+  const unEl = document.getElementById('paste-unmatched');
+  if (unmatched.length) {
+    unEl.className = 'paste-unmatched show';
+    unEl.innerHTML = '<strong>' + unmatched.length + (unmatched.length === 1 ? ' name isn\'t a registered co·bee member:' : ' names aren\'t registered co·bee members:') + '</strong> '
+      + unmatched.join(', ')
+      + '. Ask them to sign up, or change the name to match their co·bee account, in that product\'s Orders.';
+  } else {
+    unEl.className = 'paste-unmatched';
+    unEl.innerHTML = '';
+  }
+  showToast(unmatched.length ? 'Auto-filled — ' + unmatched.length + ' name' + (unmatched.length === 1 ? '' : 's') + ' to check' : 'Form auto-filled from pasted text', unmatched.length ? 'warning' : 'success');
 }
 
 /* ── ORDERS, PER PRODUCT (STEP 2) ── */
