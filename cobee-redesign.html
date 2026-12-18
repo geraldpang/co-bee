@@ -135,6 +135,17 @@
     animation: fadeUp 0.6s 0.3s ease both;
     margin-top: auto;
   }
+  .partner-nudge {
+    align-self: flex-start; display: inline-flex; align-items: center; gap: 10px;
+    margin-top: 20px; padding: 11px 16px; border-radius: 12px;
+    background: rgba(245,166,35,0.1); border: 1px solid rgba(245,166,35,0.28);
+    color: var(--dark, #1a1a2e); font-size: 13px; line-height: 1.4; text-decoration: none;
+    transition: background 0.15s, transform 0.15s;
+    animation: fadeUp 0.6s 0.4s ease both;
+  }
+  .partner-nudge:hover { background: rgba(245,166,35,0.18); transform: translateY(-1px); }
+  .partner-nudge-icon { color: var(--honey-deep); flex-shrink: 0; }
+  .partner-nudge strong { color: var(--teal-dark); font-weight: 700; white-space: nowrap; }
   .btn-primary {
     background: var(--teal); color: white;
     padding: 16px 36px; border-radius: 100px;
@@ -241,15 +252,15 @@
     width: 100%; min-width: 0; box-sizing: border-box;
   }
   .hero-map-card .map-head {
-    max-width: none; margin: 0 0 10px; text-align: left;
-    display: flex; align-items: center; justify-content: space-between; gap: 16px;
-    flex-wrap: wrap; row-gap: 10px;
+    max-width: none; margin: 0 0 10px; text-align: right;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
   }
   .hero-map-card .map-head .section-label {
-    font-size: 20px; font-weight: 700; letter-spacing: -0.3px; text-transform: none;
-    margin-bottom: 0; flex-shrink: 0;
+    font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none;
+    color: var(--mid); margin-bottom: 0;
+    width: 100%; max-width: 300px; text-align: center;
   }
-  .map-search-field { position: relative; width: 100%; max-width: 300px; }
+  .map-search-field { position: relative; width: 100%; max-width: 340px; }
   .map-search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--mid); pointer-events: none; }
   .hero-map-card .map-search { width: 100%; padding: 10px 14px 10px 38px; font-size: 13px; }
 
@@ -741,10 +752,6 @@
   <div class="hex-bg"></div>
   <div class="container" style="display:grid;grid-template-columns:0.82fr 1.2fr;align-items:stretch;gap:32px;position:relative;z-index:2;">
   <div class="hero-text" style="position:static;">
-    <div class="hero-badge">
-      <span class="dot"></span>
-      9,315 group buys completed
-    </div>
     <h1>
       Buy together.<br>
       Save <em>more.</em>
@@ -756,16 +763,19 @@
       <a href="signup.html" class="btn-primary">🐝 Join as Member</a>
       <a href="#partner" class="btn-secondary">Become a Host</a>
     </div>
+    <a href="#partner" class="partner-nudge">
+      <svg class="partner-nudge-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M5 13v7h14v-7"/><path d="M10 20v-4h4v4"/></svg>
+      <span>Want to market your products through group buy? <strong>Click here &rarr;</strong></span>
+    </a>
   </div>
 
-  <div class="hero-visual" style="position:static;margin-top:22px;">
+  <div class="hero-visual" style="position:static;">
   <div class="hero-map-card" id="hosts">
 
     <div class="map-head">
-      <div class="section-label" style="color:var(--teal);">Find hosts near you</div>
       <div class="map-search-field">
         <svg class="map-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input type="text" class="map-search" id="hostSearch" list="sgAreas" inputmode="text" placeholder="Postal code or neighbourhood">
+        <input type="text" class="map-search" id="hostSearch" list="sgAreas" inputmode="text" placeholder="Search for Host (Area or Group Names)">
       </div>
       <datalist id="sgAreas"></datalist>
     </div>
