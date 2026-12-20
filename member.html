@@ -337,6 +337,14 @@ body { height: 100%; background: #F4F6F8; font-family: -apple-system, BlinkMacSy
   .hp-pt-opt.sel .hp-pt-check::after { content: ''; position: absolute; left: 5px; top: 1px; width: 5px; height: 10px; border: solid white; border-width: 0 2px 2px 0; transform: rotate(45deg); }
   .hp-pt-opt.locked { cursor: default; }
   .hp-pt-opt.locked .hp-pt-check { opacity: 0.55; }
+  /* Select all (other unpaid events): same box as each row; half-ticked when only some are picked */
+  .hp-pt-all { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 0 12px 2px; cursor: pointer; user-select: none; }
+  .hp-pt-all-label { flex: 1; font-size: 12.5px; font-weight: 600; color: #1a1a18; }
+  .hp-pt-all-count { font-size: 11.5px; color: #888780; }
+  .hp-pt-all.sel .hp-pt-check { border-color: #009A97; background: #009A97; }
+  .hp-pt-all.sel .hp-pt-check::after { content: ''; position: absolute; left: 5px; top: 1px; width: 5px; height: 10px; border: solid white; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .hp-pt-all.part .hp-pt-check { border-color: #009A97; background: #009A97; }
+  .hp-pt-all.part .hp-pt-check::after { content: ''; position: absolute; left: 3.5px; top: 6.5px; width: 8px; height: 2px; background: white; }
   .hp-pt-tag { display: inline-block; font-size: 10px; font-weight: 700; color: #007A77; background: #E0F5F5; border-radius: 100px; padding: 1px 7px; margin-left: 4px; vertical-align: 1px; }
   .hp-pt-sum { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 0.5px solid #E0DFD8; font-size: 12.5px; color: #888780; }
   .hp-pt-sum strong { font-size: 15px; color: #007A77; }
@@ -1551,6 +1559,7 @@ select:focus { border-color: #009A97; }
             <span style="color:#888780;">Event close</span><span class="ev-info-val" style="color:#5F5E5A;font-weight:500;">15-05-2026</span>
             <span style="color:#888780;">Collection</span><span class="ev-info-val" style="color:#5F5E5A;font-weight:500;">22-05-2026 (10AM - 5PM)</span>
             <span style="color:#888780;">Address</span><span class="ev-info-val" style="color:#5F5E5A;font-weight:500;">Simei Street 1</span>
+            <span class="pl-row" style="display:none;color:#888780;">Payment</span><span class="pl-row" style="display:none;color:#854F0B;font-weight:600;">Pay after event closes</span>
           </div>
         </div>
         <div style="border-top:0.5px solid #f0f0f0;padding:10px 14px;display:flex;align-items:center;gap:14px;">
@@ -1861,7 +1870,7 @@ select:focus { border-color: #009A97; }
       <!-- Order Total — between items and Please Note -->
       <div style="margin:10px 14px 0;border-radius:12px;overflow:hidden;border:0.5px solid #e0dfd8;">
         <div style="background:#E0F5F5;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;border-bottom:0.5px solid #80CCCB;">
-          <span style="font-size:13px;font-weight:600;color:#007A77;">Order Total</span>
+          <span><span id="ev1-total-label" style="display:block;font-size:13px;font-weight:600;color:#007A77;">Order Total</span><span id="ev1-total-sub" style="display:none;font-size:11px;color:#007A77;margin-top:2px;">Before discount and admin fee · final at close</span></span>
           <span style="font-size:18px;font-weight:700;color:#007A77;" id="ev1-total">$0.00</span>
         </div>
         <div style="background:white;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;">
@@ -1888,10 +1897,17 @@ select:focus { border-color: #009A97; }
       </div>
 
       <!-- Actions -->
-      <div style="display:flex;gap:10px;margin:12px 14px 28px;">
+      <div id="ev1-actions" style="display:flex;gap:10px;margin:12px 14px 28px;">
         <button onclick="eventCancel()" style="flex:1;height:48px;border:0.5px solid #D3D1C7;border-radius:10px;background:white;font-size:14px;font-weight:600;color:#888780;cursor:pointer;font-family:inherit;">Cancel</button>
         <button onclick="placeOrder2()" style="flex:2;height:48px;background:#009A97;border:none;border-radius:10px;font-size:14px;font-weight:700;color:white;cursor:pointer;font-family:inherit;">Place Order</button>
       </div>
+      <!-- DEV-ONLY: preview this event as Pay Later (set by the host for the whole event) -->
+      <div class="dev-view-toggle dev-pl-toggle" onclick="toggleDevPayLater()" title="Dev only: the event's payment timing — pay now, or Pay Later (pay after the event closes)" style="bottom:52px;">
+        <span class="dev-pl-toggle-label">Pay Later off</span>
+        <div class="dev-switch"></div>
+      </div>
+      <!-- Pay Later event: shown under Place Order -->
+      <div class="pl-notice" id="ev1-pl-notice" style="display:none;gap:10px;align-items:flex-start;background:#FEF2DC;border:0.5px solid #F3D39C;border-radius:12px;padding:12px 14px;margin:0 14px 28px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B86E0A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;margin-top:1px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><div><div style="font-size:13px;font-weight:700;color:#633806;">Order now, pay after the event closes</div><div style="font-size:12px;color:#854F0B;margin-top:2px;line-height:1.5;">Final amount and payment after <span class="pl-close-date">15-05-2026</span>.</div></div></div>
     </div>
 
     <!-- SCREEN HITPAY: Payment — order details + HitPay payment, styled to match Screen 1 -->
@@ -1925,7 +1941,7 @@ select:focus { border-color: #009A97; }
         <div style="margin:0 14px;border-top:1px dashed #D3D1C7;"></div>
         <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px 2px;">
           <div style="font-size:11px;font-weight:600;color:#888780;letter-spacing:0.08em;">ITEMS · <span id="hp-item-count">0</span></div>
-          <button onclick="cancelHitPay()" style="background:none;border:none;padding:4px 0;font-size:12px;font-weight:600;color:#5F5E5A;cursor:pointer;font-family:inherit;">Edit items</button>
+          <button id="hp-edit-items" onclick="cancelHitPay()" style="background:none;border:none;padding:4px 0;font-size:12px;font-weight:600;color:#5F5E5A;cursor:pointer;font-family:inherit;">Edit items</button>
         </div>
         <div id="hp-items"></div>
         <div style="display:flex;justify-content:space-between;padding:10px 14px 12px;border-top:0.5px solid #f0f0f0;font-size:13px;">
@@ -1952,7 +1968,7 @@ select:focus { border-color: #009A97; }
           <div id="hp-row-pt" style="display:none;justify-content:space-between;"><span style="color:#5F5E5A;">Pay Together · <span id="hp-pt-count">0 orders</span></span><span id="hp-pt-amt" style="color:#1a1a18;">$0.00</span></div>
         </div>
         <div style="background:#E0F5F5;padding:12px 14px;display:flex;justify-content:space-between;align-items:baseline;border-top:0.5px solid #80CCCB;">
-          <span style="font-size:14px;font-weight:700;color:#007A77;">Total to pay</span>
+          <span><span id="hp-final-label" style="display:block;font-size:14px;font-weight:700;color:#007A77;">Total to pay</span><span id="hp-final-sub" style="display:none;font-size:11px;color:#007A77;margin-top:2px;">Confirmed when the event closes</span></span>
           <span id="hp-final" style="font-size:20px;font-weight:800;color:#007A77;">$0.00</span>
         </div>
       </div>
@@ -1989,15 +2005,51 @@ select:focus { border-color: #009A97; }
         <span id="dev-guest-toggle-label">Guest checkout off</span>
         <div class="dev-switch"></div>
       </div>
+      <div class="dev-view-toggle dev-pl-toggle" onclick="toggleDevPayLater()" title="Dev only: the event's payment timing — pay now, or Pay Later (pay after the event closes)" style="bottom:166px;">
+        <span class="dev-pl-toggle-label">Pay Later off</span>
+        <div class="dev-switch"></div>
+      </div>
       <div class="dev-view-toggle pt-dev admin-on" id="dev-pt-toggle" onclick="toggleDevPayTogether()" title="Dev only: preview Checkout with or without Pay Together" style="bottom:52px;">
         <span id="dev-pt-toggle-label">Pay Together on</span>
         <div class="dev-switch"></div>
       </div>
 
       <!-- Actions (same pair as Screen 1) -->
-      <div style="display:flex;gap:10px;margin:12px 14px 28px;">
+      <div id="hp-actions" style="display:flex;gap:10px;margin:12px 14px 28px;">
         <button onclick="checkoutBack()" style="flex:1;height:48px;border:0.5px solid #D3D1C7;border-radius:10px;background:white;font-size:14px;font-weight:600;color:#888780;cursor:pointer;font-family:inherit;">Back</button>
         <button id="hp-pay-btn" onclick="makePayment()" style="flex:2;height:48px;background:#009A97;border:none;border-radius:10px;font-size:14px;font-weight:700;color:white;cursor:pointer;font-family:inherit;">Make Payment</button>
+      </div>
+      <!-- Pay Later event: shown under Confirm Order -->
+      <div class="pl-notice" id="hp-pl-notice" style="display:none;gap:10px;align-items:flex-start;background:#FEF2DC;border:0.5px solid #F3D39C;border-radius:12px;padding:12px 14px;margin:0 14px 28px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B86E0A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;margin-top:1px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><div><div style="font-size:13px;font-weight:700;color:#633806;">Order now, pay after the event closes</div><div style="font-size:12px;color:#854F0B;margin-top:2px;line-height:1.5;">Final amount and payment after <span class="pl-close-date">15-05-2026</span>.</div></div></div>
+    </div>
+
+    <!-- SCREEN PL-CONFIRMED: Pay Later order placed — nothing to pay until the event closes -->
+    <div id="ev-screen-plconfirmed" style="display:none;padding:28px 14px 28px;">
+      <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:8px 0 14px;">
+        <div style="width:56px;height:56px;border-radius:50%;background:#E0F5F5;display:flex;align-items:center;justify-content:center;">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#007A77" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div style="margin-top:6px;font-size:22px;font-weight:700;color:#007A77;">Order confirmed</div>
+        <div style="font-size:13px;color:#5F5E5A;">Order #<span id="plc-ordernum">1</span> · Nothing to pay yet</div>
+      </div>
+      <div style="background:white;border:0.5px solid #E0DFD8;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;font-size:13px;">
+        <div style="display:flex;justify-content:space-between;gap:12px;"><span style="color:#5F5E5A;">Event</span><span id="plc-title" style="font-weight:600;text-align:right;"></span></div>
+        <div style="display:flex;justify-content:space-between;gap:12px;"><span style="color:#5F5E5A;">Items</span><span id="plc-items"></span></div>
+        <div style="display:flex;justify-content:space-between;gap:12px;"><span style="color:#5F5E5A;">Collection</span><span id="plc-collection" style="text-align:right;"></span></div>
+        <div style="display:flex;justify-content:space-between;gap:12px;"><span style="color:#5F5E5A;">Payment due</span><span style="font-weight:600;color:#854F0B;">After close · <span class="pl-close-date">15-05-2026</span></span></div>
+        <div style="border-top:0.5px solid #E0DFD8;padding-top:10px;display:flex;justify-content:space-between;align-items:baseline;"><span style="font-weight:700;">Estimated total</span><span id="plc-total" style="font-size:18px;font-weight:700;color:#007A77;"></span></div>
+      </div>
+      <div style="background:white;border:0.5px solid #E0DFD8;border-radius:12px;padding:14px;margin-top:10px;">
+        <div style="font-size:11px;font-weight:600;letter-spacing:0.06em;color:#888780;">WHAT HAPPENS NEXT</div>
+        <ol style="margin:10px 0 0;padding-left:20px;font-size:13px;line-height:1.6;display:flex;flex-direction:column;gap:6px;">
+          <li>The event closes on <strong class="pl-close-date">15-05-2026</strong>. The host confirms the final amount.</li>
+          <li>We notify you with the final amount, and <strong>Make payment</strong> appears in My Purchase.</li>
+          <li>Pay by PayNow, then collect on <span id="plc-coll-date"></span>.</li>
+        </ol>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:18px;">
+        <button onclick="switchTab('purchase')" style="height:48px;border-radius:10px;border:none;background:#009A97;color:white;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;">Go to My Purchase</button>
+        <button onclick="plViewOrder()" style="height:44px;border-radius:10px;border:0.5px solid #80CCCB;background:white;color:#007A77;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;">View order details</button>
       </div>
     </div>
 
@@ -5244,7 +5296,7 @@ function renderHpItems() {
       + '<div style="flex:1;min-width:0;">'
       +   '<div style="font-size:13px;font-weight:600;color:#1a1a18;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + it.name + '</div>'
       +   '<div style="font-size:11px;color:#888780;margin-top:1px;">' + (it.desc ? it.desc + ' · ' : '') + '$' + it.price.toFixed(2) + ' each</div>'
-      +   '<button class="hp-del" style="margin-top:6px;" aria-label="Remove ' + it.name + ' from order" onclick="hpRemoveItem(\'' + it.id + '\')">' + trash + '<span>Remove</span></button>'
+      +   (CO_FROM_PURCHASE ? '' : '<button class="hp-del" style="margin-top:6px;" aria-label="Remove ' + it.name + ' from order" onclick="hpRemoveItem(\'' + it.id + '\')">' + trash + '<span>Remove</span></button>')
       + '</div>'
       + '<div style="text-align:right;flex-shrink:0;">'
       +   '<div style="font-size:14px;font-weight:700;color:#009A97;">$' + line.toFixed(2) + '</div>'
@@ -5258,6 +5310,9 @@ function renderHpItems() {
       + '<button onclick="cancelHitPay()" style="margin-top:8px;background:none;border:none;padding:0;font-size:12px;font-weight:600;color:#009A97;cursor:pointer;font-family:inherit;">+ Add items</button>'
       + '</div>';
   }
+  // Opened from My Purchase / after confirming: the order is view-only here
+  var editBtn = document.getElementById('hp-edit-items');
+  if (editBtn) editBtn.style.display = CO_FROM_PURCHASE ? 'none' : '';
   var itemsEl = document.getElementById('hp-items');
   if (itemsEl) {
     itemsEl.innerHTML = rows;
@@ -5297,6 +5352,7 @@ function renderHpItems() {
     pay.style.opacity = empty ? '0.4' : '1';
     pay.style.cursor = empty ? 'not-allowed' : 'pointer';
   }
+  applyPayLater();
 }
 function hpChangeQty(id, delta) {
   var el = document.getElementById(id);
@@ -5389,7 +5445,7 @@ function payTogetherTotal() {
 var CO_ITEM_COUNT = 0;
 function renderPayTogether(thisAmount) {
   renderPayTogetherCard(thisAmount);
-  var picked = (EVENT_PAY_TOGETHER && !GUEST_CHECKOUT) ? ptSelectedOrders() : [];
+  var picked = (EVENT_PAY_TOGETHER && !EVENT_PAY_LATER && !GUEST_CHECKOUT) ? ptSelectedOrders() : [];
   var ptAmt = picked.reduce(function (s, o) { return s + o.amount; }, 0);
   var total = thisAmount + ptAmt;
   function setText(id, v) { var el = document.getElementById(id); if (el) el.textContent = v; }
@@ -5400,15 +5456,16 @@ function renderPayTogether(thisAmount) {
   setText('hp-final', money(total));
   var pay = document.getElementById('hp-pay-btn');
   if (pay && !pay.disabled) pay.textContent = picked.length ? 'Make Payment · ' + money(total) : 'Make Payment';
+  applyPayLater();
 }
 function renderPayTogetherCard(thisAmount) {
   PT_THIS_AMOUNT = thisAmount;
   var others = unpaidWithThisHost();
   var badge = document.getElementById('hp-paymode');
   var card = document.getElementById('hp-pt-card');
-  if (badge) badge.style.display = EVENT_PAY_TOGETHER ? 'inline-flex' : 'none';
+  if (badge) badge.style.display = (EVENT_PAY_TOGETHER && !EVENT_PAY_LATER) ? 'inline-flex' : 'none';
   if (!card) return;
-  if (!EVENT_PAY_TOGETHER || GUEST_CHECKOUT || !others.length) { card.style.display = 'none'; PT_SELECTED = {}; return; }
+  if (!EVENT_PAY_TOGETHER || EVENT_PAY_LATER || GUEST_CHECKOUT || !others.length) { card.style.display = 'none'; PT_SELECTED = {}; return; }
   card.style.display = 'block';
   var title = document.getElementById('ev1-title').textContent || 'This event';
   document.getElementById('hp-pt-sub').textContent = 'You have ' + others.length + ' other unpaid event' + (others.length > 1 ? 's' : '') + ' with ' + CURRENT_EVENT.host + '. Tick the ones to pay in the same payment.';
@@ -5417,6 +5474,14 @@ function renderPayTogetherCard(thisAmount) {
       '<div class="hp-pt-lines">' + (CURRENT_EVENT.group || '') + '</div></div>' +
       '<div class="hp-pt-amt">$' + thisAmount.toFixed(2) + '</div></div>';
   var scrolls = others.length + 1 > PT_SCROLL_AFTER;
+  // Select all — only worth showing when there are 2+ other events to tick
+  if (others.length > 1) {
+    var picked = others.filter(function (o) { return PT_SELECTED[o.id]; }).length;
+    var state = picked === others.length ? 'sel' : (picked ? 'part' : '');
+    html += '<div class="hp-pt-all ' + state + '" onclick="togglePayTogetherAll()" role="checkbox" aria-checked="' + (state === 'sel' ? 'true' : state === 'part' ? 'mixed' : 'false') + '" tabindex="0" onkeydown="if(event.key===\' \'||event.key===\'Enter\'){event.preventDefault();togglePayTogetherAll();}">' +
+      '<span class="hp-pt-check"></span><span class="hp-pt-all-label">Select all</span>' +
+      '<span class="hp-pt-all-count">' + picked + ' of ' + others.length + ' other events</span></div>';
+  }
   html += '<div id="hp-pt-scroll" class="hp-pt-scroll' + (scrolls ? ' on' : '') + '">';
   others.forEach(function (o) {
     var on = !!PT_SELECTED[o.id];
@@ -5496,9 +5561,18 @@ function togglePayTogether(id) {
   PT_SELECTED[id] = !PT_SELECTED[id];
   renderPayTogether(PT_THIS_AMOUNT);
 }
+// Select all: ticks every other unpaid event; if all are already ticked, clears them.
+// "This order" is always included and not affected.
+function togglePayTogetherAll() {
+  var others = unpaidWithThisHost();
+  var allOn = others.every(function (o) { return PT_SELECTED[o.id]; });
+  others.forEach(function (o) { PT_SELECTED[o.id] = !allOn; });
+  renderPayTogether(PT_THIS_AMOUNT);
+}
 
 function makePayment() {
   if (!guestDetailsValid()) return;
+  if (EVENT_PAY_LATER) { confirmPayLaterOrder(); return; }
   var finalTxt = '$' + payTogetherTotal().toFixed(2);
   // The order is created here (not on Checkout), so the number is assigned now
   if (!CURRENT_ORDER_NO) CURRENT_ORDER_NO = String(Math.floor(Math.random() * 10) + 1);
@@ -5522,6 +5596,70 @@ function makePayment() {
   document.getElementById('ev-screen-hitpay').style.display = 'none';
   document.getElementById('ev-screen-qr').style.display = 'block';
   document.getElementById('view-event-detail').scrollTop = 0;
+}
+
+/* ─── Pay Later (per event) ───
+   The host sets it for the whole event: members order now and pay after the
+   event closes, once the final amount is known. Not per product.
+     Event page : "Payment · Pay after event closes" row, "Estimated subtotal",
+                  notice under Place Order
+     Checkout   : "Estimated total", Pay Together hidden, Confirm Order (no
+                  payment), notice under the button
+     Confirm    : Order confirmed screen — nothing to pay yet */
+var EVENT_PAY_LATER = false;
+var PL_ORDER_PLACED = false;   // Checkout reopened from "View order details" after confirming
+function plCloseDate() {
+  var info = document.querySelectorAll('#ev-screen-1 .ev-info-val');
+  return info[1] ? info[1].textContent.trim() : '';
+}
+function applyPayLater() {
+  var on = EVENT_PAY_LATER;
+  function show(el, v) { if (el) el.style.display = v; }
+  document.querySelectorAll('.pl-row').forEach(function (el) { el.style.display = on ? '' : 'none'; });
+  document.querySelectorAll('.pl-close-date').forEach(function (el) { el.textContent = plCloseDate(); });
+  var lbl = document.getElementById('ev1-total-label'); if (lbl) lbl.textContent = on ? 'Estimated subtotal' : 'Order Total';
+  show(document.getElementById('ev1-total-sub'), on ? 'block' : 'none');
+  show(document.getElementById('ev1-pl-notice'), on ? 'flex' : 'none');
+  var a1 = document.getElementById('ev1-actions'); if (a1) a1.style.marginBottom = on ? '10px' : '28px';
+  var fl = document.getElementById('hp-final-label'); if (fl) fl.textContent = on ? 'Estimated total' : 'Total to pay';
+  show(document.getElementById('hp-final-sub'), on ? 'block' : 'none');
+  show(document.getElementById('hp-pl-notice'), on ? 'flex' : 'none');
+  var a2 = document.getElementById('hp-actions'); if (a2) a2.style.marginBottom = on ? '10px' : '28px';
+  var pay = document.getElementById('hp-pay-btn');
+  if (pay) {
+    if (on) pay.textContent = 'Confirm Order';
+    pay.style.display = (on && PL_ORDER_PLACED) ? 'none' : '';   // already confirmed: view only
+  }
+}
+function toggleDevPayLater() {
+  EVENT_PAY_LATER = !EVENT_PAY_LATER;
+  document.querySelectorAll('.dev-pl-toggle').forEach(function (t) { t.classList.toggle('admin-on', EVENT_PAY_LATER); });
+  document.querySelectorAll('.dev-pl-toggle-label').forEach(function (l) { l.textContent = EVENT_PAY_LATER ? 'Pay Later on' : 'Pay Later off'; });
+  if (document.getElementById('ev-screen-hitpay').style.display === 'block') renderPayTogether(PT_THIS_AMOUNT);
+  else applyPayLater();
+}
+// Confirm Order (Pay Later): the order is created now, nothing is paid
+function confirmPayLaterOrder() {
+  function setText(id, v) { var el = document.getElementById(id); if (el) el.textContent = v; }
+  function txt(id) { var el = document.getElementById(id); return el ? el.textContent : ''; }
+  if (!CURRENT_ORDER_NO) CURRENT_ORDER_NO = String(Math.floor(Math.random() * 10) + 1);
+  setText('ev2-ordernum', CURRENT_ORDER_NO);
+  setText('plc-ordernum', CURRENT_ORDER_NO);
+  setText('plc-title', txt('ev1-title'));
+  setText('plc-items', String(CO_ITEM_COUNT));
+  setText('plc-collection', txt('hp-coll-date') + (txt('hp-coll-time') ? ', ' + txt('hp-coll-time') : ''));
+  setText('plc-coll-date', txt('hp-coll-date'));
+  setText('plc-total', txt('hp-final'));
+  PL_ORDER_PLACED = true;
+  applyPayLater();
+  document.getElementById('ev-screen-hitpay').style.display = 'none';
+  document.getElementById('ev-screen-plconfirmed').style.display = 'block';
+  document.getElementById('view-event-detail').scrollTop = 0;
+}
+// View order details after confirming: Checkout, view-only, Back → My Purchase
+function plViewOrder() {
+  CO_FROM_PURCHASE = CO_FROM_PURCHASE || 'pl';
+  placeOrder2();
 }
 
 /* Payment mode — set per event in hosting.html › Payment options.
@@ -5720,7 +5858,7 @@ function openPurchaseReceipt(key) {
 
 function backToPurchase() {
   CO_FROM_PURCHASE = '';
-  ['ev-screen-1', 'ev-screen-2', 'ev-screen-hitpay', 'ev-screen-qr', 'ev-screen-gateway', 'ev-screen-paid'].forEach(function (id) {
+  ['ev-screen-1', 'ev-screen-2', 'ev-screen-hitpay', 'ev-screen-qr', 'ev-screen-gateway', 'ev-screen-paid', 'ev-screen-plconfirmed'].forEach(function (id) {
     var el = document.getElementById(id); if (el) el.style.display = 'none';
   });
   switchTab('purchase');
@@ -5963,6 +6101,9 @@ function showDetail(title, desc, host, group, daysLeft, ordersPlaced, shared) {
   document.getElementById('ev-screen-qr').style.display = 'none';
   document.getElementById('ev-screen-gateway').style.display = 'none';
   document.getElementById('ev-screen-paid').style.display = 'none';
+  document.getElementById('ev-screen-plconfirmed').style.display = 'none';
+  PL_ORDER_PLACED = false;
+  applyPayLater();
   CURRENT_ORDER_NO = '';
   PT_SELECTED = {};
   CO_FROM_PURCHASE = '';
