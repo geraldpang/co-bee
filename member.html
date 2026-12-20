@@ -2197,6 +2197,18 @@ select:focus { border-color: #009A97; }
 
     <!-- SCREEN 2: Order confirmation + payment -->
     <div id="ev-screen-2" style="display:none;">
+      <!-- Payment status — PayNow waits for the host to check the screenshot; the gateway is confirmed -->
+      <div id="od-status" style="display:flex;gap:12px;align-items:flex-start;background:white;border-radius:12px;border:0.5px solid #e0dfd8;margin:12px 14px 0;padding:14px;">
+        <div id="od-status-icon" style="width:36px;height:36px;border-radius:50%;background:#E0F5F5;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#007A77" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+        <div style="flex:1;min-width:0;">
+          <span id="od-status-badge" style="display:inline-block;font-size:10.5px;font-weight:700;border-radius:100px;padding:2px 8px;background:#FEF2DC;color:#854F0B;">Pending confirmation</span>
+          <div id="od-status-title" style="font-size:15px;font-weight:700;color:#1a1a18;margin-top:4px;">Payment submitted</div>
+          <div id="od-status-text" style="font-size:12px;color:#5F5E5A;margin-top:2px;line-height:1.5;"></div>
+        </div>
+      </div>
+
       <!-- ORDER RECEIPT (after payment) — same card design as Checkout, read-only.
            Filled from the paid order by renderOrderDetails(). -->
       <div style="background:white;border-radius:14px;margin:12px 14px 0;overflow:hidden;border:0.5px solid #e0dfd8;box-shadow:0 1px 8px rgba(0,0,0,0.05);">
@@ -2235,7 +2247,13 @@ select:focus { border-color: #009A97; }
           <div id="od-row-discount" style="display:flex;justify-content:space-between;"><span style="color:#5F5E5A;">Discount</span><span id="ev2-discount" style="color:#1a1a18;">$0.00</span></div>
           <div id="od-row-admin" style="display:flex;justify-content:space-between;"><span style="color:#5F5E5A;">Admin fee</span><span id="ev2-admin" style="color:#1a1a18;">$0.00</span></div>
           <div id="od-row-delivery" style="display:flex;justify-content:space-between;align-items:center;"><span style="color:#5F5E5A;">Delivery</span><span><span id="ev2-delivery-tbc" style="display:none;font-size:10px;font-weight:700;color:#888780;background:#F1EFE8;border-radius:5px;padding:1px 6px;margin-right:6px;">TBC</span><span id="ev2-delivery" style="color:#1a1a18;">$0.00</span></span></div>
-          <div id="od-row-pt" style="display:none;justify-content:space-between;"><span style="color:#5F5E5A;">Pay Together · <span id="od-pt-count">0 orders</span></span><span id="od-pt-amt" style="color:#1a1a18;">$0.00</span></div>
+          <!-- Pay Together: tap to see the other orders paid in this payment -->
+          <button id="od-row-pt" type="button" onclick="toggleOdPt()" aria-expanded="false" aria-controls="od-pt-detail" style="display:none;justify-content:space-between;align-items:center;width:100%;background:none;border:none;padding:0;font:inherit;font-size:13px;cursor:pointer;text-align:left;">
+            <span style="color:#5F5E5A;display:inline-flex;align-items:center;gap:4px;">Pay Together · <span id="od-pt-count">0 orders</span>
+              <svg id="od-pt-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#007A77" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transition:transform 0.2s;"><polyline points="6 9 12 15 18 9"/></svg></span>
+            <span id="od-pt-amt" style="color:#1a1a18;">$0.00</span>
+          </button>
+          <div id="od-pt-detail" style="display:none;margin:-2px 0 2px;padding:2px 10px;background:#FAFAF8;border-radius:8px;"></div>
         </div>
         <div style="background:#E0F5F5;padding:12px 14px;display:flex;justify-content:space-between;align-items:baseline;border-top:0.5px solid #80CCCB;">
           <span style="font-size:14px;font-weight:700;color:#007A77;">Total paid</span>
@@ -5738,8 +5756,19 @@ var LAST_PAY_REF = '';
 // Gateway provider shown on the result ("Paid via …"); a setting, kept out of the flow logic
 var GATEWAY_NAME = 'Stripe';
 // Shared result for both payment types: only the payment result screen is shown
+var LAST_PAY_MODE = 'paynow';
+var LAST_PT_ORDERS = [];      // other orders paid in the same payment (snapshot)
+function orderRef(title, no) {
+  return (title || '').split(/\s+/).filter(Boolean).map(function (w) { return w.charAt(0).toLowerCase(); }).join('').replace(/[^a-z0-9]/g, '') + '-no' + no;
+}
+function ptOrderNo(o) { return o.orderNo || String(20 + parseInt(o.id.replace(/\D/g, ''), 10)); }   // sample orders: #21, #22 …
 function showPaymentResult(amountTxt) {
   function setText(id, v) { var el = document.getElementById(id); if (el) el.textContent = v; }
+  LAST_PAY_MODE = PAYMENT_MODE;
+  LAST_PT_ORDERS = ptSelectedOrders().slice();
+  // Paid: they leave the unpaid list
+  UNPAID_ORDERS = UNPAID_ORDERS.filter(function (u) { return LAST_PT_ORDERS.indexOf(u) === -1; });
+  PT_SELECTED = {};
   setText('paid-via', PAYMENT_MODE === 'gateway' ? GATEWAY_NAME : 'PayNow');
   setText('paid-amount', amountTxt);
   setText('paid-host', CURRENT_EVENT.host || 'the host');
@@ -5757,6 +5786,14 @@ function showPaymentResult(amountTxt) {
   if (CO_FROM_PURCHASE) markPurchasePaid(CO_FROM_PURCHASE);   // after paid-* are filled, so the card keeps them
 }
 // Order receipt page: same cards as Checkout, read-only, filled from the paid order
+function toggleOdPt() {
+  var row = document.getElementById('od-row-pt'), d = document.getElementById('od-pt-detail');
+  var open = d.style.display === 'none';
+  d.style.display = open ? 'block' : 'none';
+  row.setAttribute('aria-expanded', open ? 'true' : 'false');
+  document.getElementById('od-pt-chev').style.transform = open ? 'rotate(180deg)' : '';
+}
+var RECEIPT_STATUS = '';   // '' = just paid (use LAST_PAY_MODE); 'pending' | 'paid' when opened from My Purchase
 function renderOrderDetails() {
   function txt(id) { var el = document.getElementById(id); return el ? el.textContent : ''; }
   function setText(id, v) { var el = document.getElementById(id); if (el) el.textContent = v; }
@@ -5773,20 +5810,53 @@ function renderOrderDetails() {
   setText('od-item-count', txt('hp-item-count')); setText('od-sum-count', txt('hp-sum-count'));
   setText('od-items-subtotal', txt('hp-items-subtotal'));
   showRow('od-row-discount', 'hp-row-discount'); showRow('od-row-admin', 'hp-row-admin');
-  showRow('od-row-pt', 'hp-row-pt');
   setText('od-pt-count', txt('hp-pt-count')); setText('od-pt-amt', txt('hp-pt-amt'));
   var amt = computeOrderAmounts(updateTotal2());
   var dRow = document.getElementById('od-row-delivery');
   if (dRow) dRow.style.display = amt.deliveryMode === 'none' ? 'none' : 'flex';
   if (amt.deliveryMode === 'tbc') setText('ev2-delivery', '');   // just the TBC tag, no $0.00
   setText('ev2-final', txt('paid-amount'));
-  setText('od-paid-via', txt('paid-via')); setText('od-paid-on', txt('paid-on')); setText('od-ref', txt('paid-ref'));
+  setText('od-paid-via', txt('paid-via')); setText('od-paid-on', txt('paid-on'));
+  // Order Ref is this order's own; the transfer ref sits in Paid Together
+  var ownRef = orderRef(txt('ev2-title'), txt('ev2-ordernum'));
+  setText('od-ref', ownRef);
+  // Status: PayNow = pending until the host checks the screenshot; gateway = paid
+  var pending = RECEIPT_STATUS ? RECEIPT_STATUS === 'pending' : LAST_PAY_MODE !== 'gateway';
+  var badge = document.getElementById('od-status-badge');
+  badge.textContent = pending ? 'Pending confirmation' : 'Paid';
+  badge.style.background = pending ? '#FEF2DC' : '#E0F5F5';
+  badge.style.color = pending ? '#854F0B' : '#007A77';
+  setText('od-status-title', pending ? 'Payment submitted' : 'Payment confirmed');
+  setText('od-status-text', pending
+    ? txt('od-host') + ' will check your PayNow screenshot and confirm your order. You\'ll be notified once it\'s verified.'
+    : 'Your payment is confirmed. Your order with ' + txt('od-host') + ' is all set.');
+  // Pay Together: the summary row expands to list the other orders in this payment
+  var others = RECEIPT_STATUS ? [] : LAST_PT_ORDERS;
+  var ptRow = document.getElementById('od-row-pt'), ptDetail = document.getElementById('od-pt-detail');
+  ptRow.style.display = others.length ? 'flex' : 'none';
+  ptDetail.style.display = 'none';
+  ptRow.setAttribute('aria-expanded', 'false');
+  document.getElementById('od-pt-chev').style.transform = '';
+  if (others.length) {
+    var html = '';
+    others.forEach(function (o) {
+      var no = ptOrderNo(o);
+      html += '<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:0.5px solid #EDECE6;">'
+        + '<div style="min-width:0;"><div style="font-size:12.5px;font-weight:600;color:#1a1a18;">#' + no + ' · ' + o.title + '</div>'
+        + '<div style="font-size:11px;color:#888780;margin-top:1px;">' + o.group + ' · <span style="font-family:ui-monospace,Menlo,monospace;color:#007A77;">' + orderRef(o.title, no) + '</span></div></div>'
+        + '<div style="font-size:12.5px;color:#1a1a18;white-space:nowrap;">' + money(o.amount) + '</div></div>';
+    });
+    html += '<div style="display:flex;justify-content:space-between;padding:7px 0 5px;font-size:11px;color:#888780;"><span>' + (LAST_PAY_MODE === 'gateway' ? 'One payment' : 'One PayNow transfer') + ' · ref</span>'
+      + '<span style="font-family:ui-monospace,Menlo,monospace;color:#007A77;font-weight:600;">' + txt('paid-ref') + '</span></div>';
+    ptDetail.innerHTML = html;
+  }
   var note = (document.getElementById('hp-notes') || {}).value || '';
   setText('od-note', note.trim());
   document.getElementById('od-note-card').style.display = note.trim() ? 'block' : 'none';
 }
 // "View order receipt" -> the order receipt page
 function paidViewOrder() {
+  RECEIPT_STATUS = '';
   renderOrderDetails();
   document.getElementById('ev-screen-paid').style.display = 'none';
   document.getElementById('ev-screen-2').style.display = 'block';
@@ -5882,6 +5952,8 @@ function openPurchaseReceipt(key) {
   setText('paid-via', o.paidVia);
   setText('paid-on', o.paidOn);
   setText('paid-ref', o.ref);
+  var box = document.getElementById('pcard-box-' + key);
+  RECEIPT_STATUS = (box && box.classList.contains('ps-pending')) ? 'pending' : 'paid';
   renderOrderDetails();
   document.getElementById('ev-screen-hitpay').style.display = 'none';
   document.getElementById('ev-screen-2').style.display = 'block';
