@@ -5656,9 +5656,9 @@ function confirmPayLaterOrder() {
   document.getElementById('ev-screen-plconfirmed').style.display = 'block';
   document.getElementById('view-event-detail').scrollTop = 0;
 }
-// View order details after confirming: Checkout, view-only, Back → My Purchase
+// View order details after confirming: Checkout, view-only, Back → Order confirmed
 function plViewOrder() {
-  CO_FROM_PURCHASE = CO_FROM_PURCHASE || 'pl';
+  CO_FROM_PURCHASE = 'pl';
   placeOrder2();
 }
 
@@ -5863,7 +5863,17 @@ function backToPurchase() {
   });
   switchTab('purchase');
 }
-function checkoutBack() { if (CO_FROM_PURCHASE) backToPurchase(); else cancelHitPay(); }
+// Back = the screen the member came from, never My Purchase unless they came from there
+function checkoutBack() {
+  if (CO_FROM_PURCHASE === 'pl') {   // View order details from Order confirmed
+    CO_FROM_PURCHASE = '';
+    document.getElementById('ev-screen-hitpay').style.display = 'none';
+    document.getElementById('ev-screen-plconfirmed').style.display = 'block';
+    document.getElementById('view-event-detail').scrollTop = 0;
+    return;
+  }
+  if (CO_FROM_PURCHASE) backToPurchase(); else cancelHitPay();
+}
 function eventCancel() { if (CO_FROM_PURCHASE) backToPurchase(); else showView('view-all'); }
 
 /* Card figures — same catalogue and charges as Checkout */
