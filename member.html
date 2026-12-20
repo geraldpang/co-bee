@@ -345,7 +345,6 @@ body { height: 100%; background: #F4F6F8; font-family: -apple-system, BlinkMacSy
   .hp-pt-all.sel .hp-pt-check::after { content: ''; position: absolute; left: 5px; top: 1px; width: 5px; height: 10px; border: solid white; border-width: 0 2px 2px 0; transform: rotate(45deg); }
   .hp-pt-all.part .hp-pt-check { border-color: #009A97; background: #009A97; }
   .hp-pt-all.part .hp-pt-check::after { content: ''; position: absolute; left: 3.5px; top: 6.5px; width: 8px; height: 2px; background: white; }
-  .hp-pt-opt.off { cursor: not-allowed; opacity: 0.5; }
   .hp-pt-limit { display: flex; gap: 6px; align-items: center; margin-top: 8px; padding: 7px 10px; background: #FEF2DC; border-radius: 8px; font-size: 11.5px; color: #854F0B; }
   .hp-pt-tag { display: inline-block; font-size: 10px; font-weight: 700; color: #007A77; background: #E0F5F5; border-radius: 100px; padding: 1px 7px; margin-left: 4px; vertical-align: 1px; }
   .hp-pt-sum { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 0.5px solid #E0DFD8; font-size: 12.5px; color: #888780; }
@@ -2021,6 +2020,8 @@ select:focus { border-color: #009A97; }
         <button onclick="checkoutBack()" style="flex:1;height:48px;border:0.5px solid #D3D1C7;border-radius:10px;background:white;font-size:14px;font-weight:600;color:#888780;cursor:pointer;font-family:inherit;">Back</button>
         <button id="hp-pay-btn" onclick="makePayment()" style="flex:2;height:48px;background:#009A97;border:none;border-radius:10px;font-size:14px;font-weight:700;color:white;cursor:pointer;font-family:inherit;">Make Payment</button>
       </div>
+      <!-- Shown when more than PT_MAX_OTHERS Pay Together orders are ticked (Make Payment disabled) -->
+      <div id="hp-over-note" role="status" style="display:none;margin:-18px 14px 24px;text-align:center;font-size:12px;color:#854F0B;"></div>
       <!-- Pay Later event: shown under Confirm Order -->
       <div class="pl-notice" id="hp-pl-notice" style="display:none;gap:10px;align-items:flex-start;background:#FEF2DC;border:0.5px solid #F3D39C;border-radius:12px;padding:12px 14px;margin:0 14px 28px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B86E0A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;margin-top:1px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><div><div style="font-size:13px;font-weight:700;color:#633806;">Order now, pay after the event closes</div><div style="font-size:12px;color:#854F0B;margin-top:2px;line-height:1.5;">Final amount and payment after <span class="pl-close-date">15-05-2026</span>.</div></div></div>
     </div>
@@ -5348,12 +5349,8 @@ function renderHpItems() {
   setText('ev2-payamt', money(finalAmt));
 
   // Nothing to pay for -> Make Payment disabled
-  var pay = document.getElementById('hp-pay-btn');
-  if (pay) {
-    pay.disabled = empty;
-    pay.style.opacity = empty ? '0.4' : '1';
-    pay.style.cursor = empty ? 'not-allowed' : 'pointer';
-  }
+  CO_EMPTY = empty;
+  setPayEnabled();
   applyPayLater();
 }
 function hpChangeQty(id, delta) {
@@ -5432,6 +5429,8 @@ var UNPAID_ORDERS = [
 /* Pay Together limit: at most this many OTHER orders can be added to one payment
    (a payment-system constraint). "This order" is always included on top. */
 var PT_MAX_OTHERS = 10;
+// Members may tick any number; Make Payment is blocked while more than PT_MAX_OTHERS are ticked.
+function ptOverLimit() { return ptSelectedOrders().length > PT_MAX_OTHERS; }
 /* Pay Together shows at most 4 events at a time: "This order" pinned on top plus
    3 others; past 4 events the others scroll inside the card. */
 var PT_SCROLL_AFTER = 4;
@@ -5452,6 +5451,23 @@ function ptSelectedOrders() {
 function payTogetherTotal() {
   return PT_THIS_AMOUNT + ptSelectedOrders().reduce(function (s, o) { return s + o.amount; }, 0);
 }
+// Make Payment is disabled when there is nothing to pay, or when more than
+// PT_MAX_OTHERS Pay Together orders are ticked.
+var CO_EMPTY = false;
+function setPayEnabled() {
+  var pay = document.getElementById('hp-pay-btn');
+  if (!pay) return;
+  var over = ptSelectedOrders().length - PT_MAX_OTHERS;
+  var off = CO_EMPTY || over > 0;
+  var note = document.getElementById('hp-over-note');
+  if (note) {
+    note.style.display = over > 0 ? 'block' : 'none';
+    note.textContent = over > 0 ? 'Pay Together is limited to ' + PT_MAX_OTHERS + ' other orders. Untick ' + over + ' to continue.' : '';
+  }
+  pay.disabled = off;
+  pay.style.opacity = off ? '0.4' : '1';
+  pay.style.cursor = off ? 'not-allowed' : 'pointer';
+}
 /* Checkout totals: "Total to pay" and the sticky bar include any Pay Together
    orders the member ticked; "This order" rows stay this event only. */
 var CO_ITEM_COUNT = 0;
@@ -5467,7 +5483,8 @@ function renderPayTogether(thisAmount) {
   setText('hp-pt-amt', money(ptAmt));
   setText('hp-final', money(total));
   var pay = document.getElementById('hp-pay-btn');
-  if (pay && !pay.disabled) pay.textContent = picked.length ? 'Make Payment · ' + money(total) : 'Make Payment';
+  if (pay) pay.textContent = picked.length ? 'Make Payment · ' + money(total) : 'Make Payment';
+  setPayEnabled();
   applyPayLater();
 }
 function renderPayTogetherCard(thisAmount) {
@@ -5480,7 +5497,7 @@ function renderPayTogetherCard(thisAmount) {
   if (!EVENT_PAY_TOGETHER || EVENT_PAY_LATER || GUEST_CHECKOUT || !others.length) { card.style.display = 'none'; PT_SELECTED = {}; return; }
   card.style.display = 'block';
   var title = document.getElementById('ev1-title').textContent || 'This event';
-  document.getElementById('hp-pt-sub').textContent = 'You have ' + others.length + ' other unpaid event' + (others.length > 1 ? 's' : '') + ' with ' + CURRENT_EVENT.host + '. Tick ' + (others.length > PT_MAX_OTHERS ? 'up to ' + PT_MAX_OTHERS : 'the ones') + ' to pay in the same payment.';
+  document.getElementById('hp-pt-sub').textContent = others.length > PT_MAX_OTHERS ? 'Add up to ' + PT_MAX_OTHERS + ' other orders.' : 'Add your other unpaid orders.';
   var html = '<div class="hp-pt-opt sel locked"><span class="hp-pt-check"></span><div class="hp-pt-main">' +
       '<div class="hp-pt-name">' + title + ' <span class="hp-pt-tag">This order</span></div>' +
       '<div class="hp-pt-lines">' + (CURRENT_EVENT.group || '') + '</div></div>' +
@@ -5489,25 +5506,23 @@ function renderPayTogetherCard(thisAmount) {
   // Select all — only worth showing when there are 2+ other events to tick
   if (others.length > 1) {
     var picked = others.filter(function (o) { return PT_SELECTED[o.id]; }).length;
-    var cap = Math.min(others.length, PT_MAX_OTHERS);
-    var state = picked >= cap ? 'sel' : (picked ? 'part' : '');
+    var state = picked === others.length ? 'sel' : (picked ? 'part' : '');
     html += '<div class="hp-pt-all ' + state + '" onclick="togglePayTogetherAll()" role="checkbox" aria-checked="' + (state === 'sel' ? 'true' : state === 'part' ? 'mixed' : 'false') + '" tabindex="0" onkeydown="if(event.key===\' \'||event.key===\'Enter\'){event.preventDefault();togglePayTogetherAll();}">' +
-      '<span class="hp-pt-check"></span><span class="hp-pt-all-label">' + (others.length > PT_MAX_OTHERS ? 'Select first ' + PT_MAX_OTHERS : 'Select all') + '</span>' +
-      '<span class="hp-pt-all-count">' + picked + ' of ' + cap + (others.length > PT_MAX_OTHERS ? ' max' : ' other events') + '</span></div>';
+      '<span class="hp-pt-check"></span><span class="hp-pt-all-label">Select all</span>' +
+      '<span class="hp-pt-all-count">' + picked + ' of ' + others.length + ' other events</span></div>';
   }
   html += '<div id="hp-pt-scroll" class="hp-pt-scroll' + (scrolls ? ' on' : '') + '">';
-  var atLimit = ptSelectedOrders().length >= PT_MAX_OTHERS;
   others.forEach(function (o) {
     var on = !!PT_SELECTED[o.id];
-    var off = !on && atLimit;
-    html += '<div class="hp-pt-opt' + (on ? ' sel' : '') + (off ? ' off' : '') + '" onclick="togglePayTogether(\'' + o.id + '\')" role="checkbox" aria-checked="' + on + '"' + (off ? ' aria-disabled="true"' : '') + '>' +
+    html += '<div class="hp-pt-opt' + (on ? ' sel' : '') + '" onclick="togglePayTogether(\'' + o.id + '\')" role="checkbox" aria-checked="' + on + '">' +
       '<span class="hp-pt-check"></span><div class="hp-pt-main"><div class="hp-pt-name">' + o.title + '</div>' +
       '<div class="hp-pt-lines">' + o.group + ' · Collection ' + o.collect + '</div></div>' +
       '<div class="hp-pt-amt">$' + o.amount.toFixed(2) + '</div></div>';
   });
   html += '</div>';
   if (scrolls) html += '<div class="hp-pt-more">Scroll to see all ' + (others.length + 1) + ' events</div>';
-  if (atLimit && others.length > PT_MAX_OTHERS) html += '<div class="hp-pt-limit" role="status">Maximum of ' + PT_MAX_OTHERS + ' other orders per payment. Untick one to choose another.</div>';
+  var over = ptSelectedOrders().length - PT_MAX_OTHERS;
+  if (over > 0) html += '<div class="hp-pt-limit" role="status">Maximum of ' + PT_MAX_OTHERS + ' other orders per payment. Untick ' + over + ' to continue.</div>';
   var n = ptSelectedOrders().length + 1, total = payTogetherTotal();
   html += '<div class="hp-pt-sum"><span>' + n + (n === 1 ? ' event' : ' events') + ' selected</span><strong>$' + total.toFixed(2) + '</strong></div>';
   // Re-rendering resets the inner scroll, so keep the member's place in the list
@@ -5574,32 +5589,20 @@ function guestDetailsValid() {
   return true;
 }
 function togglePayTogether(id) {
-  if (!PT_SELECTED[id] && ptSelectedOrders().length >= PT_MAX_OTHERS) {
-    showToast('You can pay up to ' + PT_MAX_OTHERS + ' other orders together', 'warning');
-    return;
-  }
   PT_SELECTED[id] = !PT_SELECTED[id];
   renderPayTogether(PT_THIS_AMOUNT);
 }
-// Select all: ticks the other unpaid orders up to PT_MAX_OTHERS (top of the list first);
-// once the limit is reached, tapping it again clears them.
-// "This order" is always included and not affected.
+// Select all: ticks every other unpaid order (any number); tapped again, clears them.
+// Over PT_MAX_OTHERS, Make Payment stays disabled until the member unticks enough.
 function togglePayTogetherAll() {
   var others = unpaidWithThisHost();
-  var cap = Math.min(others.length, PT_MAX_OTHERS);
-  var picked = others.filter(function (o) { return PT_SELECTED[o.id]; }).length;
-  if (picked >= cap) {
-    others.forEach(function (o) { PT_SELECTED[o.id] = false; });   // all (or the max) ticked: clear
-  } else {
-    // keep what is ticked, then fill from the top of the list up to the limit
-    others.forEach(function (o) {
-      if (!PT_SELECTED[o.id] && picked < cap) { PT_SELECTED[o.id] = true; picked++; }
-    });
-  }
+  var allOn = others.every(function (o) { return PT_SELECTED[o.id]; });
+  others.forEach(function (o) { PT_SELECTED[o.id] = !allOn; });
   renderPayTogether(PT_THIS_AMOUNT);
 }
 
 function makePayment() {
+  if (ptOverLimit()) { showToast('Untick ' + (ptSelectedOrders().length - PT_MAX_OTHERS) + ' Pay Together order(s) to continue', 'warning'); return; }
   if (!guestDetailsValid()) return;
   if (EVENT_PAY_LATER) { confirmPayLaterOrder(); return; }
   var finalTxt = '$' + payTogetherTotal().toFixed(2);
