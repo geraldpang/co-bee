@@ -2261,6 +2261,12 @@ select:focus { border-color: #009A97; }
         </div>
         <div style="padding:10px 14px 12px;display:flex;flex-direction:column;gap:6px;font-size:12px;">
           <div style="display:flex;justify-content:space-between;"><span style="color:#888780;">Paid via</span><span id="od-paid-via" style="font-weight:600;color:#1a1a18;">PayNow</span></div>
+          <!-- PayNow only: the screenshot the member uploaded; tap to view full size -->
+          <div id="od-row-shot" style="display:none;justify-content:space-between;align-items:center;"><span style="color:#888780;">PayNow screenshot</span>
+            <button type="button" onclick="openShotViewer()" aria-label="View PayNow screenshot" style="display:inline-flex;align-items:center;gap:5px;background:none;border:none;padding:0;cursor:pointer;font:inherit;font-size:12px;font-weight:600;color:#007A77;">
+              <img id="od-shot-img" alt="" style="width:18px;height:18px;object-fit:cover;object-position:top;border-radius:3px;border:0.5px solid #D3D1C7;background:#F1EFE8;">View
+            </button>
+          </div>
           <div style="display:flex;justify-content:space-between;"><span style="color:#888780;">Paid on</span><span id="od-paid-on" style="font-weight:600;color:#1a1a18;">—</span></div>
           <div style="display:flex;justify-content:space-between;"><span style="color:#888780;">Order Ref</span><span id="od-ref" style="font-weight:600;color:#007A77;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">—</span></div>
           <span id="ev2-payamt" style="display:none;"></span>
@@ -5757,6 +5763,16 @@ var LAST_PAY_REF = '';
 var GATEWAY_NAME = 'Stripe';
 // Shared result for both payment types: only the payment result screen is shown
 var LAST_PAY_MODE = 'paynow';
+var LAST_PAY_SHOT = '';       // data URL of the PayNow screenshot uploaded for the last payment
+// Stand-in picture for sample orders with no real upload
+var SHOT_PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="420" viewBox="0 0 240 420"><rect width="240" height="420" rx="18" fill="#fff"/><rect x="0" y="0" width="240" height="64" fill="#7B2C83"/><text x="120" y="40" font-family="Arial" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">PayNow</text><circle cx="120" cy="140" r="34" fill="#E0F5F5"/><path d="M104 140l11 11 21-22" stroke="#007A77" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="120" y="210" font-family="Arial" font-size="16" font-weight="700" fill="#1a1a18" text-anchor="middle">Transfer successful</text><text x="120" y="240" font-family="Arial" font-size="13" fill="#888780" text-anchor="middle">Sample screenshot</text><rect x="30" y="280" width="180" height="10" rx="5" fill="#EEE"/><rect x="30" y="305" width="140" height="10" rx="5" fill="#EEE"/><rect x="30" y="330" width="160" height="10" rx="5" fill="#EEE"/></svg>');
+function openShotViewer() {
+  var v = document.getElementById('shot-viewer');
+  if (v.parentElement !== document.body) document.body.appendChild(v);   // never inside a hidden view
+  document.getElementById('shot-viewer-img').src = document.getElementById('od-shot-img').src;
+  v.style.display = 'flex';
+}
+function closeShotViewer() { document.getElementById('shot-viewer').style.display = 'none'; }
 var LAST_PT_ORDERS = [];      // other orders paid in the same payment (snapshot)
 function orderRef(title, no) {
   return (title || '').split(/\s+/).filter(Boolean).map(function (w) { return w.charAt(0).toLowerCase(); }).join('').replace(/[^a-z0-9]/g, '') + '-no' + no;
@@ -5765,6 +5781,8 @@ function ptOrderNo(o) { return o.orderNo || String(20 + parseInt(o.id.replace(/\
 function showPaymentResult(amountTxt) {
   function setText(id, v) { var el = document.getElementById(id); if (el) el.textContent = v; }
   LAST_PAY_MODE = PAYMENT_MODE;
+  var shot = document.getElementById('qr-preview-img');
+  LAST_PAY_SHOT = (PAYMENT_MODE === 'paynow' && shot && shot.getAttribute('src')) ? shot.getAttribute('src') : '';
   LAST_PT_ORDERS = ptSelectedOrders().slice();
   // Paid: they leave the unpaid list
   UNPAID_ORDERS = UNPAID_ORDERS.filter(function (u) { return LAST_PT_ORDERS.indexOf(u) === -1; });
@@ -5817,6 +5835,10 @@ function renderOrderDetails() {
   if (amt.deliveryMode === 'tbc') setText('ev2-delivery', '');   // just the TBC tag, no $0.00
   setText('ev2-final', txt('paid-amount'));
   setText('od-paid-via', txt('paid-via')); setText('od-paid-on', txt('paid-on'));
+  // PayNow: show the uploaded screenshot (a sample picture for sample orders)
+  var isPayNow = txt('od-paid-via') === 'PayNow';
+  document.getElementById('od-row-shot').style.display = isPayNow ? 'flex' : 'none';
+  if (isPayNow) document.getElementById('od-shot-img').src = (!RECEIPT_STATUS && LAST_PAY_SHOT) ? LAST_PAY_SHOT : SHOT_PLACEHOLDER;
   // Order Ref is this order's own; the transfer ref sits in Paid Together
   var ownRef = orderRef(txt('ev2-title'), txt('ev2-ordernum'));
   setText('od-ref', ownRef);
@@ -7158,6 +7180,7 @@ applyDefaultGecFilter();
 })();
 </script>
 <!-- Payment success pop-up — opened by confirmQrPayment() -->
+
 <div class="pay-ok-overlay" id="payOkOverlay" onclick="if (event.target === this) closePayOkModal()">
   <div class="pay-ok-modal" role="dialog" aria-modal="true" aria-labelledby="payOkTitle">
     <div class="pay-ok-icon">
@@ -7174,5 +7197,12 @@ applyDefaultGecFilter();
   </div>
 </div>
 
+  <!-- PayNow screenshot viewer (order receipt) -->
+  <div id="shot-viewer" role="dialog" aria-modal="true" aria-label="PayNow screenshot" onclick="if(event.target===this)closeShotViewer()" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(26,26,24,0.85);align-items:center;justify-content:center;padding:24px;box-sizing:border-box;">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:12px;max-width:420px;width:100%;">
+      <img id="shot-viewer-img" alt="PayNow screenshot" style="max-width:100%;max-height:75vh;border-radius:10px;background:white;">
+      <button type="button" onclick="closeShotViewer()" style="height:40px;padding:0 22px;border-radius:10px;border:none;background:white;color:#1a1a18;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;">Close</button>
+    </div>
+  </div>
 </body>
 </html>
