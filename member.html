@@ -345,6 +345,8 @@ body { height: 100%; background: #F4F6F8; font-family: -apple-system, BlinkMacSy
   .hp-pt-all.sel .hp-pt-check::after { content: ''; position: absolute; left: 5px; top: 1px; width: 5px; height: 10px; border: solid white; border-width: 0 2px 2px 0; transform: rotate(45deg); }
   .hp-pt-all.part .hp-pt-check { border-color: #009A97; background: #009A97; }
   .hp-pt-all.part .hp-pt-check::after { content: ''; position: absolute; left: 3.5px; top: 6.5px; width: 8px; height: 2px; background: white; }
+  .hp-pt-opt.off { cursor: not-allowed; opacity: 0.5; }
+  .hp-pt-limit { display: flex; gap: 6px; align-items: center; margin-top: 8px; padding: 7px 10px; background: #FEF2DC; border-radius: 8px; font-size: 11.5px; color: #854F0B; }
   .hp-pt-tag { display: inline-block; font-size: 10px; font-weight: 700; color: #007A77; background: #E0F5F5; border-radius: 100px; padding: 1px 7px; margin-left: 4px; vertical-align: 1px; }
   .hp-pt-sum { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 0.5px solid #E0DFD8; font-size: 12.5px; color: #888780; }
   .hp-pt-sum strong { font-size: 15px; color: #007A77; }
@@ -5418,8 +5420,18 @@ var UNPAID_ORDERS = [
   // Extra samples so the list passes 5 events and shows the in-card scroll
   { id: 'u4', title: 'Korean Kimchi Bulk Buy', host: 'Minh Cong', group: 'M6 group', collect: '20-12-2025', amount: 15.00 },
   { id: 'u5', title: 'Organic Eggs (30s)', host: 'Minh Cong', group: 'M6 group', collect: '27-12-2025', amount: 12.60 },
-  { id: 'u6', title: 'CNY Pineapple Tarts', host: 'Minh Cong', group: 'M6 group', collect: '10-01-2026', amount: 28.00 }
+  { id: 'u6', title: 'CNY Pineapple Tarts', host: 'Minh Cong', group: 'M6 group', collect: '10-01-2026', amount: 28.00 },
+  // More samples so there are over 10 other orders and the Pay Together limit shows
+  { id: 'u7', title: 'Mandarin Oranges (CNY)', host: 'Minh Cong', group: 'M6 group', collect: '17-01-2026', amount: 24.00 },
+  { id: 'u8', title: 'Frozen Dumplings', host: 'Minh Cong', group: 'M6 group', collect: '24-01-2026', amount: 19.80 },
+  { id: 'u9', title: 'Thai Fragrant Rice 10kg', host: 'Minh Cong', group: 'M6 group', collect: '31-01-2026', amount: 26.50 },
+  { id: 'u10', title: 'Bak Kwa Bundle', host: 'Minh Cong', group: 'M6 group', collect: '07-02-2026', amount: 45.00 },
+  { id: 'u11', title: 'Dishwashing Liquid Refill', host: 'Minh Cong', group: 'M6 group', collect: '14-02-2026', amount: 9.90 },
+  { id: 'u12', title: 'Fresh Salmon Fillet', host: 'Minh Cong', group: 'M6 group', collect: '21-02-2026', amount: 38.00 }
 ];
+/* Pay Together limit: at most this many OTHER orders can be added to one payment
+   (a payment-system constraint). "This order" is always included on top. */
+var PT_MAX_OTHERS = 10;
 /* Pay Together shows at most 4 events at a time: "This order" pinned on top plus
    3 others; past 4 events the others scroll inside the card. */
 var PT_SCROLL_AFTER = 4;
@@ -5468,7 +5480,7 @@ function renderPayTogetherCard(thisAmount) {
   if (!EVENT_PAY_TOGETHER || EVENT_PAY_LATER || GUEST_CHECKOUT || !others.length) { card.style.display = 'none'; PT_SELECTED = {}; return; }
   card.style.display = 'block';
   var title = document.getElementById('ev1-title').textContent || 'This event';
-  document.getElementById('hp-pt-sub').textContent = 'You have ' + others.length + ' other unpaid event' + (others.length > 1 ? 's' : '') + ' with ' + CURRENT_EVENT.host + '. Tick the ones to pay in the same payment.';
+  document.getElementById('hp-pt-sub').textContent = 'You have ' + others.length + ' other unpaid event' + (others.length > 1 ? 's' : '') + ' with ' + CURRENT_EVENT.host + '. Tick ' + (others.length > PT_MAX_OTHERS ? 'up to ' + PT_MAX_OTHERS : 'the ones') + ' to pay in the same payment.';
   var html = '<div class="hp-pt-opt sel locked"><span class="hp-pt-check"></span><div class="hp-pt-main">' +
       '<div class="hp-pt-name">' + title + ' <span class="hp-pt-tag">This order</span></div>' +
       '<div class="hp-pt-lines">' + (CURRENT_EVENT.group || '') + '</div></div>' +
@@ -5477,21 +5489,25 @@ function renderPayTogetherCard(thisAmount) {
   // Select all — only worth showing when there are 2+ other events to tick
   if (others.length > 1) {
     var picked = others.filter(function (o) { return PT_SELECTED[o.id]; }).length;
-    var state = picked === others.length ? 'sel' : (picked ? 'part' : '');
+    var cap = Math.min(others.length, PT_MAX_OTHERS);
+    var state = picked >= cap ? 'sel' : (picked ? 'part' : '');
     html += '<div class="hp-pt-all ' + state + '" onclick="togglePayTogetherAll()" role="checkbox" aria-checked="' + (state === 'sel' ? 'true' : state === 'part' ? 'mixed' : 'false') + '" tabindex="0" onkeydown="if(event.key===\' \'||event.key===\'Enter\'){event.preventDefault();togglePayTogetherAll();}">' +
-      '<span class="hp-pt-check"></span><span class="hp-pt-all-label">Select all</span>' +
-      '<span class="hp-pt-all-count">' + picked + ' of ' + others.length + ' other events</span></div>';
+      '<span class="hp-pt-check"></span><span class="hp-pt-all-label">' + (others.length > PT_MAX_OTHERS ? 'Select first ' + PT_MAX_OTHERS : 'Select all') + '</span>' +
+      '<span class="hp-pt-all-count">' + picked + ' of ' + cap + (others.length > PT_MAX_OTHERS ? ' max' : ' other events') + '</span></div>';
   }
   html += '<div id="hp-pt-scroll" class="hp-pt-scroll' + (scrolls ? ' on' : '') + '">';
+  var atLimit = ptSelectedOrders().length >= PT_MAX_OTHERS;
   others.forEach(function (o) {
     var on = !!PT_SELECTED[o.id];
-    html += '<div class="hp-pt-opt' + (on ? ' sel' : '') + '" onclick="togglePayTogether(\'' + o.id + '\')" role="checkbox" aria-checked="' + on + '">' +
+    var off = !on && atLimit;
+    html += '<div class="hp-pt-opt' + (on ? ' sel' : '') + (off ? ' off' : '') + '" onclick="togglePayTogether(\'' + o.id + '\')" role="checkbox" aria-checked="' + on + '"' + (off ? ' aria-disabled="true"' : '') + '>' +
       '<span class="hp-pt-check"></span><div class="hp-pt-main"><div class="hp-pt-name">' + o.title + '</div>' +
       '<div class="hp-pt-lines">' + o.group + ' · Collection ' + o.collect + '</div></div>' +
       '<div class="hp-pt-amt">$' + o.amount.toFixed(2) + '</div></div>';
   });
   html += '</div>';
   if (scrolls) html += '<div class="hp-pt-more">Scroll to see all ' + (others.length + 1) + ' events</div>';
+  if (atLimit && others.length > PT_MAX_OTHERS) html += '<div class="hp-pt-limit" role="status">Maximum of ' + PT_MAX_OTHERS + ' other orders per payment. Untick one to choose another.</div>';
   var n = ptSelectedOrders().length + 1, total = payTogetherTotal();
   html += '<div class="hp-pt-sum"><span>' + n + (n === 1 ? ' event' : ' events') + ' selected</span><strong>$' + total.toFixed(2) + '</strong></div>';
   // Re-rendering resets the inner scroll, so keep the member's place in the list
@@ -5558,15 +5574,28 @@ function guestDetailsValid() {
   return true;
 }
 function togglePayTogether(id) {
+  if (!PT_SELECTED[id] && ptSelectedOrders().length >= PT_MAX_OTHERS) {
+    showToast('You can pay up to ' + PT_MAX_OTHERS + ' other orders together', 'warning');
+    return;
+  }
   PT_SELECTED[id] = !PT_SELECTED[id];
   renderPayTogether(PT_THIS_AMOUNT);
 }
-// Select all: ticks every other unpaid event; if all are already ticked, clears them.
+// Select all: ticks the other unpaid orders up to PT_MAX_OTHERS (top of the list first);
+// once the limit is reached, tapping it again clears them.
 // "This order" is always included and not affected.
 function togglePayTogetherAll() {
   var others = unpaidWithThisHost();
-  var allOn = others.every(function (o) { return PT_SELECTED[o.id]; });
-  others.forEach(function (o) { PT_SELECTED[o.id] = !allOn; });
+  var cap = Math.min(others.length, PT_MAX_OTHERS);
+  var picked = others.filter(function (o) { return PT_SELECTED[o.id]; }).length;
+  if (picked >= cap) {
+    others.forEach(function (o) { PT_SELECTED[o.id] = false; });   // all (or the max) ticked: clear
+  } else {
+    // keep what is ticked, then fill from the top of the list up to the limit
+    others.forEach(function (o) {
+      if (!PT_SELECTED[o.id] && picked < cap) { PT_SELECTED[o.id] = true; picked++; }
+    });
+  }
   renderPayTogether(PT_THIS_AMOUNT);
 }
 
