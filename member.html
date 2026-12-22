@@ -1406,6 +1406,7 @@ select:focus { border-color: #009A97; }
   .vch-p-act { background:#E0F5F5; color:#007A77; }
   .vch-p-red { background:#F1EFE8; color:#5F5E5A; }
   .vch-p-exp { background:#FDECEC; color:#A12F2E; }
+  .vch-p-pen { background:#FEF2DC; color:#854F0B; }
   .vch-demo { background:none; border:0.5px dashed #E8971A; color:#854F0B; font-size:11px; font-weight:600; border-radius:6px; padding:4px 8px; cursor:pointer; font-family:inherit; white-space:nowrap; }
   .vch-link { background:none; border:none; padding:0; font-size:13px; font-weight:600; color:#009A97; cursor:pointer; font-family:inherit; }
   #paid-voucher-note { display:none; width:100%; box-sizing:border-box; margin-top:12px; gap:10px; align-items:flex-start; text-align:left; background:#E0F5F5; border:0.5px solid #80CCCB; border-radius:14px; padding:12px 14px; font-size:13px; color:#005f5d; line-height:1.45; }
@@ -7563,56 +7564,60 @@ showPaymentResult = function (amountTxt) {
 
 /* ── My Purchase: voucher orders use the same pcard ── */
 function vStatusPill(st) {
+  if (st === 'pending') return '<span class="vch-pill vch-p-pen">Pending</span>';
   if (st === 'redeemed') return '<span class="vch-pill vch-p-red">Redeemed</span>';
   if (st === 'expired') return '<span class="vch-pill vch-p-exp">Expired</span>';
   return '<span class="vch-pill vch-p-act">Active</span>';
 }
+// One card per voucher (one per unit bought). Before payment is confirmed the units
+// show as pending cards, then become real vouchers once issued.
 function renderVoucherPurchases() {
   var wrap = document.getElementById('vpc-list'); if (!wrap) return;
-  var s = vsLoad(), h = '';
+  var s = vsLoad(), h = '', chev = '<svg class="pcard-chevron" id="pcard-chev-KEY" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+  function row(l, v) { return '<div style="display:flex;justify-content:space-between;gap:10px;"><span style="color:#888780;">' + l + '</span><span style="font-weight:500;text-align:right;">' + v + '</span></div>'; }
   s.orders.slice().sort(function (a, b) { return b.createdAt - a.createdAt; }).forEach(function (o) {
     var ev = vsEvent(s, o.eventId); if (!ev) return;
-    var units = 0; Object.keys(o.items).forEach(function (k) { units += o.items[k]; });
-    var left = o.status === 'paid' ? vsLeft(ev, o) : 0, k = 'v' + o.id, rows = '';
-    var cls = o.status !== 'paid' ? 'ps-pending' : left ? 'ps-ready' : o.vouchers.some(function (v) { return v.status === 'redeemed'; }) ? 'ps-collected' : 'ps-closed';
-    if (o.status === 'paid') {
-      o.vouchers.forEach(function (v, i) {
-        var p = vsPkg(ev, v.pkgId), st = vsStatus(ev, v);
-        rows += '<div class="vch-row" onclick="vOpenVoucher(\'' + o.id + '\',' + i + ')"><div style="min-width:0;flex:1;"><div style="font-size:12px;font-weight:600;color:#1a1a18;">' + vEsc(p.name) + '</div>'
-          + '<div style="font-size:11px;color:#888780;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">' + v.no + '</div></div>' + vStatusPill(st)
-          + '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#B4B2A9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>';
-      });
-    } else {
-      Object.keys(o.items).forEach(function (pid) {
-        var p = vsPkg(ev, pid);
-        rows += '<div class="vch-row" style="cursor:default;"><div style="flex:1;"><div style="font-size:12px;font-weight:600;color:#1a1a18;">' + vEsc(p.name) + '</div><div style="font-size:11px;color:#888780;">Issued after payment is confirmed</div></div><div style="font-size:11px;color:#888780;">QTY: ' + o.items[pid] + '</div></div>';
-      });
-    }
-    var sums = '<div style="display:flex;justify-content:space-between;"><span style="color:#888780;">Paid via ' + vEsc(o.paidVia) + (o.ref ? ' · ' + vEsc(o.ref) : '') + '</span><span></span></div>'
-      + '<div style="display:flex;justify-content:space-between;font-weight:700;padding-top:4px;border-top:0.5px solid #e0dfd8;"><span>Total</span><span>' + money(o.amount) + '</span></div>';
-    var status = o.status !== 'paid'
-      ? '<div class="pcard-status"><div class="pcard-sdot"></div><span class="pcard-stxt">Payment sent · vouchers issued once the host confirms</span><button class="vch-demo" onclick="vConfirmPayment(\'' + o.id + '\')">Host confirms (demo)</button></div>'
-      : left
-        ? '<div class="pcard-status"><div class="pcard-sdot"></div><span class="pcard-stxt">' + left + ' of ' + o.vouchers.length + ' voucher' + (o.vouchers.length === 1 ? '' : 's') + ' left · valid till ' + vsDate(ev.validTill) + '</span></div>'
-          + '<button class="pcard-cta" onclick="vOpenVoucher(\'' + o.id + '\',-1)">' + VCH_TICKET.replace(/22/g, '14') + 'Show vouchers</button>'
-        : '<div class="pcard-status"><div class="pcard-sdot"></div><span class="pcard-stxt">' + (cls === 'ps-collected' ? 'All vouchers used' : 'Vouchers expired') + '</span></div>';
-    h += '<div class="pcard ' + cls + '" id="pcard-box-' + k + '">'
-      + '<div class="pcard-head"><div class="pcard-host"><div class="avatar lg" style="background:#009A97;font-size:12px;">M6</div><div><div class="pcard-hname">' + vEsc(ev.group) + '</div><div class="pcard-hgrp">' + vEsc(ev.host) + '</div></div></div>'
-      + '<div class="pcard-meta">Valid till<br/>' + vsDate(ev.validTill) + '</div></div>'
-      + '<div class="pcard-summary" onclick="togglePcard(\'pcard-' + k + '\')"><div class="pcard-title"><span class="vch-tag" style="margin-right:6px;vertical-align:1px;">VOUCHER</span>' + vEsc(ev.title) + '</div>'
-      + '<div class="pcard-summary-right"><span class="pcard-total">' + money(o.amount) + '</span><span class="pcard-icount">' + units + ' voucher' + (units === 1 ? '' : 's') + '</span>'
-      + '<svg class="pcard-chevron" id="pcard-chev-' + k + '" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></div></div>'
-      + '<div class="pcard-items vlong" id="pcard-' + k + '"><div style="padding:4px 0;border-bottom:0.5px solid #f0f0f0;">' + rows + '</div><div style="padding:8px 14px;display:flex;flex-direction:column;gap:4px;font-size:11px;background:#FAFAF8;">' + sums + '</div></div>'
-      + '<div class="pcard-action">' + (o.emails.length ? '<button class="view-order-btn" onclick="vOpenEmail(\'' + o.id + '\')">View email copy' + (o.emails.length > 1 ? ' (' + o.emails.length + ')' : '') + ' <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg></button>' : '') + status + '</div>'
-      + '</div>';
+    var units = []; Object.keys(o.items).forEach(function (pid) { for (var i = 0; i < o.items[pid]; i++) units.push(pid); });
+    var n = units.length, fee = ev.adminFee || 0;
+    var orderInfo = row('Event', vEsc(ev.title)) + row('Order', '#' + o.orderNo + ' · ' + n + ' voucher' + (n === 1 ? '' : 's') + ' · ' + money(o.amount))
+      + (fee ? row('Admin fee', money(fee) + ' per order') : '') + row('Paid via', vEsc(o.paidVia) + (o.ref ? ' · ' + vEsc(o.ref) : ''));
+    var emailBtn = o.emails.length ? '<button class="view-order-btn" onclick="vOpenEmail(\'' + o.id + '\')">View email copy' + (o.emails.length > 1 ? ' (' + o.emails.length + ')' : '') + ' <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg></button>' : '';
+    units.forEach(function (pid, i) {
+      var p = vsPkg(ev, pid), v = o.status === 'paid' ? o.vouchers[i] : null, st = v ? vsStatus(ev, v) : 'pending';
+      var k = v ? 'vv' + v.id : 'vp' + o.id + '_' + i;
+      var cls = { pending: 'ps-pending', active: 'ps-ready', redeemed: 'ps-collected', expired: 'ps-closed' }[st];
+      var sub = v ? '<span style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">' + v.no + '</span>' : 'Voucher ' + (i + 1) + ' of ' + n;
+      var details = (v ? row('Voucher No.', '<span style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">' + v.no + '</span>') : '') + row('Includes', vEsc(p.desc)) + orderInfo
+        + (v && v.redemption ? row('Redeemed', vFmtTs(v.redemption.at) + ' · ' + v.redemption.ref) : '');
+      var status, cta = '';
+      if (st === 'pending') {
+        status = '<span class="pcard-stxt">Payment sent · issued once the host confirms</span>' + (i === 0 ? '<button class="vch-demo" onclick="vConfirmPayment(\'' + o.id + '\')">Host confirms (demo)</button>' : '');
+      } else if (st === 'active') {
+        status = '<span class="pcard-stxt">Ready to use · valid till ' + vsDate(ev.validTill) + '</span>';
+        cta = '<button class="pcard-cta" onclick="vOpenVoucher(\'' + o.id + '\',' + i + ')">' + VCH_TICKET.replace(/22/g, '14') + 'Show voucher</button>';
+      } else if (st === 'redeemed') {
+        status = '<span class="pcard-stxt">Redeemed ' + vFmtTs(v.redemption.at) + '</span><button class="vch-link" style="font-size:12px;" onclick="vOpenVoucher(\'' + o.id + '\',' + i + ')">View</button>';
+      } else {
+        status = '<span class="pcard-stxt">Expired on ' + vsDate(ev.validTill) + '</span>';
+      }
+      h += '<div class="pcard ' + cls + '" id="pcard-box-' + k + '" data-order="' + o.id + '">'
+        + '<div class="pcard-head"><div class="pcard-host"><div class="avatar lg" style="background:#009A97;font-size:12px;">M6</div><div><div class="pcard-hname">' + vEsc(ev.merchant) + '</div><div class="pcard-hgrp">' + vEsc(ev.group) + ' · ' + vEsc(ev.host) + '</div></div></div>'
+        + '<div class="pcard-meta">Valid till<br/>' + vsDate(ev.validTill) + '</div></div>'
+        + '<div class="pcard-summary" onclick="togglePcard(\'pcard-' + k + '\')"><div style="min-width:0;"><div class="pcard-title"><span class="vch-tag" style="margin-right:6px;vertical-align:1px;">VOUCHER</span>' + vEsc(p.name) + '</div>'
+        + '<div style="font-size:11px;color:#888780;margin-top:2px;">' + sub + '</div></div>'
+        + '<div class="pcard-summary-right"><span class="pcard-total">' + money(p.price) + '</span>' + vStatusPill(st === 'pending' ? 'pending' : st) + chev.replace('KEY', k) + '</div></div>'
+        + '<div class="pcard-items" id="pcard-' + k + '"><div style="padding:8px 14px;display:flex;flex-direction:column;gap:4px;font-size:11px;background:#FAFAF8;">' + details + '</div></div>'
+        + '<div class="pcard-action">' + emailBtn + '<div class="pcard-status"><div class="pcard-sdot"></div>' + status + '</div>' + cta + '</div>'
+        + '</div>';
+    });
   });
   wrap.innerHTML = h;
 }
-function vOpenPurchase(orderId) {
+// Scroll My Purchase to an order's first voucher card, or to one voucher's card
+function vOpenPurchase(orderId, voucherId) {
   switchTab('purchase');
-  var k = 'pcard-v' + orderId, el = document.getElementById(k);
-  if (el && !el.classList.contains('open')) togglePcard(k);
-  var box = document.getElementById('pcard-box-v' + orderId); if (box && box.scrollIntoView) box.scrollIntoView({ block: 'start' });
+  var box = voucherId ? document.getElementById('pcard-box-vv' + voucherId) : document.querySelector('#vpc-list .pcard[data-order="' + orderId + '"]');
+  if (box && box.scrollIntoView) box.scrollIntoView({ block: 'start' });
 }
 function vConfirmPayment(orderId) {
   var s = vsLoad(), o = vsOrder(s, orderId); if (!o || o.status === 'paid') return;
@@ -7659,7 +7664,12 @@ function vRenderVoucherPage() {
     + '<div class="vov-note">Show this at the counter. Staff scan the QR and confirm with the event PIN. A screenshot works — each voucher can only be used once.</div>'
     + '</div>';
 }
-function vBackToPurchase() { var id = VCH.page && VCH.page.orderId; VCH.page = null; if (id) vOpenPurchase(id); else switchTab('purchase'); }
+function vBackToPurchase() {
+  var P = VCH.page; VCH.page = null;
+  if (!P) { switchTab('purchase'); return; }
+  var o = vsOrder(vsLoad(), P.orderId), v = o && o.vouchers[P.idx];
+  vOpenPurchase(P.orderId, v ? v.id : null);
+}
 function vOpenEmail(orderId, idx) {
   var s = vsLoad(), o = vsOrder(s, orderId); if (!o || !o.emails.length) return;
   VCH.view = { kind: 'email', orderId: orderId, idx: idx == null ? o.emails.length - 1 : idx }; vRenderOverlay();
