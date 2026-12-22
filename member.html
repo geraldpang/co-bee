@@ -1410,6 +1410,15 @@ select:focus { border-color: #009A97; }
   .vch-link { background:none; border:none; padding:0; font-size:13px; font-weight:600; color:#009A97; cursor:pointer; font-family:inherit; }
   #paid-voucher-note { display:none; width:100%; box-sizing:border-box; margin-top:12px; gap:10px; align-items:flex-start; text-align:left; background:#E0F5F5; border:0.5px solid #80CCCB; border-radius:14px; padding:12px 14px; font-size:13px; color:#005f5d; line-height:1.45; }
   .vch-paid-ic { width:34px; height:34px; border-radius:10px; background:white; color:#009A97; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .vpg { max-width:600px; margin:0 auto; padding:12px 14px 28px; box-sizing:border-box; }
+  .vpg-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .vpg-back { display:inline-flex; align-items:center; gap:4px; background:none; border:none; padding:6px 0; font-size:13px; font-weight:600; color:#009A97; cursor:pointer; font-family:inherit; }
+  .vpg-count { font-size:12px; font-weight:600; color:#888780; }
+  .vpg-strip { display:flex; gap:6px; overflow-x:auto; padding:2px 0 10px; }
+  .vpg-chip { flex-shrink:0; border:0.5px solid #D3D1C7; background:white; border-radius:8px; padding:6px 9px; font-size:11px; font-weight:600; color:#5F5E5A; cursor:pointer; font-family:inherit; display:flex; align-items:center; gap:5px; }
+  .vpg-chip i { width:7px; height:7px; border-radius:50%; background:#009A97; }
+  .vpg-chip.used i { background:#B4B2A9; }
+  .vpg-chip.on { border-color:#009A97; background:#E0F5F5; color:#007A77; }
   #vch-overlay { display:none; position:fixed; inset:0; z-index:900; background:rgba(20,20,18,0.55); align-items:flex-end; justify-content:center; }
   .vov-sheet { background:#F4F6F8; width:100%; max-width:600px; max-height:94vh; overflow-y:auto; border-radius:18px 18px 0 0; padding:14px 14px 24px; box-sizing:border-box; }
   @media (min-width:640px) { #vch-overlay { align-items:center; } .vov-sheet { border-radius:16px; max-width:460px; } }
@@ -2944,6 +2953,9 @@ Try adding different quantities to watch the Order Total update. Discounts are w
     </div>
     <div class="feed" id="vfeed"></div>
   </div>
+
+  <!-- VOUCHER PAGE — one voucher on screen, opened from My Purchase (vOpenVoucher) -->
+  <div id="view-voucher" style="display:none;"></div>
 
   <div id="view-purchase" style="display:none;">
     <div class="feed-header">
@@ -7625,14 +7637,35 @@ function vOpenVoucher(orderId, idx) {
   var s = vsLoad(), o = vsOrder(s, orderId); if (!o || !o.vouchers.length) return;
   var ev = vsEvent(s, o.eventId);
   if (idx < 0) { idx = 0; for (var i = 0; i < o.vouchers.length; i++) if (vsStatus(ev, o.vouchers[i]) === 'active') { idx = i; break; } }
-  VCH.view = { kind: 'voucher', orderId: orderId, idx: idx }; vRenderOverlay();
+  if (VCH.view) vCloseOverlay();   // e.g. opened from the email copy
+  VCH.page = { orderId: orderId, idx: idx };
+  vRenderVoucherPage();
+  showView('view-voucher');
+  var vp = document.getElementById('view-voucher'); if (vp && vp.scrollIntoView) vp.scrollIntoView({ block: 'start' }); window.scrollTo(0, 0);
 }
+// Voucher page: one voucher on screen, with a strip to jump between the order's vouchers
+function vRenderVoucherPage() {
+  var P = VCH.page, el = document.getElementById('view-voucher'); if (!P || !el) return;
+  var s = vsLoad(), o = vsOrder(s, P.orderId); if (!o) return;
+  var ev = vsEvent(s, o.eventId), n = o.vouchers.length, left = vsLeft(ev, o);
+  var strip = n > 1 ? '<div class="vpg-strip">' + o.vouchers.map(function (v, i) {
+    return '<button class="vpg-chip' + (i === P.idx ? ' on' : '') + (vsStatus(ev, v) !== 'active' ? ' used' : '') + '" onclick="VCH.page.idx=' + i + ';vRenderVoucherPage()"><i></i>' + (i + 1) + '</button>';
+  }).join('') + '</div>' : '';
+  el.innerHTML = '<div class="vpg">'
+    + '<div class="vpg-top"><button class="vpg-back" onclick="vBackToPurchase()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>My Purchase</button>'
+    + '<span class="vpg-count">Voucher ' + (P.idx + 1) + ' of ' + n + ' · ' + left + ' left</span></div>'
+    + strip + vVoucherHtml(ev, o, o.vouchers[P.idx])
+    + (n > 1 ? '<div class="vov-nav"><button onclick="vStep(-1)">‹ Previous</button><button onclick="vStep(1)">Next ›</button></div>' : '')
+    + '<div class="vov-note">Show this at the counter. Staff scan the QR and confirm with the event PIN. A screenshot works — each voucher can only be used once.</div>'
+    + '</div>';
+}
+function vBackToPurchase() { var id = VCH.page && VCH.page.orderId; VCH.page = null; if (id) vOpenPurchase(id); else switchTab('purchase'); }
 function vOpenEmail(orderId, idx) {
   var s = vsLoad(), o = vsOrder(s, orderId); if (!o || !o.emails.length) return;
   VCH.view = { kind: 'email', orderId: orderId, idx: idx == null ? o.emails.length - 1 : idx }; vRenderOverlay();
 }
 function vCloseOverlay() { VCH.view = null; var ov = document.getElementById('vch-overlay'); ov.style.display = 'none'; ov.innerHTML = ''; }
-function vStep(d) { var s = vsLoad(), o = vsOrder(s, VCH.view.orderId); VCH.view.idx = (VCH.view.idx + d + o.vouchers.length) % o.vouchers.length; vRenderOverlay(); }
+function vStep(d) { var s = vsLoad(), o = vsOrder(s, VCH.page.orderId); VCH.page.idx = (VCH.page.idx + d + o.vouchers.length) % o.vouchers.length; vRenderVoucherPage(); window.scrollTo(0, 0); }
 function vVoucherHtml(ev, o, v) {
   var p = vsPkg(ev, v.pkgId), st = vsStatus(ev, v);
   return '<div class="vpic">'
@@ -7671,12 +7704,7 @@ function vRenderOverlay() {
   if (ov.parentElement !== document.body) document.body.appendChild(ov);
   var s = vsLoad(), o = vsOrder(s, V.orderId), ev = vsEvent(s, o.eventId), h;
   var close = '<button class="vov-x" onclick="vCloseOverlay()" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>';
-  if (V.kind === 'voucher') {
-    var n = o.vouchers.length;
-    h = '<div class="vov-head"><span>Voucher ' + (V.idx + 1) + ' of ' + n + '</span>' + close + '</div>' + vVoucherHtml(ev, o, o.vouchers[V.idx])
-      + (n > 1 ? '<div class="vov-nav"><button onclick="vStep(-1)">‹ Previous</button><button onclick="vStep(1)">Next ›</button></div>' : '')
-      + '<div class="vov-note">Show this at the counter. Staff scan the QR and confirm with the event PIN. A screenshot works — each voucher can only be used once.</div>';
-  } else {
+  {
     var tabs = o.emails.map(function (e, i) { return '<button class="vov-chip' + (i === V.idx ? ' on' : '') + '" onclick="VCH.view.idx=' + i + ';vRenderOverlay()">' + (e.type === 'issued' ? 'Vouchers issued' : 'Redeemed · ' + e.left + ' left') + '</button>'; }).join('');
     h = '<div class="vov-head"><span>Email copy</span>' + close + '</div><div class="vov-chips">' + tabs + '</div>' + vEmailHtml(ev, o, o.emails[V.idx]);
   }
@@ -7687,7 +7715,7 @@ document.addEventListener('click', function (e) { var ov = document.getElementBy
 
 /* ── Tabs: add Vouchers to the member views ── */
 showView = function (viewId) {
-  ['view-products', 'view-all', 'view-vouchers', 'view-purchase', 'view-group', 'view-group-detail', 'view-event-detail', 'view-subitem-demo'].forEach(function (id) {
+  ['view-products', 'view-all', 'view-vouchers', 'view-voucher', 'view-purchase', 'view-group', 'view-group-detail', 'view-event-detail', 'view-subitem-demo'].forEach(function (id) {
     var el = document.getElementById(id); if (el) el.style.display = 'none';
   });
   var t = document.getElementById(viewId); if (t) t.style.display = 'block';
@@ -7696,6 +7724,7 @@ switchTab = function (tab) {
   var views = { products: 'view-products', all: 'view-all', vouchers: 'view-vouchers', purchase: 'view-purchase', group: 'view-group' };
   document.getElementById('view-group-detail').style.display = 'none';
   document.getElementById('view-event-detail').style.display = 'none';
+  var vpg = document.getElementById('view-voucher'); if (vpg) vpg.style.display = 'none';
   Object.keys(views).forEach(function (t) { var el = document.getElementById(views[t]); if (el) el.style.display = t === tab ? 'block' : 'none'; });
   if (tab === 'vouchers') renderVoucherFeed();
   if (tab === 'all') renderVoucherEventsInFeed();
@@ -7714,6 +7743,7 @@ switchTab = function (tab) {
 window.addEventListener('storage', function (e) {
   if (e.key !== VSTORE_KEY) return;
   renderVoucherFeed(); renderVoucherEventsInFeed(); renderVoucherPurchases(); if (VCH.view) vRenderOverlay();
+  var vp = document.getElementById('view-voucher'); if (VCH.page && vp && vp.style.display !== 'none') vRenderVoucherPage();
 });
 (function () {
   renderVoucherEventsInFeed();
