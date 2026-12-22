@@ -825,11 +825,13 @@ Sweets $5
             <input type="password" class="form-input" id="vh-pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="4–6 digits" autocomplete="new-password" />
           </div>
           <div class="form-group">
-            <label class="form-label">Voucher code prefix</label>
-            <input type="text" id="vh-code" maxlength="4" placeholder="e.g. MLV" style="text-transform:uppercase;" />
+            <label class="form-label">Manager passcode <span class="req">*</span></label>
+            <input type="password" class="form-input" id="vh-mgr" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="6 digits" autocomplete="new-password" />
           </div>
+          <input type="hidden" id="vh-code" value="" />
         </div>
-        <div class="vh-note" id="vh-pin-note">Give this to the merchant's staff. They scan a voucher's QR with their phone camera, a redeem page opens, and they type the passcode to confirm. It's never shown to buyers or printed on vouchers. Voucher numbers look like <b>MLV-0031-0001</b>.</div>
+        <div class="vh-note" id="vh-mgr-note">The <b>manager passcode</b> opens the redemption report, which provides a list of voucher statuses. Give it only to the merchant's manager.</div>
+        <div class="vh-note" id="vh-pin-note">Give this to the merchant's staff. They scan a voucher's QR with their phone camera, a redeem page opens, and they type the passcode to confirm. It's never shown to buyers or printed on vouchers. Voucher numbers are 8 random digits, like <b>4829-1736</b>.</div>
         <div class="form-group">
           <label class="form-label">Voucher terms &amp; conditions</label>
           <textarea id="vh-tnc" rows="4" placeholder="One per line"></textarea>
@@ -3940,12 +3942,12 @@ function vsRand(n) {
 function vsIsoDays(d) { var t = new Date(Date.now() + d * 864e5 + 8 * 3600e3); return t.toISOString().slice(0, 10); }
 function vsSeed() {
   return {
-    v: 2, nextOrderNo: 31, orders: [], log: [{ t: Date.now(), type: 'setup', text: 'Demo loaded with 3 voucher events' }], demo3: true,
+    v: 2, nextOrderNo: 31, orders: [], log: [{ t: Date.now(), type: 'setup', text: 'Demo loaded with 3 voucher events' }], demo3: true, demo4: true,
     events: [
       { id: 've1', code: 'MLV', title: 'Meal of Hope — Chicken Rice Voucher',
         desc: 'A simple meal, a meaningful gift. Buy meal vouchers for yourself or someone you care about, and redeem them at Sunrise Café & Bistro.\n\nEach voucher is one meal. Use them one at a time — on the same visit or on different days.',
         merchant: 'Sunrise Café & Bistro', redeemAt: '1 Punggol Drive #01-06, One Punggol', host: 'Minh Cong', group: 'M6 group',
-        salesOpen: vsIsoDays(-21), salesClose: vsIsoDays(40), validTill: '2027-03-31', pin: '4826', buys: 18, color: 'pink', redeemMode: 'passcode',
+        salesOpen: vsIsoDays(-21), salesClose: vsIsoDays(40), validTill: '2027-03-31', pin: '4826', mgrPin: '246810', buys: 18, color: 'pink', redeemMode: 'passcode',
         tnc: ['Valid for in-store dining only', 'Show the voucher (a screenshot is fine) at the counter', 'Not exchangeable for cash or other items', 'Each voucher can be redeemed once', 'Takeaway: S$0.30 per container, charged at redemption'],
         packages: [
           { id: 'k1', name: 'Chicken Rice + Drink', desc: '1 plate of chicken rice and 1 drink', price: 5.8, orig: 7.5, qty: 300, sold: 46, tnc: '' },
@@ -3954,7 +3956,7 @@ function vsSeed() {
       { id: 've2', code: 'SPP', title: 'Sunrise Pilates in the Park',
         desc: 'Prepay for an outdoor mat Pilates class led by a certified instructor. Mats provided — just bring water.',
         merchant: 'Sunrise Pilates', redeemAt: 'Fort Canning Green', host: 'Minh Cong', group: 'M6 group',
-        salesOpen: vsIsoDays(-7), salesClose: vsIsoDays(20), validTill: vsIsoDays(60), pin: '4826', buys: 7, color: 'amber', redeemMode: 'scan',
+        salesOpen: vsIsoDays(-7), salesClose: vsIsoDays(20), validTill: vsIsoDays(60), pin: '4826', mgrPin: '246810', buys: 7, color: 'amber', redeemMode: 'scan',
         tnc: ['Show your voucher to the instructor before class', 'Not exchangeable for cash', 'Each voucher can be redeemed once'],
         packages: [
           { id: 'k1', name: 'Mat Pilates Class (60 min)', desc: 'Beginner-friendly, all levels', price: 28, orig: 35, qty: 20, sold: 7, tnc: '' },
@@ -3969,7 +3971,7 @@ function VS_SEED_VE3() {
   return { id: 've3', code: 'KKT', title: 'Kopi & Kaya Toast Breakfast Set',
     desc: 'Start the day right: a breakfast set of kaya toast, two soft-boiled eggs and kopi or teh. Buy a few and use them one morning at a time.',
     merchant: 'Ah Seng Kopitiam', redeemAt: '681 Punggol Drive #01-02, Oasis Terraces', host: 'Minh Cong', group: 'M6 group',
-    salesOpen: vsIsoDays(-5), salesClose: vsIsoDays(30), validTill: vsIsoDays(90), pin: '', buys: 11, color: 'white', redeemMode: 'self',
+    salesOpen: vsIsoDays(-5), salesClose: vsIsoDays(30), validTill: vsIsoDays(90), pin: '4826', mgrPin: '246810', buys: 11, color: 'white', redeemMode: 'self',
     tnc: ['Valid 7AM–11AM daily', 'Slide to redeem only at the counter, in front of staff', 'Not exchangeable for cash', 'Each voucher can be redeemed once'],
     packages: [
       { id: 'k1', name: 'Kaya Toast Set', desc: 'Kaya toast, 2 soft-boiled eggs, kopi or teh', price: 4.2, orig: 5.6, qty: 200, sold: 23, tnc: '' }
@@ -3982,12 +3984,22 @@ function vsSeedOne(s, eventId, price) {
   s.orders.push(o); vsIssue(s, o); o.emails[0].at = o.createdAt + 3600e3;
 }
 function vsSeedOrders(s) { vsSeedOne(s, 've1', 5.8); vsSeedOne(s, 've2', 28); vsSeedOne(s, 've3', 4.2); return s; }
+// Older demo data: random 8-digit voucher numbers in place of the sequential ones, and a manager passcode for the sample events
+function vsUpgrade4(s) {
+  s.orders.forEach(function (o) {
+    var map = {};
+    o.vouchers.forEach(function (x) { if (!/^\d{4}-\d{4}$/.test(x.no)) { var nn = vsNewNo(s); map[x.no] = nn; x.no = nn; } });
+    (o.emails || []).forEach(function (e) { ['nos', 'remaining'].forEach(function (k) { if (e[k]) e[k] = e[k].map(function (n) { return map[n] || n; }); }); });
+  });
+  ['ve1', 've2', 've3'].forEach(function (id) { var e = vsEvent(s, id); if (e && !e.mgrPin) e.mgrPin = '246810'; });
+  s.demo4 = true; vsSave(s); return s;
+}
 // Older demo data (2 sample events): give each sample event its own way to redeem and add the third
 function vsUpgrade3(s) {
   var e1 = vsEvent(s, 've1'), e2 = vsEvent(s, 've2');
   if (e1 && !e1.redeemMode) e1.redeemMode = 'passcode';
   if (e2 && (!e2.redeemMode || e2.redeemMode === 'passcode')) e2.redeemMode = 'scan';
-  if (!vsEvent(s, 've3')) s.events.push(VS_SEED_VE3());
+  if (!vsEvent(s, 've3')) s.events.push(VS_SEED_VE3()); else if (!vsEvent(s, 've3').pin) vsEvent(s, 've3').pin = '4826';
   ['ve1', 've3'].forEach(function (id) { if (vsEvent(s, id) && !s.orders.some(function (o) { return o.eventId === id && o.status === 'paid'; })) vsSeedOne(s, id, id === 've1' ? 5.8 : 4.2); });
   s.demo3 = true; vsSave(s); return s;
 }
@@ -4004,7 +4016,7 @@ function vsColor(ev) { return VS_COLORS[ev && ev.color] || VS_COLORS.amber; }
 function vsColorVars(ev) { var c = vsColor(ev); return '--vbg:' + c.bg + ';--vbd:' + c.bd + ';--vbn:' + c.bn + ';--vfg:' + c.fg + ';--vtx:' + c.tx; }
 function vsSave(s) { try { localStorage.setItem(VSTORE_KEY, JSON.stringify(s)); } catch (e) {} }
 function vsLoad() {
-  try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) return s.demo3 ? s : vsUpgrade3(s); } } catch (e) {}
+  try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) { if (!s.demo3) s = vsUpgrade3(s); return s.demo4 ? s : vsUpgrade4(s); } } } catch (e) {}
   var n = vsSeedOrders(vsSeed()); vsSave(n); return n;
 }
 function vsEvent(s, id) { for (var i = 0; i < s.events.length; i++) if (s.events[i].id === id) return s.events[i]; return null; }
@@ -4030,6 +4042,11 @@ function vsPublicRedeemUrl(secret) {
   var h = location.hostname || '';
   if (/^https?:$/.test(location.protocol) && /(^|\.)co-bee\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(h)) return vsRedeemUrl(secret);
   return VS_PUBLIC_BASE + 'redeem.html?c=' + secret;
+}
+// Redemption report for one event (merchant opens it with the staff passcode)
+function vsReportUrl(eventId) {
+  var r = vsPublicRedeemUrl('X');
+  return r.slice(0, r.lastIndexOf('/') + 1) + 'report.html?e=' + encodeURIComponent(eventId);
 }
 // Demo without a server: the link also carries the voucher's details (never the passcode),
 // so a phone that didn't buy the voucher can still show and redeem it.
@@ -4098,13 +4115,28 @@ function vsRedeem(s, f, by) {
   return ref;
 }
 // Issue one voucher per unit bought. Production: only after the payment is verified server-side.
+// Voucher number: 8 random digits (shown as 1234-5678), never in sequence, unique in the store
+function vsNewNo(s) {
+  var used = {}; s.orders.forEach(function (o) { o.vouchers.forEach(function (x) { used[x.no] = 1; }); });
+  for (var t = 0; t < 50; t++) {
+    var d = '', b = new Uint32Array(8);
+    try { crypto.getRandomValues(b); } catch (e) { for (var i = 0; i < 8; i++) b[i] = Math.floor(Math.random() * 1e9); }
+    for (var j = 0; j < 8; j++) d += String(b[j] % 10);
+    if (d.charAt(0) === '0') d = String(1 + (b[0] % 9)) + d.slice(1);
+    var no = d.slice(0, 4) + '-' + d.slice(4);
+    if (!used[no]) return no;
+  }
+  return no;
+}
+// Report and anywhere a list is shown: hide all but the last 4 digits
+function vsMaskNo(no) { var d = String(no || ''); return '••••-' + d.slice(-4); }
 function vsIssue(s, order) {
   var ev = vsEvent(s, order.eventId), n = 0;
   order.vouchers = [];
   Object.keys(order.items).forEach(function (pid) {
     for (var i = 0; i < order.items[pid]; i++) {
       n++;
-      order.vouchers.push({ id: 'vc' + vsRand(10), no: ev.code + '-' + vsPad(order.orderNo, 4) + '-' + vsPad(n, 4), secret: vsRand(8), pkgId: pid, status: 'active', redemption: null });
+      order.vouchers.push({ id: 'vc' + vsRand(10), no: vsNewNo(s), secret: vsRand(8), pkgId: pid, status: 'active', redemption: null });
     }
   });
   order.status = 'paid';
@@ -4298,9 +4330,10 @@ function vhRenderModes() {
   el.innerHTML = ['scan', 'passcode', 'self'].map(function (k, i) {
     return '<button type="button" role="radio" aria-checked="' + (k === VH_MODE) + '" class="vh-mode' + (k === VH_MODE ? ' on' : '') + '" onclick="vhPickMode(\'' + k + '\')"><i></i><div><b>' + (i + 1) + '. ' + VS_MODES[k].name + '</b><span>' + VH_MODE_SUB[k] + '</span></div></button>';
   }).join('');
+  // Staff passcode: only for "merchant scans and enters a passcode". The manager passcode (report) is always set.
   var needPin = VH_MODE === 'passcode';
   document.getElementById('vh-pin-wrap').style.display = needPin ? '' : 'none';
-  document.getElementById('vh-pin-note').style.display = needPin ? '' : 'none';
+  document.getElementById('vh-pin-note').style.display = 'none';
 }
 function vhPickMode(k) { VH_MODE = k; vhRenderModes(); }
 vhRenderModes();
@@ -4341,17 +4374,17 @@ publishEvent = function () {
   if (EV_TYPE !== 'voucher') return _vhPublishEvent();
   var title = document.getElementById('ev-title').value.trim(), loc = document.getElementById('ev-location').value.trim();
   var close = document.getElementById('ev-closing').value, valid = document.getElementById('ev-collection').value;
-  var merchant = document.getElementById('vh-merchant').value.trim(), pin = document.getElementById('vh-pin').value.trim();
+  var merchant = document.getElementById('vh-merchant').value.trim(), pin = document.getElementById('vh-pin').value.trim(), mgr = document.getElementById('vh-mgr').value.trim();
   var pk = vhReadPackages();
   var err = !title ? [1, 'Please enter an event title.'] : !loc ? [1, 'Please enter where vouchers are redeemed.'] : !close || !valid ? [1, 'Please set Sales close and Voucher valid till.']
-    : valid < close ? [1, 'Vouchers must stay valid until at least the sales close date.'] : !merchant ? [1, 'Please enter the merchant name.'] : VH_MODE === 'passcode' && !/^\d{4,6}$/.test(pin) ? [1, 'Staff passcode must be 4–6 digits.']
+    : valid < close ? [1, 'Vouchers must stay valid until at least the sales close date.'] : !merchant ? [1, 'Please enter the merchant name.'] : VH_MODE === 'passcode' && !/^\d{4,6}$/.test(pin) ? [1, 'Staff passcode must be 4–6 digits.'] : !/^\d{6}$/.test(mgr) ? [1, 'Manager passcode must be 6 digits.'] : VH_MODE === 'passcode' && mgr === pin ? [1, 'Manager passcode must be different from the staff passcode.']
     : pk.some(function (p) { return !p.name || !(p.price > 0) || !(p.qty > 0); }) ? [2, 'Each voucher needs a name, a selling price and the number available.'] : null;
   if (err) { goToStep(err[0]); showToast(err[1], 'warning'); return; }
   var s = vsLoad();
   var code = (document.getElementById('vh-code').value.trim() || merchant.replace(/[^A-Za-z]/g, '').slice(0, 3) || 'VCH').toUpperCase().slice(0, 4);
   var today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
   s.events.unshift({ id: 've' + vsRand(6), code: code, title: title, desc: document.getElementById('ev-desc').value.trim(), merchant: merchant, redeemAt: loc,
-    host: 'Minh Cong', group: 'M6 group', salesOpen: today, salesClose: close, validTill: valid, pin: pin, buys: 0, tnc: vhTnc(), packages: pk,
+    host: 'Minh Cong', group: 'M6 group', salesOpen: today, salesClose: close, validTill: valid, pin: VH_MODE === 'passcode' ? pin : '', mgrPin: mgr, buys: 0, tnc: vhTnc(), packages: pk,
     adminFee: vhAdminFee(), notes: vhNotes(), links: vhLinks(), redeemMode: VH_MODE, linksCopy: !!(document.getElementById('extlinks-share-all') || {}).checked });
   vsLog(s, 'event', 'Voucher event published: ' + title + ' (' + pk.length + ' package' + (pk.length === 1 ? '' : 's') + ')');
   vsSave(s);
