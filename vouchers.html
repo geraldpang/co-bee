@@ -218,12 +218,12 @@ function vsRand(n) {
 function vsIsoDays(d) { var t = new Date(Date.now() + d * 864e5 + 8 * 3600e3); return t.toISOString().slice(0, 10); }
 function vsSeed() {
   return {
-    v: 2, nextOrderNo: 31, orders: [], log: [{ t: Date.now(), type: 'setup', text: 'Demo loaded with 3 voucher events' }], demo3: true,
+    v: 2, nextOrderNo: 31, orders: [], log: [{ t: Date.now(), type: 'setup', text: 'Demo loaded with 3 voucher events' }], demo3: true, demo4: true,
     events: [
       { id: 've1', code: 'MLV', title: 'Meal of Hope — Chicken Rice Voucher',
         desc: 'A simple meal, a meaningful gift. Buy meal vouchers for yourself or someone you care about, and redeem them at Sunrise Café & Bistro.\n\nEach voucher is one meal. Use them one at a time — on the same visit or on different days.',
         merchant: 'Sunrise Café & Bistro', redeemAt: '1 Punggol Drive #01-06, One Punggol', host: 'Minh Cong', group: 'M6 group',
-        salesOpen: vsIsoDays(-21), salesClose: vsIsoDays(40), validTill: '2027-03-31', pin: '4826', buys: 18, color: 'pink', redeemMode: 'passcode',
+        salesOpen: vsIsoDays(-21), salesClose: vsIsoDays(40), validTill: '2027-03-31', pin: '4826', mgrPin: '246810', buys: 18, color: 'pink', redeemMode: 'passcode',
         tnc: ['Valid for in-store dining only', 'Show the voucher (a screenshot is fine) at the counter', 'Not exchangeable for cash or other items', 'Each voucher can be redeemed once', 'Takeaway: S$0.30 per container, charged at redemption'],
         packages: [
           { id: 'k1', name: 'Chicken Rice + Drink', desc: '1 plate of chicken rice and 1 drink', price: 5.8, orig: 7.5, qty: 300, sold: 46, tnc: '' },
@@ -232,7 +232,7 @@ function vsSeed() {
       { id: 've2', code: 'SPP', title: 'Sunrise Pilates in the Park',
         desc: 'Prepay for an outdoor mat Pilates class led by a certified instructor. Mats provided — just bring water.',
         merchant: 'Sunrise Pilates', redeemAt: 'Fort Canning Green', host: 'Minh Cong', group: 'M6 group',
-        salesOpen: vsIsoDays(-7), salesClose: vsIsoDays(20), validTill: vsIsoDays(60), pin: '4826', buys: 7, color: 'amber', redeemMode: 'scan',
+        salesOpen: vsIsoDays(-7), salesClose: vsIsoDays(20), validTill: vsIsoDays(60), pin: '4826', mgrPin: '246810', buys: 7, color: 'amber', redeemMode: 'scan',
         tnc: ['Show your voucher to the instructor before class', 'Not exchangeable for cash', 'Each voucher can be redeemed once'],
         packages: [
           { id: 'k1', name: 'Mat Pilates Class (60 min)', desc: 'Beginner-friendly, all levels', price: 28, orig: 35, qty: 20, sold: 7, tnc: '' },
@@ -247,7 +247,7 @@ function VS_SEED_VE3() {
   return { id: 've3', code: 'KKT', title: 'Kopi & Kaya Toast Breakfast Set',
     desc: 'Start the day right: a breakfast set of kaya toast, two soft-boiled eggs and kopi or teh. Buy a few and use them one morning at a time.',
     merchant: 'Ah Seng Kopitiam', redeemAt: '681 Punggol Drive #01-02, Oasis Terraces', host: 'Minh Cong', group: 'M6 group',
-    salesOpen: vsIsoDays(-5), salesClose: vsIsoDays(30), validTill: vsIsoDays(90), pin: '', buys: 11, color: 'white', redeemMode: 'self',
+    salesOpen: vsIsoDays(-5), salesClose: vsIsoDays(30), validTill: vsIsoDays(90), pin: '4826', mgrPin: '246810', buys: 11, color: 'white', redeemMode: 'self',
     tnc: ['Valid 7AM–11AM daily', 'Slide to redeem only at the counter, in front of staff', 'Not exchangeable for cash', 'Each voucher can be redeemed once'],
     packages: [
       { id: 'k1', name: 'Kaya Toast Set', desc: 'Kaya toast, 2 soft-boiled eggs, kopi or teh', price: 4.2, orig: 5.6, qty: 200, sold: 23, tnc: '' }
@@ -260,12 +260,22 @@ function vsSeedOne(s, eventId, price) {
   s.orders.push(o); vsIssue(s, o); o.emails[0].at = o.createdAt + 3600e3;
 }
 function vsSeedOrders(s) { vsSeedOne(s, 've1', 5.8); vsSeedOne(s, 've2', 28); vsSeedOne(s, 've3', 4.2); return s; }
+// Older demo data: random 8-digit voucher numbers in place of the sequential ones, and a manager passcode for the sample events
+function vsUpgrade4(s) {
+  s.orders.forEach(function (o) {
+    var map = {};
+    o.vouchers.forEach(function (x) { if (!/^\d{4}-\d{4}$/.test(x.no)) { var nn = vsNewNo(s); map[x.no] = nn; x.no = nn; } });
+    (o.emails || []).forEach(function (e) { ['nos', 'remaining'].forEach(function (k) { if (e[k]) e[k] = e[k].map(function (n) { return map[n] || n; }); }); });
+  });
+  ['ve1', 've2', 've3'].forEach(function (id) { var e = vsEvent(s, id); if (e && !e.mgrPin) e.mgrPin = '246810'; });
+  s.demo4 = true; vsSave(s); return s;
+}
 // Older demo data (2 sample events): give each sample event its own way to redeem and add the third
 function vsUpgrade3(s) {
   var e1 = vsEvent(s, 've1'), e2 = vsEvent(s, 've2');
   if (e1 && !e1.redeemMode) e1.redeemMode = 'passcode';
   if (e2 && (!e2.redeemMode || e2.redeemMode === 'passcode')) e2.redeemMode = 'scan';
-  if (!vsEvent(s, 've3')) s.events.push(VS_SEED_VE3());
+  if (!vsEvent(s, 've3')) s.events.push(VS_SEED_VE3()); else if (!vsEvent(s, 've3').pin) vsEvent(s, 've3').pin = '4826';
   ['ve1', 've3'].forEach(function (id) { if (vsEvent(s, id) && !s.orders.some(function (o) { return o.eventId === id && o.status === 'paid'; })) vsSeedOne(s, id, id === 've1' ? 5.8 : 4.2); });
   s.demo3 = true; vsSave(s); return s;
 }
@@ -282,7 +292,7 @@ function vsColor(ev) { return VS_COLORS[ev && ev.color] || VS_COLORS.amber; }
 function vsColorVars(ev) { var c = vsColor(ev); return '--vbg:' + c.bg + ';--vbd:' + c.bd + ';--vbn:' + c.bn + ';--vfg:' + c.fg + ';--vtx:' + c.tx; }
 function vsSave(s) { try { localStorage.setItem(VSTORE_KEY, JSON.stringify(s)); } catch (e) {} }
 function vsLoad() {
-  try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) return s.demo3 ? s : vsUpgrade3(s); } } catch (e) {}
+  try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) { if (!s.demo3) s = vsUpgrade3(s); return s.demo4 ? s : vsUpgrade4(s); } } } catch (e) {}
   var n = vsSeedOrders(vsSeed()); vsSave(n); return n;
 }
 function vsEvent(s, id) { for (var i = 0; i < s.events.length; i++) if (s.events[i].id === id) return s.events[i]; return null; }
@@ -308,6 +318,11 @@ function vsPublicRedeemUrl(secret) {
   var h = location.hostname || '';
   if (/^https?:$/.test(location.protocol) && /(^|\.)co-bee\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(h)) return vsRedeemUrl(secret);
   return VS_PUBLIC_BASE + 'redeem.html?c=' + secret;
+}
+// Redemption report for one event (merchant opens it with the staff passcode)
+function vsReportUrl(eventId) {
+  var r = vsPublicRedeemUrl('X');
+  return r.slice(0, r.lastIndexOf('/') + 1) + 'report.html?e=' + encodeURIComponent(eventId);
 }
 // Demo without a server: the link also carries the voucher's details (never the passcode),
 // so a phone that didn't buy the voucher can still show and redeem it.
@@ -376,13 +391,28 @@ function vsRedeem(s, f, by) {
   return ref;
 }
 // Issue one voucher per unit bought. Production: only after the payment is verified server-side.
+// Voucher number: 8 random digits (shown as 1234-5678), never in sequence, unique in the store
+function vsNewNo(s) {
+  var used = {}; s.orders.forEach(function (o) { o.vouchers.forEach(function (x) { used[x.no] = 1; }); });
+  for (var t = 0; t < 50; t++) {
+    var d = '', b = new Uint32Array(8);
+    try { crypto.getRandomValues(b); } catch (e) { for (var i = 0; i < 8; i++) b[i] = Math.floor(Math.random() * 1e9); }
+    for (var j = 0; j < 8; j++) d += String(b[j] % 10);
+    if (d.charAt(0) === '0') d = String(1 + (b[0] % 9)) + d.slice(1);
+    var no = d.slice(0, 4) + '-' + d.slice(4);
+    if (!used[no]) return no;
+  }
+  return no;
+}
+// Report and anywhere a list is shown: hide all but the last 4 digits
+function vsMaskNo(no) { var d = String(no || ''); return '••••-' + d.slice(-4); }
 function vsIssue(s, order) {
   var ev = vsEvent(s, order.eventId), n = 0;
   order.vouchers = [];
   Object.keys(order.items).forEach(function (pid) {
     for (var i = 0; i < order.items[pid]; i++) {
       n++;
-      order.vouchers.push({ id: 'vc' + vsRand(10), no: ev.code + '-' + vsPad(order.orderNo, 4) + '-' + vsPad(n, 4), secret: vsRand(8), pkgId: pid, status: 'active', redemption: null });
+      order.vouchers.push({ id: 'vc' + vsRand(10), no: vsNewNo(s), secret: vsRand(8), pkgId: pid, status: 'active', redemption: null });
     }
   });
   order.status = 'paid';
@@ -445,14 +475,15 @@ function render() {
   h += '<div class="card" style="padding:12px 14px"><div class="row"><div class="av brand">WL</div><div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:600">' + esc(STAFF.name) + ' <span class="muted small" style="font-weight:400">· ' + esc(STAFF.role) + '</span></div><div class="muted small">M6 group · assigned to all voucher events</div></div><span class="pill p-active">Signed in</span></div>'
     + '<div class="field" style="margin:12px 0 0;"><label class="label">Redeeming for</label><select class="input" ' + (UI.stage === 'home' ? '' : 'disabled') + ' onchange="UI.eventId=this.value;render()">'
     + s.events.map(function (e) { return '<option value="' + e.id + '"' + (e.id === UI.eventId ? ' selected' : '') + '>' + esc(e.title) + '</option>'; }).join('') + '</select>'
-    + (ev ? '<div class="muted small" style="margin-top:6px">' + esc(ev.merchant) + ' · ' + esc(ev.redeemAt) + ' · valid till ' + vsDate(ev.validTill) + '</div>' : '') + '</div></div>';
+    + (ev ? '<div class="muted small" style="margin-top:6px">' + esc(ev.merchant) + ' · ' + esc(ev.redeemAt) + ' · valid till ' + vsDate(ev.validTill) + '</div>'
+      + '<a class="link" style="display:inline-block;margin-top:8px;font-size:13px" href="report.html?e=' + encodeURIComponent(ev.id) + '">View redemption report ›</a>' : '') + '</div></div>';
 
   if (UI.stage === 'home') {
     h += '<div class="card scan-hero"><div class="scan-ic">' + ICON.scan + '</div><div class="title">Redeem a voucher</div><div class="muted" style="margin:6px 0 18px;line-height:1.5">Scan the QR on the buyer\'s voucher (a screenshot is fine). Scanning only shows a preview — the voucher is used when you confirm with the event PIN.</div>'
       + '<button class="btn btn-primary" onclick="startCamera()">' + ICON.cam + ' Scan QR code</button>'
       + '<button class="btn btn-outline" style="margin-top:10px" onclick="simulate(\'buyer\')">Simulate scan</button>'
-      + '<div style="text-align:left;margin-top:16px;padding-top:14px;border-top:0.5px solid var(--border-light)"><label class="label" for="vno">QR won\'t scan? Type the voucher number</label>'
-      + '<div style="display:flex;gap:8px"><input class="input" id="vno" placeholder="e.g. MLV-0031-0001" autocomplete="off" autocapitalize="characters" style="flex:1;text-transform:uppercase;font-family:ui-monospace,Menlo,monospace" onkeydown="if(event.key===\'Enter\')handleScan(this.value)"/>'
+      + '<div style="text-align:left;margin-top:16px;padding-top:14px;border-top:0.5px solid var(--border-light)"><label class="label" for="vno">QR won\'t scan? Type the 8-digit voucher number</label>'
+      + '<div style="display:flex;gap:8px"><input class="input" id="vno" placeholder="e.g. 4829-1736" autocomplete="off" autocapitalize="characters" style="flex:1;text-transform:uppercase;font-family:ui-monospace,Menlo,monospace" onkeydown="if(event.key===\'Enter\')handleScan(this.value)"/>'
       + '<button class="btn btn-outline" style="width:auto;margin:0;padding:0 16px" onclick="handleScan($(\'vno\').value)">Find</button></div></div>'
       + (UI.camErr ? '<div class="notice n-sim" style="margin-top:12px;text-align:left">' + ICON.info + '<div>' + esc(UI.camErr) + ' <button class="link" style="padding:0" onclick="$(\'photo-input\').click()">Take or upload a photo of the QR</button></div></div>' : '')
       + '</div>';
@@ -469,11 +500,11 @@ function render() {
       + '<div class="title" style="margin-top:8px">' + esc(p.name) + '</div><div class="muted small">' + esc(p.desc) + '</div>'
       + '<div class="grid"><div class="k">Event</div><div class="v">' + esc(f.event.title) + '</div><div class="k">Voucher</div><div class="v code">' + esc(v.no) + '</div><div class="k">Buyer</div><div class="v">' + esc(o.buyer) + '</div><div class="k">Order</div><div class="v">#' + o.orderNo + ' · ' + vsLeft(f.event, o) + ' of ' + o.vouchers.length + ' unused</div><div class="k">Valid till</div><div class="v">' + vsDate(f.event.validTill) + '</div></div>'
       + '<div class="notice n-info" style="margin-top:12px">' + ICON.info + '<div>Scanning doesn\'t use the voucher. Confirm below to redeem it.</div></div></div>';
-    if (vsMode(f.event) !== 'passcode') {
+    if (vsMode(f.event) !== 'passcode' && !UI.typed) {
       h += '<div class="card"><div class="muted small" style="margin-bottom:4px;">This event doesn\'t use a passcode (' + esc(VS_MODES[vsMode(f.event)].name.toLowerCase()) + ').</div>'
         + '<div class="btn-row"><button class="btn btn-ghost" onclick="cancelPreview()">Cancel</button><button class="btn btn-primary" onclick="confirmRedeem()">Confirm redemption</button></div></div>';
     } else
-    h += '<div class="card"><label class="label" for="pin">Staff passcode</label><input class="pin-input" id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" ' + (locked ? 'disabled' : '') + ' onkeydown="if(event.key===\'Enter\')confirmRedeem()"/>'
+    h += '<div class="card"><label class="label" for="pin">' + (vsMode(f.event) === 'passcode' ? 'Staff passcode' : 'Manager passcode') + '</label><input class="pin-input" id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" ' + (locked ? 'disabled' : '') + ' onkeydown="if(event.key===\'Enter\')confirmRedeem()"/>'
       + (UI.pinErr ? '<div class="notice n-err" style="margin-top:10px">' + ICON.xc.replace(/34/g, '15') + '<div>' + UI.pinErr + '</div></div>' : '')
       + '<div class="muted small" style="margin-top:8px;display:flex;gap:6px;align-items:center">' + ICON.lock + ' PIN check is simulated in this demo.</div>'
       + '<div class="btn-row"><button class="btn btn-ghost" onclick="cancelPreview()">Cancel</button><button class="btn btn-primary" onclick="confirmRedeem()" ' + (locked ? 'disabled' : '') + '>Confirm redemption</button></div></div>';
@@ -515,7 +546,8 @@ function handleScan(payload) {
   payload = String(payload || '').trim();
   var s = vsLoad();
   var secret = vsSecretFrom(payload);
-  if (!secret) { var byNo = vsFindNo(s, payload); if (byNo) { secret = byNo.voucher.secret; vsLog(s, 'scan', STAFF.name + ' typed voucher number ' + byNo.voucher.no); } }
+  UI.typed = false;
+  if (!secret) { var byNo = vsFindNo(s, payload); if (byNo) { secret = byNo.voucher.secret; UI.typed = true; vsLog(s, 'scan', STAFF.name + ' typed voucher number ' + byNo.voucher.no); } }
   if (!secret) { vsLog(s, 'error', 'Scan rejected: not a co·bee voucher code'); vsSave(s); return showResult('invalid'); }
   var f = vsFindSecret(s, secret);
   if (!f) { vsLog(s, 'error', 'Scan rejected: voucher not found'); vsSave(s); return showResult('unknown'); }
@@ -534,12 +566,12 @@ function handleScan(payload) {
 function confirmRedeem() {
   if (UI.lockedUntil > Date.now()) return;
   var s = vsLoad(), f = vsFindSecret(s, UI.secret);
-  var needPin = !!(f && vsMode(f.event) === 'passcode'), pin = needPin ? (($('pin') || {}).value || '').trim() : '';
+  var needPin = !!(f && (vsMode(f.event) === 'passcode' || UI.typed)), wantPin = f ? (vsMode(f.event) === 'passcode' ? f.event.pin : (f.event.mgrPin || f.event.pin)) : '', pin = needPin ? (($('pin') || {}).value || '').trim() : '';
   if (needPin && !pin) { UI.pinErr = 'Enter the staff passcode.'; render(); return; }
   // Re-check at confirm time (production: one atomic transaction on the server)
   if (!f) return showResult('unknown');
   if (f.voucher.status === 'redeemed') { vsLog(s, 'rescan', 'Confirm blocked: ' + f.voucher.no + ' already redeemed'); vsSave(s); return showResult('already', UI.secret); }
-  if (needPin && pin !== f.event.pin) {
+  if (needPin && (!wantPin || pin !== wantPin)) {
     UI.fails++;
     var left = PIN_MAX - UI.fails;
     if (left <= 0) {
@@ -658,7 +690,7 @@ function renderSheet() {
     h = sheetWrap('Developer note', '<div class="dev"><div class="notice n-sim">' + ICON.info + '<div>Demo data is shared between the Vouchers tab, event creation and this scanner through this browser\'s localStorage. Checkout, PIN checks and the audit log are <b>simulated</b>. Sample events use PIN <b>4826</b>.</div></div>'
       + '<h3>Production must enforce on the server</h3><ul>'
       + '<li><b>Verified payment before issuance</b> — vouchers are created only after the gateway\'s signed confirmation, or after the host confirms a PayNow screenshot. Idempotent on the payment ID.</li>'
-      + '<li><b>Unguessable voucher codes</b> — the QR carries only a random secret. The printed number (e.g. MLV-0031-0001) is a reference and can\'t redeem anything on its own.</li>'
+      + '<li><b>Unguessable voucher codes</b> — the QR carries only a random secret. The printed number (8 random digits, e.g. 4829-1736) is a reference and can\'t redeem anything on its own.</li>'
       + '<li><b>Event-scoped staff permissions</b> — the scan and redeem endpoints check the staff member is assigned to the voucher\'s event before returning details.</li>'
       + '<li><b>PIN verification and rate limits</b> — PIN stored as a salted hash per event, compared server-side, with attempt limits per staff, device and event.</li>'
       + '<li><b>Atomic single-use redemption</b> — one conditional update (<code>WHERE status = \'active\'</code>) so two scans of the same screenshot can\'t both succeed.</li>'
