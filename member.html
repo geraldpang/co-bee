@@ -1452,6 +1452,13 @@ select:focus { border-color: #009A97; }
   .vb-dots .dot.on { background:#009A97; width:18px; border-radius:4px; }
   .vb-dots .dot.used { background:#B4B2A9; opacity:.5; }
   .vb-dots .arr { font-size:20px; color:#009A97; line-height:1; padding:2px 10px; }
+  /* My Purchase: a redeemed or expired voucher is greyed out */
+  .pcard.vch-done { background:#F4F4F2; }
+  .pcard.vch-done .pcard-head, .pcard.vch-done .pcard-summary { filter:grayscale(1); opacity:.6; }
+  .pcard.vch-done .pcard-action, .pcard.vch-done .pcard-status { background:#EFEEEA !important; }
+  .pcard.vch-done .pcard-action .pcard-sdot { background:#B4B2A9 !important; }
+  .pcard.vch-done .pcard-action .pcard-stxt { color:#888780 !important; }
+  .pcard.vch-done .pcard-action .vch-link { color:#5F5E5A; }
   .vb-acts { display:flex; gap:10px; margin-top:12px; }
   .vb-acts button { flex:1; display:flex; align-items:center; justify-content:center; gap:7px; height:46px; border:0.5px solid #D3D1C7; border-radius:10px; background:white; font-size:14px; font-weight:600; color:#1a1a18; cursor:pointer; font-family:inherit; }
   .vb-acts button:active { background:#F1EFE8; }
@@ -7574,7 +7581,7 @@ var VS_MODES = {
   passcode: { name: 'Merchant scans and enters a passcode',
               steps: ['At {merchant}, show the voucher\'s QR code to the staff.', 'Staff will scan it and your voucher will be redeemed and marked as used.'] },
   self:     { name: 'Buyer redeems from the voucher',
-              steps: ['At {merchant}, open the voucher in My Purchase when you\'re at the counter.', 'In front of the staff, slide to redeem, then show them the green Redeemed screen with its live clock.'] }
+              steps: ['At {merchant}, open the voucher in My Purchase when you\'re at the counter.', 'In front of the staff, slide to redeem, then show them the green Redeemed screen.'] }
 };
 // The 4 "How it works" steps for an event (plain text; {merchant} filled in)
 function vsHowSteps(ev) {
@@ -8008,7 +8015,7 @@ function renderVoucherPurchases() {
       } else {
         status = '<span class="pcard-stxt">Expired on ' + vsDate(ev.validTill) + '</span>';
       }
-      h += '<div class="pcard ' + cls + '" id="pcard-box-' + k + '" data-order="' + o.id + '">'
+      h += '<div class="pcard ' + cls + (st === 'redeemed' || st === 'expired' ? ' vch-done' : '') + '" id="pcard-box-' + k + '" data-order="' + o.id + '">'
         + '<div class="pcard-head"><div class="pcard-host"><div class="avatar lg" style="background:#009A97;font-size:12px;">M6</div><div><div class="pcard-hname">' + vEsc(ev.merchant) + '</div><div class="pcard-hgrp">' + vEsc(ev.group) + ' · ' + vEsc(ev.host) + '</div></div></div>'
         + '<div class="pcard-meta">Valid till<br/>' + vsDate(ev.validTill) + '</div></div>'
         + '<div class="pcard-summary" onclick="togglePcard(\'pcard-' + k + '\')"><div style="min-width:0;"><div class="pcard-title">' + vBadge().replace('class="vch-badge"', 'class="vch-badge" style="margin-right:6px;vertical-align:1px;"') + vEsc(p.name) + '</div>'
@@ -8153,17 +8160,15 @@ function vSlideEnd(r) {
   vsRedeem(s, { order: o, voucher: v, event: ev }, 'Buyer, in front of staff (slide to redeem)');
   vsSave(s); vRenderVoucherPage(); renderVoucherPurchases(); window.scrollTo(0, 0);
 }
-// Live Redeemed screen: ticking clock and moving ring, so staff can tell it from a screenshot
+// Live Redeemed screen: a moving ring, so staff can tell it from a screenshot
 function vLivePanel(ev, o, v) {
   if (VCH.liveTimer) { clearInterval(VCH.liveTimer); VCH.liveTimer = null; }
   if (vsMode(ev) !== 'self' || v.status !== 'redeemed' || !v.redemption || Date.now() - v.redemption.at > 15 * 60e3) return '';
-  var p = vsPkg(ev, v.pkgId), tick = function () { try { return new Intl.DateTimeFormat('en-SG', { timeZone: 'Asia/Singapore', hour: 'numeric', minute: '2-digit', second: '2-digit' }).format(Date.now()); } catch (e) { return new Date().toLocaleTimeString(); } };
-  VCH.liveTimer = setInterval(function () { var c = document.getElementById('vlive-clock'); if (c) c.textContent = tick(); else { clearInterval(VCH.liveTimer); VCH.liveTimer = null; } }, 1000);
+  var p = vsPkg(ev, v.pkgId);
   return '<div class="vlive" role="status"><div class="vlive-ring">' + VCH_TICKET.replace(/22/g, '34') + '</div><h2>REDEEMED</h2>'
     + '<div style="font-size:15px;font-weight:700;margin-top:4px;">' + vEsc(p.name) + ' · ' + v.no + '</div>'
-    + '<div class="vlive-clock" id="vlive-clock">' + tick() + '</div>'
-    + '<small>Redeemed ' + vFmtTs(v.redemption.at) + ' · ' + v.redemption.ref + '</small>'
-    + '<small style="margin-top:6px;">For staff: the clock ticks and the ring moves on a real redeem. A screenshot stays still.</small></div>';
+    + '<small style="margin-top:6px;">Redeemed ' + vFmtTs(v.redemption.at) + ' · ' + v.redemption.ref + '</small>'
+    + '<small style="margin-top:6px;">For staff: the ring moves on a real redeem. A screenshot stays still.</small></div>';
 }
 function vBackToPurchase() {
   var P = VCH.page; VCH.page = null;
