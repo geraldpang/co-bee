@@ -8167,8 +8167,7 @@ function vLivePanel(ev, o, v) {
   var p = vsPkg(ev, v.pkgId);
   return '<div class="vlive" role="status"><div class="vlive-ring">' + VCH_TICKET.replace(/22/g, '34') + '</div><h2>REDEEMED</h2>'
     + '<div style="font-size:15px;font-weight:700;margin-top:4px;">' + vEsc(p.name) + ' · ' + v.no + '</div>'
-    + '<small style="margin-top:6px;">Redeemed ' + vFmtTs(v.redemption.at) + ' · ' + v.redemption.ref + '</small>'
-    + '<small style="margin-top:6px;">For staff: the ring moves on a real redeem. A screenshot stays still.</small></div>';
+    + '<small style="margin-top:6px;">Redeemed ' + vFmtTs(v.redemption.at) + ' · ' + v.redemption.ref + '</small></div>';
 }
 function vBackToPurchase() {
   var P = VCH.page; VCH.page = null;
