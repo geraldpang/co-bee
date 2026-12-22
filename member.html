@@ -7352,7 +7352,29 @@ function vsDate(iso) { if (!iso) return '—'; var p = iso.split('-'); return p[
 function vsDaysLeft(iso) { var end = Date.parse(iso + 'T23:59:59+08:00'); return Math.max(0, Math.ceil((end - Date.now()) / 864e5)); }
 function vsExpired(ev) { return Date.now() > Date.parse(ev.validTill + 'T23:59:59+08:00'); }
 function vsStatus(ev, v) { return v.status === 'active' && vsExpired(ev) ? 'expired' : v.status; }   // active | redeemed | expired
-function vsQrPayload(v) { return 'COBEE1.' + v.secret; }   // random secret only — never the sequential number, price or PIN
+// The voucher QR is a web link to redeem.html: staff scan it with their phone's own camera,
+// the redeem page opens, and they confirm with the deal's passcode. The link carries only the
+// random secret — never the serial, price or passcode.
+function vsRedeemUrl(secret) {
+  var base = String(location.href).split('#')[0].split('?')[0];
+  return base.slice(0, base.lastIndexOf('/') + 1) + 'redeem.html?c=' + secret;
+}
+function vsQrPayload(v) { return vsRedeemUrl(v.secret); }
+function vsSecretFrom(text) {   // a scanned link (or an older COBEE1. code) → the secret
+  text = String(text || '').trim();
+  var m = /[?&#]c=([A-Z0-9]{6,16})(?![A-Za-z0-9])/.exec(text); if (m) return m[1];
+  return text.indexOf('COBEE1.') === 0 ? text.slice(7) : null;
+}
+// Mark one voucher redeemed and email the buyer their balance. Production: one atomic server call.
+function vsRedeem(s, f, by) {
+  var v = f.voucher, o = f.order, ref = 'RDM-' + vsRand(4) + '-' + vsRand(4);
+  v.status = 'redeemed';
+  v.redemption = { ref: ref, at: Date.now(), staff: by, eventId: f.event.id };
+  var remaining = o.vouchers.filter(function (x) { return vsStatus(f.event, x) === 'active'; }).map(function (x) { return x.no; });
+  o.emails.push({ type: 'redeemed', at: Date.now(), nos: [v.no], ref: ref, left: remaining.length, remaining: remaining });
+  vsLog(s, 'redeem', 'Redeemed ' + v.no + ' (' + vsPkg(f.event, v.pkgId).name + ') by ' + by + ' — ref ' + ref + ', ' + remaining.length + ' left; buyer emailed');
+  return ref;
+}
 // Issue one voucher per unit bought. Production: only after the payment is verified server-side.
 function vsIssue(s, order) {
   var ev = vsEvent(s, order.eventId), n = 0;
@@ -7704,8 +7726,20 @@ function vRenderVoucherPage() {
     + '<span class="vpg-count">Voucher ' + (P.idx + 1) + ' of ' + n + ' · ' + left + ' left</span></div>'
     + strip + vVoucherHtml(ev, o, o.vouchers[P.idx])
     + (n > 1 ? '<div class="vov-nav"><button onclick="vStep(-1)">‹ Previous</button><button onclick="vStep(1)">Next ›</button></div>' : '')
-    + '<div class="vov-note">Show this at the counter. Staff scan the QR and confirm with the event PIN. A screenshot works — each voucher can only be used once.</div>'
+    + '<button class="vch-demo" style="display:block;margin:10px auto 0;" onclick="vStaffView()">Demo: what staff see when they scan</button>'
+    + '<div class="vov-note">Show this at the counter. Staff scan the QR with their phone camera and confirm with their passcode. A screenshot works — each voucher can only be used once.</div>'
     + '</div>';
+}
+// Demo only: open the redeem page staff land on after scanning this voucher's QR
+function vStaffView() {
+  var P = VCH.page; if (!P) return;
+  var o = vsOrder(vsLoad(), P.orderId), v = o && o.vouchers[P.idx]; if (!v) return;
+  var ov = document.getElementById('vch-overlay'); if (ov.parentElement !== document.body) document.body.appendChild(ov);
+  VCH.view = { kind: 'staff' };
+  ov.innerHTML = '<div class="vov-sheet" style="padding-bottom:14px;"><div class="vov-head"><span>Staff phone · after scanning the QR</span><button class="vov-x" onclick="vCloseOverlay()" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>'
+    + '<iframe title="Redeem page" src="' + vsQrPayload(v) + '" style="width:100%;height:560px;border:0.5px solid #e0dfd8;border-radius:12px;background:#F4F6F8;"></iframe>'
+    + '<div class="vov-note">The QR opens this link: ' + vEsc(vsQrPayload(v)).replace(/c=.*/, 'c=…') + '</div></div>';
+  ov.style.display = 'flex';
 }
 function vBackToPurchase() {
   var P = VCH.page; VCH.page = null;
@@ -7740,7 +7774,7 @@ function vEmailHtml(ev, o, e) {
     subj = '🎟 Your ' + o.vouchers.length + ' voucher' + (o.vouchers.length === 1 ? '' : 's') + ' from ' + ev.merchant + ' are ready';
     body = '<p>Hi ' + vEsc(o.buyer) + ',</p><p>Thank you for your order <b>#' + o.orderNo + '</b> for <b>' + vEsc(ev.title) + '</b>. Your vouchers are attached — one picture per voucher.</p>'
       + '<div class="vem-list">' + o.vouchers.map(function (v, i) { var p = vsPkg(ev, v.pkgId); return '<div class="vem-v" onclick="vOpenVoucher(\'' + o.id + '\',' + i + ')"><img src="' + vQrImg(vsQrPayload(v)) + '" alt=""/><div><b>' + vEsc(p.name) + '</b><span>' + v.no + '</span></div></div>'; }).join('') + '</div>'
-      + '<p class="vem-h">How to redeem</p><ol><li>Go to ' + vEsc(ev.merchant) + ', ' + vEsc(ev.redeemAt) + '.</li><li>Show one voucher at the counter — staff scan its QR. A screenshot is fine.</li><li>Use your vouchers one at a time, on the same visit or on different days.</li><li>Valid till ' + vsDate(ev.validTill) + '.</li></ol>'
+      + '<p class="vem-h">How to redeem</p><ol><li>Go to ' + vEsc(ev.merchant) + ', ' + vEsc(ev.redeemAt) + '.</li><li>Show one voucher at the counter — staff scan its QR with their phone and enter their passcode. A screenshot is fine.</li><li>Use your vouchers one at a time, on the same visit or on different days.</li><li>Valid till ' + vsDate(ev.validTill) + '.</li></ol>'
       + '<p style="color:#888780;font-size:12px;">Paid ' + money(o.amount) + ' via ' + vEsc(o.paidVia) + (o.ref ? ' · ref ' + vEsc(o.ref) : '') + '</p>';
   } else {
     subj = 'Voucher redeemed · ' + e.left + ' left';
@@ -7795,7 +7829,7 @@ switchTab = function (tab) {
 // Redemptions made on the staff scanner (vouchers.html) show up here straight away
 window.addEventListener('storage', function (e) {
   if (e.key !== VSTORE_KEY) return;
-  renderVoucherFeed(); renderVoucherEventsInFeed(); renderVoucherPurchases(); if (VCH.view) vRenderOverlay();
+  renderVoucherFeed(); renderVoucherEventsInFeed(); renderVoucherPurchases(); if (VCH.view && VCH.view.kind !== 'staff') vRenderOverlay();
   var vp = document.getElementById('view-voucher'); if (VCH.page && vp && vp.style.display !== 'none') vRenderVoucherPage();
 });
 (function () {
