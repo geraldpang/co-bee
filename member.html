@@ -1399,6 +1399,11 @@ select:focus { border-color: #009A97; }
   /* ── Vouchers (voucher events, My Purchase voucher cards, voucher picture, email copy) ── */
   .vch-tag { display:inline-block; font-size:10px; font-weight:700; letter-spacing:0.06em; color:#854F0B; background:#FEF2DC; border-radius:6px; padding:2px 7px; }
   .pcard-items.vlong.open { max-height: 2400px; }
+  /* Voucher events: tinted card in the colour the host picked (VS_COLORS; amber by default) */
+  .event-card.vch-ev, .mef-tile.vch-ev, .vch-ev-hd { background:var(--vbg,#FEF2DC) !important; border-color:var(--vbd,#F3D39C) !important; }
+  .event-card.vch-ev .card-img, .mef-tile.vch-ev .mef-tile-img, .vch-ev-hd .vch-ev-banner { background:var(--vbn,#FBE3B8) !important; color:var(--vfg,#B86E0A) !important; }
+  .event-card.vch-ev .card-img .vch-tag, .mef-tile.vch-ev .mef-tile-img .vch-tag { background:white; color:var(--vtx,#854F0B); }
+  .vch-ev-hd > div:last-child { border-top-color:var(--vbd,#F3D39C) !important; }
   .vch-row { display:flex; align-items:center; gap:10px; padding:8px 14px; cursor:pointer; }
   .vch-row + .vch-row { border-top:0.5px solid #f8f8f8; }
   .vch-row:hover { background:#FAFAF8; }
@@ -7287,7 +7292,7 @@ function vsSeed() {
       { id: 've1', code: 'MLV', title: 'Meal of Hope — Chicken Rice Voucher',
         desc: 'A simple meal, a meaningful gift. Buy meal vouchers for yourself or someone you care about, and redeem them at Sunrise Café & Bistro.\n\nEach voucher is one meal. Use them one at a time — on the same visit or on different days.',
         merchant: 'Sunrise Café & Bistro', redeemAt: '1 Punggol Drive #01-06, One Punggol', host: 'Minh Cong', group: 'M6 group',
-        salesOpen: vsIsoDays(-21), salesClose: vsIsoDays(40), validTill: '2027-03-31', pin: '4826', buys: 18,
+        salesOpen: vsIsoDays(-21), salesClose: vsIsoDays(40), validTill: '2027-03-31', pin: '4826', buys: 18, color: 'pink',
         tnc: ['Valid for in-store dining only', 'Show the voucher (a screenshot is fine) at the counter', 'Not exchangeable for cash or other items', 'Each voucher can be redeemed once', 'Takeaway: S$0.30 per container, charged at redemption'],
         packages: [
           { id: 'k1', name: 'Chicken Rice + Drink', desc: '1 plate of chicken rice and 1 drink', price: 5.8, orig: 7.5, qty: 300, sold: 46, tnc: '' },
@@ -7296,7 +7301,7 @@ function vsSeed() {
       { id: 've2', code: 'SPP', title: 'Sunrise Pilates in the Park',
         desc: 'Prepay for an outdoor mat Pilates class led by a certified instructor. Mats provided — just bring water.',
         merchant: 'Sunrise Pilates', redeemAt: 'Fort Canning Green', host: 'Minh Cong', group: 'M6 group',
-        salesOpen: vsIsoDays(-7), salesClose: vsIsoDays(20), validTill: vsIsoDays(60), pin: '4826', buys: 7,
+        salesOpen: vsIsoDays(-7), salesClose: vsIsoDays(20), validTill: vsIsoDays(60), pin: '4826', buys: 7, color: 'amber',
         tnc: ['Show your voucher to the instructor before class', 'Not exchangeable for cash', 'Each voucher can be redeemed once'],
         packages: [
           { id: 'k1', name: 'Mat Pilates Class (60 min)', desc: 'Beginner-friendly, all levels', price: 28, orig: 35, qty: 20, sold: 7, tnc: '' },
@@ -7312,6 +7317,17 @@ function vsSeedOrders(s) {
   s.orders.push(o); vsIssue(s, o); o.emails[0].at = o.createdAt + 3600e3;
   return s;
 }
+// Voucher event card colours — the host picks one in event creation (Voucher settings)
+var VS_COLORS = {
+  amber: { name: 'Amber', bg: '#FEF2DC', bd: '#F3D39C', bn: '#FBE3B8', fg: '#B86E0A', tx: '#854F0B' },
+  pink:  { name: 'Blush', bg: '#FBEAF0', bd: '#F4C0D1', bn: '#F6D3DF', fg: '#993556', tx: '#993556' },
+  lilac: { name: 'Lilac', bg: '#F3E9FA', bd: '#D9BEEA', bn: '#E7D3F3', fg: '#8E44AD', tx: '#8E44AD' },
+  blue:  { name: 'Sky',   bg: '#E6F1FB', bd: '#B5D4F4', bn: '#CFE3F7', fg: '#185FA5', tx: '#0C447C' },
+  sage:  { name: 'Sage',  bg: '#EAF3DE', bd: '#C0DD97', bn: '#D8EAC2', fg: '#3B6D11', tx: '#27500A' },
+  white: { name: 'White', bg: '#FFFFFF', bd: '#E0DFD8', bn: '#E0F5F5', fg: '#009A97', tx: '#854F0B' }
+};
+function vsColor(ev) { return VS_COLORS[ev && ev.color] || VS_COLORS.amber; }
+function vsColorVars(ev) { var c = vsColor(ev); return '--vbg:' + c.bg + ';--vbd:' + c.bd + ';--vbn:' + c.bn + ';--vfg:' + c.fg + ';--vtx:' + c.tx; }
 function vsSave(s) { try { localStorage.setItem(VSTORE_KEY, JSON.stringify(s)); } catch (e) {} }
 function vsLoad() {
   try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) return s; } } catch (e) {}
@@ -7369,7 +7385,7 @@ function vFromPrice(ev) { return Math.min.apply(null, ev.packages.map(function (
 function vMon(iso) { var m = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'], p = iso.split('-'); return p[2] + ' ' + m[parseInt(p[1], 10) - 1]; }
 function vCardAttrs(ev, s, i, from) {
   var buys = (ev.buys || 0) + vOrders(s, ev.id).length;
-  return ' data-voucher="' + ev.id + '" data-group="m6group" data-closing="' + vsDaysLeft(ev.salesClose) + '" data-buy="' + buys + '" data-order="' + (100 + i)
+  return ' style="' + vsColorVars(ev) + '" data-voucher="' + ev.id + '" data-group="m6group" data-closing="' + vsDaysLeft(ev.salesClose) + '" data-buy="' + buys + '" data-order="' + (100 + i)
     + '" data-eventdate="' + ev.validTill + '" onclick="openVoucherEvent(\'' + ev.id + '\',\'' + from + '\')"';
 }
 function vVoucherCard(ev, s, i, from) {
@@ -7379,7 +7395,7 @@ function vVoucherCard(ev, s, i, from) {
     + '<div><div class="host-name" style="font-weight:600;color:#1a1a18;">' + vEsc(ev.group) + '</div><div class="host-sub" style="color:#888780;">Created by ' + vEsc(ev.host) + '</div></div></div>'
     + '<div class="card-badges"><span class="closing-text">' + (days ? 'Closing in ' + days + ' days' : 'Sales closed') + '</span>'
     + '<span class="buy-badge" style="background:' + (buys ? '#009A97' : '#D3D1C7;color:#5F5E5A') + ';">' + buys + ' BUY</span></div></div>'
-    + '<div class="card-img" style="flex-direction:column;gap:8px;color:#009A97;">' + VCH_TICKET.replace(/22/g, '36')
+    + '<div class="card-img" style="flex-direction:column;gap:8px;">' + VCH_TICKET.replace(/22/g, '36')
     + '<span class="vch-tag">VOUCHER · FROM $' + vFromPrice(ev).toFixed(2) + '</span></div>'
     + '<div class="card-body"><div class="card-title">' + vEsc(ev.title) + '</div><div class="card-desc">' + vEsc(ev.desc) + '</div></div>'
     + '<div class="card-info-grid"><span class="card-info-lbl">Sales close:</span><span class="card-info-val">' + vsDate(ev.salesClose) + '</span>'
@@ -7391,7 +7407,7 @@ function vVoucherTile(ev, s, i) {
   var buys = (ev.buys || 0) + vOrders(s, ev.id).length;
   return '<div class="mef-tile vch-ev"' + vCardAttrs(ev, s, i, 'all') + ' data-close="' + ev.salesClose + '" data-collect="' + ev.validTill + '">'
     + '<div class="mef-tile-hd"><span class="mef-tile-avatar2">M6</span><div class="mef-tile-hdtext"><div class="mef-tile-name">' + vEsc(ev.title) + '</div></div></div>'
-    + '<div class="mef-tile-img" style="flex-direction:column;gap:6px;color:#009A97;">' + VCH_TICKET.replace(/22/g, '28')
+    + '<div class="mef-tile-img" style="flex-direction:column;gap:6px;">' + VCH_TICKET.replace(/22/g, '28')
     + '<span class="vch-tag">VOUCHER</span><span class="mef-tile-buy" style="background:' + (buys ? '#009A97' : '#D3D1C7;color:#5F5E5A') + ';">' + buys + ' BUY</span></div>'
     + '<div class="mef-tile-desc">' + vEsc(ev.desc) + '</div>'
     + '<div class="mef-tile-dates"><div class="mef-tile-daterow">'
@@ -7463,6 +7479,11 @@ function vEnter(ev) {
   document.getElementById('ev1-please-note').innerHTML = tnc + '<div style="display:flex;gap:7px;font-size:12px;color:#888780;align-items:flex-start;"><span style="color:#009A97;font-weight:700;flex-shrink:0;font-size:14px;line-height:1.2;">•</span><span>One voucher is issued per unit bought. Vouchers appear in <b>My Purchase</b> and are emailed to you once payment is confirmed.</span></div>';
   vRenderPackages();
   document.getElementById('items-voucher-view').style.display = 'block';
+  var hd = document.querySelector('#ev-screen-1 > div');
+  if (hd) {
+    hd.classList.add('vch-ev-hd'); var bn = hd.children[1]; if (bn) bn.classList.add('vch-ev-banner');
+    var c = vsColor(ev); hd.style.setProperty('--vbg', c.bg); hd.style.setProperty('--vbd', c.bd); hd.style.setProperty('--vbn', c.bn); hd.style.setProperty('--vfg', c.fg);
+  }
   applyPayLater();
   updateTotal2();
 }
@@ -7479,6 +7500,11 @@ function vExit() {
   document.getElementById('items-tile-view').style.display = sv.tileDisp;
   var listBtn = document.getElementById('btn-list-view'); if (listBtn) listBtn.parentNode.style.display = sv.toggleDisp;
   var vv = document.getElementById('items-voucher-view'); vv.style.display = 'none'; vv.innerHTML = '';
+  var hd = document.querySelector('#ev-screen-1 > div.vch-ev-hd');
+  if (hd) {
+    hd.classList.remove('vch-ev-hd'); var bn = hd.querySelector('.vch-ev-banner'); if (bn) bn.classList.remove('vch-ev-banner');
+    ['--vbg', '--vbd', '--vbn', '--vfg'].forEach(function (k) { hd.style.removeProperty(k); });
+  }
   var pn = document.getElementById('paid-voucher-note'); if (pn) pn.style.display = 'none';
   VCH.cur = null; VCH.saved = null;
 }
