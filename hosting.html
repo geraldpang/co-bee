@@ -650,6 +650,12 @@ select:focus { border-color: #009A97; }
 .evtype-hint { font-size:11px; color:#888780; line-height:1.45; margin-top:2px; }
 .vpk-del { width:30px; height:30px; border-radius:8px; border:0.5px solid #E0DFD8; background:white; color:#E24B4A; display:flex; align-items:center; justify-content:center; cursor:pointer; }
 .vh-note { font-size:11px; color:#888780; line-height:1.45; }
+.vh-swatches { display:flex; flex-wrap:wrap; gap:8px; }
+.vh-sw { display:flex; flex-direction:column; align-items:center; gap:4px; background:none; border:none; padding:0; cursor:pointer; font-family:inherit; font-size:10.5px; color:#888780; }
+.vh-sw i { display:block; width:40px; height:40px; border-radius:10px; border:1px solid; box-sizing:border-box; position:relative; }
+.vh-sw i::after { content:''; position:absolute; left:6px; right:6px; top:7px; height:12px; border-radius:4px; background:var(--bn); }
+.vh-sw.on { color:#1a1a18; font-weight:600; }
+.vh-sw.on i { box-shadow:0 0 0 2px white, 0 0 0 4px #009A97; }
 
 /* ── Premium gating for Voucher events + dev toggle (same style as member.html's dev toggles) ── */
 .dev-view-toggle { position: fixed; bottom: 14px; right: 14px; z-index: 9999; display: flex; align-items: center; gap: 6px; background: #1a1a18; color: white; font-size: 10px; font-weight: 600; border-radius: 99px; padding: 6px 6px 6px 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.25); cursor: pointer; font-family: inherit; user-select: none; }
@@ -812,6 +818,11 @@ Sweets $5
           </div>
         </div>
         <div class="vh-note">Staff enter the PIN on the co·bee scanner to confirm each redemption. It's never shown to buyers or printed on vouchers. Voucher numbers look like <b>MLV-0031-0001</b>.</div>
+        <div class="form-group">
+          <label class="form-label">Card colour</label>
+          <div class="vh-swatches" id="vh-swatches" role="radiogroup" aria-label="Card colour"></div>
+          <div class="vh-note">Members see this colour on the event card and event page, so voucher events stand out from group buys.</div>
+        </div>
         <div class="form-group">
           <label class="form-label">Voucher terms &amp; conditions</label>
           <textarea id="vh-tnc" rows="4" placeholder="One per line"></textarea>
@@ -3927,7 +3938,7 @@ function vsSeed() {
       { id: 've1', code: 'MLV', title: 'Meal of Hope — Chicken Rice Voucher',
         desc: 'A simple meal, a meaningful gift. Buy meal vouchers for yourself or someone you care about, and redeem them at Sunrise Café & Bistro.\n\nEach voucher is one meal. Use them one at a time — on the same visit or on different days.',
         merchant: 'Sunrise Café & Bistro', redeemAt: '1 Punggol Drive #01-06, One Punggol', host: 'Minh Cong', group: 'M6 group',
-        salesOpen: vsIsoDays(-21), salesClose: vsIsoDays(40), validTill: '2027-03-31', pin: '4826', buys: 18,
+        salesOpen: vsIsoDays(-21), salesClose: vsIsoDays(40), validTill: '2027-03-31', pin: '4826', buys: 18, color: 'pink',
         tnc: ['Valid for in-store dining only', 'Show the voucher (a screenshot is fine) at the counter', 'Not exchangeable for cash or other items', 'Each voucher can be redeemed once', 'Takeaway: S$0.30 per container, charged at redemption'],
         packages: [
           { id: 'k1', name: 'Chicken Rice + Drink', desc: '1 plate of chicken rice and 1 drink', price: 5.8, orig: 7.5, qty: 300, sold: 46, tnc: '' },
@@ -3936,7 +3947,7 @@ function vsSeed() {
       { id: 've2', code: 'SPP', title: 'Sunrise Pilates in the Park',
         desc: 'Prepay for an outdoor mat Pilates class led by a certified instructor. Mats provided — just bring water.',
         merchant: 'Sunrise Pilates', redeemAt: 'Fort Canning Green', host: 'Minh Cong', group: 'M6 group',
-        salesOpen: vsIsoDays(-7), salesClose: vsIsoDays(20), validTill: vsIsoDays(60), pin: '4826', buys: 7,
+        salesOpen: vsIsoDays(-7), salesClose: vsIsoDays(20), validTill: vsIsoDays(60), pin: '4826', buys: 7, color: 'amber',
         tnc: ['Show your voucher to the instructor before class', 'Not exchangeable for cash', 'Each voucher can be redeemed once'],
         packages: [
           { id: 'k1', name: 'Mat Pilates Class (60 min)', desc: 'Beginner-friendly, all levels', price: 28, orig: 35, qty: 20, sold: 7, tnc: '' },
@@ -3952,6 +3963,17 @@ function vsSeedOrders(s) {
   s.orders.push(o); vsIssue(s, o); o.emails[0].at = o.createdAt + 3600e3;
   return s;
 }
+// Voucher event card colours — the host picks one in event creation (Voucher settings)
+var VS_COLORS = {
+  amber: { name: 'Amber', bg: '#FEF2DC', bd: '#F3D39C', bn: '#FBE3B8', fg: '#B86E0A', tx: '#854F0B' },
+  pink:  { name: 'Blush', bg: '#FBEAF0', bd: '#F4C0D1', bn: '#F6D3DF', fg: '#993556', tx: '#993556' },
+  lilac: { name: 'Lilac', bg: '#F3E9FA', bd: '#D9BEEA', bn: '#E7D3F3', fg: '#8E44AD', tx: '#8E44AD' },
+  blue:  { name: 'Sky',   bg: '#E6F1FB', bd: '#B5D4F4', bn: '#CFE3F7', fg: '#185FA5', tx: '#0C447C' },
+  sage:  { name: 'Sage',  bg: '#EAF3DE', bd: '#C0DD97', bn: '#D8EAC2', fg: '#3B6D11', tx: '#27500A' },
+  white: { name: 'White', bg: '#FFFFFF', bd: '#E0DFD8', bn: '#E0F5F5', fg: '#009A97', tx: '#854F0B' }
+};
+function vsColor(ev) { return VS_COLORS[ev && ev.color] || VS_COLORS.amber; }
+function vsColorVars(ev) { var c = vsColor(ev); return '--vbg:' + c.bg + ';--vbd:' + c.bd + ';--vbn:' + c.bn + ';--vfg:' + c.fg + ';--vtx:' + c.tx; }
 function vsSave(s) { try { localStorage.setItem(VSTORE_KEY, JSON.stringify(s)); } catch (e) {} }
 function vsLoad() {
   try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) return s; } } catch (e) {}
@@ -4084,12 +4106,39 @@ function vhLinks() {
   }).filter(function (l) { return l.name && /^https?:\/\//.test(l.url); });
 }
 
+/* Card colour picker (VS_COLORS from the voucher store) */
+var VH_COLOR = 'amber';
+function vhRenderSwatches() {
+  var el = document.getElementById('vh-swatches'); if (!el) return;
+  el.innerHTML = Object.keys(VS_COLORS).map(function (k) {
+    var c = VS_COLORS[k];
+    return '<button type="button" role="radio" aria-checked="' + (k === VH_COLOR) + '" class="vh-sw' + (k === VH_COLOR ? ' on' : '') + '" onclick="vhPickColor(\'' + k + '\')">'
+      + '<i style="background:' + c.bg + ';border-color:' + c.bd + ';--bn:' + c.bn + ';"></i>' + c.name + '</button>';
+  }).join('');
+}
+function vhPickColor(k) { VH_COLOR = k; vhRenderSwatches(); }
+// Step 3 preview: tint the member-view event card like the real one
+var VH_PREVIEW_STYLE = null;
+function vhPreviewTint(on) {
+  var card = document.getElementById('vh-preview-card');
+  if (!card) { var t = document.getElementById('preview-title'); card = t && t.closest('div[style*="border-radius:14px"]'); if (!card) return; card.id = 'vh-preview-card'; }
+  var banner = card.children[1];
+  if (VH_PREVIEW_STYLE === null) VH_PREVIEW_STYLE = [card.style.cssText, banner ? banner.style.cssText : ''];
+  card.style.cssText = VH_PREVIEW_STYLE[0]; if (banner) banner.style.cssText = VH_PREVIEW_STYLE[1];
+  if (!on) return;
+  var c = VS_COLORS[VH_COLOR] || VS_COLORS.amber;
+  card.style.background = c.bg; card.style.borderColor = c.bd;
+  if (banner) { banner.style.background = c.bn; banner.style.color = c.fg; }
+}
+vhRenderSwatches();
+
 /* Preview: the member view mirrors the voucher event page */
 var _vhPopulatePreview = populatePreview;
 populatePreview = function () {
   _vhPopulatePreview();
   var lbls = [document.getElementById('preview-closing'), document.getElementById('preview-collection'), document.getElementById('preview-location')].map(function (e) { return e.previousElementSibling; });
   if (!lbls[0].getAttribute('data-orig')) lbls.forEach(function (l) { l.setAttribute('data-orig', l.textContent); });
+  vhPreviewTint(EV_TYPE === 'voucher');
   if (EV_TYPE !== 'voucher') { lbls.forEach(function (l) { l.textContent = l.getAttribute('data-orig'); }); return; }
   lbls[0].textContent = 'Sales close:'; lbls[1].textContent = 'Valid till:'; lbls[2].textContent = 'Redeem at:';
   var merchant = document.getElementById('vh-merchant').value.trim();
@@ -4130,7 +4179,7 @@ publishEvent = function () {
   var today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
   s.events.unshift({ id: 've' + vsRand(6), code: code, title: title, desc: document.getElementById('ev-desc').value.trim(), merchant: merchant, redeemAt: loc,
     host: 'Minh Cong', group: 'M6 group', salesOpen: today, salesClose: close, validTill: valid, pin: pin, buys: 0, tnc: vhTnc(), packages: pk,
-    adminFee: vhAdminFee(), notes: vhNotes(), links: vhLinks(), linksCopy: !!(document.getElementById('extlinks-share-all') || {}).checked });
+    adminFee: vhAdminFee(), notes: vhNotes(), links: vhLinks(), color: VH_COLOR, linksCopy: !!(document.getElementById('extlinks-share-all') || {}).checked });
   vsLog(s, 'event', 'Voucher event published: ' + title + ' (' + pk.length + ' package' + (pk.length === 1 ? '' : 's') + ')');
   vsSave(s);
   showToast('Voucher event published 🎉', 'success');
