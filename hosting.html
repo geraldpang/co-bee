@@ -809,7 +809,7 @@ Sweets $5
         </div>
         <div class="date-row">
           <div class="form-group">
-            <label class="form-label">Redemption PIN <span class="req">*</span></label>
+            <label class="form-label">Staff passcode <span class="req">*</span></label>
             <input type="password" class="form-input" id="vh-pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="4–6 digits" autocomplete="new-password" />
           </div>
           <div class="form-group">
@@ -817,7 +817,7 @@ Sweets $5
             <input type="text" id="vh-code" maxlength="4" placeholder="e.g. MLV" style="text-transform:uppercase;" />
           </div>
         </div>
-        <div class="vh-note">Staff enter the PIN on the co·bee scanner to confirm each redemption. It's never shown to buyers or printed on vouchers. Voucher numbers look like <b>MLV-0031-0001</b>.</div>
+        <div class="vh-note">Give this to the merchant's staff. They scan a voucher's QR with their phone camera, a redeem page opens, and they type the passcode to confirm. It's never shown to buyers or printed on vouchers. Voucher numbers look like <b>MLV-0031-0001</b>.</div>
         <div class="form-group">
           <label class="form-label">Card colour</label>
           <div class="vh-swatches" id="vh-swatches" role="radiogroup" aria-label="Card colour"></div>
@@ -3987,7 +3987,29 @@ function vsDate(iso) { if (!iso) return '—'; var p = iso.split('-'); return p[
 function vsDaysLeft(iso) { var end = Date.parse(iso + 'T23:59:59+08:00'); return Math.max(0, Math.ceil((end - Date.now()) / 864e5)); }
 function vsExpired(ev) { return Date.now() > Date.parse(ev.validTill + 'T23:59:59+08:00'); }
 function vsStatus(ev, v) { return v.status === 'active' && vsExpired(ev) ? 'expired' : v.status; }   // active | redeemed | expired
-function vsQrPayload(v) { return 'COBEE1.' + v.secret; }   // random secret only — never the sequential number, price or PIN
+// The voucher QR is a web link to redeem.html: staff scan it with their phone's own camera,
+// the redeem page opens, and they confirm with the deal's passcode. The link carries only the
+// random secret — never the serial, price or passcode.
+function vsRedeemUrl(secret) {
+  var base = String(location.href).split('#')[0].split('?')[0];
+  return base.slice(0, base.lastIndexOf('/') + 1) + 'redeem.html?c=' + secret;
+}
+function vsQrPayload(v) { return vsRedeemUrl(v.secret); }
+function vsSecretFrom(text) {   // a scanned link (or an older COBEE1. code) → the secret
+  text = String(text || '').trim();
+  var m = /[?&#]c=([A-Z0-9]{6,16})(?![A-Za-z0-9])/.exec(text); if (m) return m[1];
+  return text.indexOf('COBEE1.') === 0 ? text.slice(7) : null;
+}
+// Mark one voucher redeemed and email the buyer their balance. Production: one atomic server call.
+function vsRedeem(s, f, by) {
+  var v = f.voucher, o = f.order, ref = 'RDM-' + vsRand(4) + '-' + vsRand(4);
+  v.status = 'redeemed';
+  v.redemption = { ref: ref, at: Date.now(), staff: by, eventId: f.event.id };
+  var remaining = o.vouchers.filter(function (x) { return vsStatus(f.event, x) === 'active'; }).map(function (x) { return x.no; });
+  o.emails.push({ type: 'redeemed', at: Date.now(), nos: [v.no], ref: ref, left: remaining.length, remaining: remaining });
+  vsLog(s, 'redeem', 'Redeemed ' + v.no + ' (' + vsPkg(f.event, v.pkgId).name + ') by ' + by + ' — ref ' + ref + ', ' + remaining.length + ' left; buyer emailed');
+  return ref;
+}
 // Issue one voucher per unit bought. Production: only after the payment is verified server-side.
 function vsIssue(s, order) {
   var ev = vsEvent(s, order.eventId), n = 0;
@@ -4171,7 +4193,7 @@ publishEvent = function () {
   var merchant = document.getElementById('vh-merchant').value.trim(), pin = document.getElementById('vh-pin').value.trim();
   var pk = vhReadPackages();
   var err = !title ? [1, 'Please enter an event title.'] : !loc ? [1, 'Please enter where vouchers are redeemed.'] : !close || !valid ? [1, 'Please set Sales close and Voucher valid till.']
-    : valid < close ? [1, 'Vouchers must stay valid until at least the sales close date.'] : !merchant ? [1, 'Please enter the merchant name.'] : !/^\d{4,6}$/.test(pin) ? [1, 'Redemption PIN must be 4–6 digits.']
+    : valid < close ? [1, 'Vouchers must stay valid until at least the sales close date.'] : !merchant ? [1, 'Please enter the merchant name.'] : !/^\d{4,6}$/.test(pin) ? [1, 'Staff passcode must be 4–6 digits.']
     : pk.some(function (p) { return !p.name || !(p.price > 0) || !(p.qty > 0); }) ? [2, 'Each package needs a name, a selling price and the number of vouchers available.'] : null;
   if (err) { goToStep(err[0]); showToast(err[1], 'warning'); return; }
   var s = vsLoad();
