@@ -204,7 +204,7 @@ var VS_MODES = {
   passcode: { name: 'Merchant scans and enters a passcode',
               steps: ['At {merchant}, show the voucher\'s QR code to the staff.', 'Staff will scan it and your voucher will be redeemed and marked as used.'] },
   self:     { name: 'Buyer redeems from the voucher',
-              steps: ['At {merchant}, open the voucher in My Purchase when you\'re at the counter.', 'In front of the staff, slide to redeem, then show them the green Redeemed screen with its live clock.'] }
+              steps: ['At {merchant}, open the voucher in My Purchase when you\'re at the counter.', 'In front of the staff, slide to redeem, then show them the green Redeemed screen.'] }
 };
 // The 4 "How it works" steps for an event (plain text; {merchant} filled in)
 function vsHowSteps(ev) {
@@ -331,9 +331,8 @@ function render() {
   } else if (UI.done && f.voucher.status === 'redeemed' && f.voucher.redemption.ref === UI.done) {
     var r = f.voucher.redemption;
     h = result('ok', IC.ok, 'Voucher redeemed', '<div class="muted">Provide the item or service now. The customer has been emailed.</div><div class="ref">' + esc(r.ref) + '</div>'
-      + '<div class="clock" id="clock">' + fmt(Date.now(), true).split(', ').pop() + '</div><div class="foot">Live time · redeemed ' + fmt(r.at) + '</div>')
+      + '<div class="foot">Redeemed ' + fmt(r.at) + '</div>')
       + '<div class="card"><div class="label">' + esc(vsPkg(f.event, f.voucher.pkgId).name) + '</div>' + details(f) + '</div>' + (isDemo(f) ? DEMO_NOTE : '');
-    UI.clock = setInterval(function () { var c = document.getElementById('clock'); if (c) c.textContent = fmt(Date.now(), true).split(', ').pop(); }, 1000);
   } else if (f.voucher.status === 'redeemed') {
     var r2 = f.voucher.redemption;
     h = result('warn', IC.warn, 'Already redeemed', '<div class="muted">This voucher was used on ' + fmt(r2.at) + '. Do not provide the item again.</div><div class="ref">' + esc(r2.ref) + '</div>')
@@ -345,7 +344,7 @@ function render() {
     var ps = vsPkg(f.event, f.voucher.pkgId);
     h = '<div class="card"><div class="between"><span class="label" style="margin:0">' + esc(f.event.title) + '</span><span class="pill p-ok">Unused</span></div>'
       + '<div class="title">' + esc(ps.name) + '</div>' + details(f) + '</div>'
-      + '<div class="notice n-info">The buyer redeems this voucher on their own phone. Ask them to open it and <b>slide to redeem</b> in front of you, then check that the Redeemed screen shows a ticking clock.</div>';
+      + '<div class="notice n-info">The buyer redeems this voucher on their own phone. Ask them to open it and <b>slide to redeem</b> in front of you, then check that the ring on the Redeemed screen is moving.</div>';
   } else if (vsMode(f.event) === 'scan' && !UI.typed) {
     // The host chose scan-and-confirm: no passcode
     var pc = vsPkg(f.event, f.voucher.pkgId);
