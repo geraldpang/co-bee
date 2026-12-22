@@ -648,14 +648,22 @@ select:focus { border-color: #009A97; }
 .evtype-seg button { flex:1; border:none; background:none; border-radius:8px; padding:9px 6px; font-size:13px; font-weight:600; color:#888780; cursor:pointer; font-family:inherit; }
 .evtype-seg button.on { background:white; color:#009A97; box-shadow:0 1px 3px rgba(0,0,0,0.08); }
 .evtype-hint { font-size:11px; color:#888780; line-height:1.45; margin-top:2px; }
+.vpk-item { background: white; border: 0.5px solid #e0dfd8; border-radius: 10px; }
+.vpk-item-hd { background: #F4F6F8; padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; border-bottom: 0.5px solid #e0dfd8; border-radius: 10px 10px 0 0; }
+.vpk-img-up { background-size: cover; background-position: center; position: relative; }
+.vpk-img-up.has-img { border-style: solid; border-color: #e0dfd8; }
+.vpk-img-up.has-img .vpk-img-ph { display: none; }
+.vpk-img-ph { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.vpk-img-rm { align-self: center; background: none; border: none; color: #E24B4A; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; padding: 4px; }
 .vpk-del { width:30px; height:30px; border-radius:8px; border:0.5px solid #E0DFD8; background:white; color:#E24B4A; display:flex; align-items:center; justify-content:center; cursor:pointer; }
 .vh-note { font-size:11px; color:#888780; line-height:1.45; }
-.vh-swatches { display:flex; flex-wrap:wrap; gap:8px; }
-.vh-sw { display:flex; flex-direction:column; align-items:center; gap:4px; background:none; border:none; padding:0; cursor:pointer; font-family:inherit; font-size:10.5px; color:#888780; }
-.vh-sw i { display:block; width:40px; height:40px; border-radius:10px; border:1px solid; box-sizing:border-box; position:relative; }
-.vh-sw i::after { content:''; position:absolute; left:6px; right:6px; top:7px; height:12px; border-radius:4px; background:var(--bn); }
-.vh-sw.on { color:#1a1a18; font-weight:600; }
-.vh-sw.on i { box-shadow:0 0 0 2px white, 0 0 0 4px #009A97; }
+.vh-modes { display:flex; flex-direction:column; gap:8px; }
+.vh-mode { display:flex; gap:10px; align-items:flex-start; text-align:left; width:100%; background:white; border:0.5px solid #D3D1C7; border-radius:10px; padding:10px 12px; cursor:pointer; font-family:inherit; }
+.vh-mode i { width:16px; height:16px; border-radius:50%; border:1.5px solid #B4B2A9; flex-shrink:0; margin-top:2px; box-sizing:border-box; }
+.vh-mode b { display:block; font-size:13px; font-weight:600; color:#1a1a18; }
+.vh-mode span { display:block; font-size:11.5px; color:#888780; line-height:1.4; margin-top:2px; }
+.vh-mode.on { border:1.5px solid #009A97; background:#F4FBFB; padding:9.5px 11.5px; }
+.vh-mode.on i { border:5px solid #009A97; }
 
 /* ── Premium gating for Voucher events + dev toggle (same style as member.html's dev toggles) ── */
 .dev-view-toggle { position: fixed; bottom: 14px; right: 14px; z-index: 9999; display: flex; align-items: center; gap: 6px; background: #1a1a18; color: white; font-size: 10px; font-weight: 600; border-radius: 99px; padding: 6px 6px 6px 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.25); cursor: pointer; font-family: inherit; user-select: none; }
@@ -807,8 +815,12 @@ Sweets $5
           <label class="form-label">Merchant name <span class="req">*</span></label>
           <input type="text" id="vh-merchant" placeholder="e.g. Sunrise Café &amp; Bistro" />
         </div>
+        <div class="form-group">
+          <label class="form-label">How vouchers are redeemed <span class="req">*</span></label>
+          <div class="vh-modes" id="vh-modes" role="radiogroup" aria-label="How vouchers are redeemed"></div>
+        </div>
         <div class="date-row">
-          <div class="form-group">
+          <div class="form-group" id="vh-pin-wrap">
             <label class="form-label">Staff passcode <span class="req">*</span></label>
             <input type="password" class="form-input" id="vh-pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="4–6 digits" autocomplete="new-password" />
           </div>
@@ -817,12 +829,7 @@ Sweets $5
             <input type="text" id="vh-code" maxlength="4" placeholder="e.g. MLV" style="text-transform:uppercase;" />
           </div>
         </div>
-        <div class="vh-note">Give this to the merchant's staff. They scan a voucher's QR with their phone camera, a redeem page opens, and they type the passcode to confirm. It's never shown to buyers or printed on vouchers. Voucher numbers look like <b>MLV-0031-0001</b>.</div>
-        <div class="form-group">
-          <label class="form-label">Card colour</label>
-          <div class="vh-swatches" id="vh-swatches" role="radiogroup" aria-label="Card colour"></div>
-          <div class="vh-note">Members see this colour on the event card and event page, so voucher events stand out from group buys.</div>
-        </div>
+        <div class="vh-note" id="vh-pin-note">Give this to the merchant's staff. They scan a voucher's QR with their phone camera, a redeem page opens, and they type the passcode to confirm. It's never shown to buyers or printed on vouchers. Voucher numbers look like <b>MLV-0031-0001</b>.</div>
         <div class="form-group">
           <label class="form-label">Voucher terms &amp; conditions</label>
           <textarea id="vh-tnc" rows="4" placeholder="One per line"></textarea>
@@ -1145,11 +1152,11 @@ Sweets $5
 
       <!-- Voucher packages — Voucher events only (vhAddPackage) -->
       <div id="voucher-pkgs" style="display:none;flex-direction:column;gap:8px;">
-        <div class="vh-note" style="padding:0 2px;">Add one or more packages. Buyers pick quantities, and each unit bought becomes its own voucher with a QR code.</div>
+        <div class="vh-note" style="padding:0 2px;">Add one or more vouchers. Buyers pick quantities, and each one bought is issued with its own QR code.</div>
         <div id="vpk-list" style="display:flex;flex-direction:column;gap:8px;"></div>
         <div class="add-item-btn" onclick="vhAddPackage()">
           <svg width="16" height="16" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 1v10M1 6h10"/></svg>
-          Add Package
+          Add Voucher
         </div>
       </div>
 
@@ -3995,6 +4002,26 @@ function vsRedeemUrl(secret) {
   return base.slice(0, base.lastIndexOf('/') + 1) + 'redeem.html?c=' + secret;
 }
 function vsQrPayload(v) { return vsRedeemUrl(v.secret); }
+// How the host chose to redeem this event's vouchers:
+//   scan     — merchant scans the QR and taps Confirm
+//   passcode — merchant scans the QR and types the staff passcode (default)
+//   self     — buyer slides Redeem on their own voucher in front of staff
+var VS_MODES = {
+  scan:     { name: 'Merchant scans and confirms',
+              steps: ['At {merchant}, show the voucher\'s QR code to the staff.', 'Staff will scan it and your voucher will be redeemed and marked as used.'] },
+  passcode: { name: 'Merchant scans and enters a passcode',
+              steps: ['At {merchant}, show the voucher\'s QR code to the staff.', 'Staff will scan it and your voucher will be redeemed and marked as used.'] },
+  self:     { name: 'Buyer redeems from the voucher',
+              steps: ['At {merchant}, open the voucher in My Purchase when you\'re at the counter.', 'In front of the staff, slide to redeem, then show them the green Redeemed screen with its live clock.'] }
+};
+// The 4 "How it works" steps for an event (plain text; {merchant} filled in)
+function vsHowSteps(ev) {
+  var m = vsMode(ev), who = (ev && ev.merchant) || 'the shop';
+  return ['Select your vouchers and pay.',
+          'Once payment is confirmed, your e-vouchers will be in My Purchase and a copy sent to your email.' + (m === 'self' ? '' : ' Each voucher has its own QR code.')]
+    .concat(VS_MODES[m].steps.map(function (s) { return s.replace('{merchant}', who); }));
+}
+function vsMode(ev) { return VS_MODES[ev && ev.redeemMode] ? ev.redeemMode : 'passcode'; }
 function vsSecretFrom(text) {   // a scanned link (or an older COBEE1. code) → the secret
   text = String(text || '').trim();
   var m = /[?&#]c=([A-Z0-9]{6,16})(?![A-Za-z0-9])/.exec(text); if (m) return m[1];
@@ -4044,6 +4071,15 @@ var VH_PKG_SEQ = 0;
 var VH_DEFAULT_TNC = 'Show the voucher (a screenshot is fine) at the counter\nNot exchangeable for cash or other items\nEach voucher can be redeemed once';
 function vhEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function vhLabel(inputId) { var el = document.getElementById(inputId); return el ? el.closest('.form-group').querySelector('.form-label') : null; }
+// Voucher events: "Redeem at (address)" sits in Voucher settings, right after Merchant name.
+// Group buys: it goes back to Event details as the pick-up location.
+var VH_ADDR_HOME = null;
+function vhMoveAddress(v) {
+  var grp = document.getElementById('ev-location').closest('.form-group'), merchant = document.getElementById('vh-merchant').closest('.form-group');
+  if (!VH_ADDR_HOME) { VH_ADDR_HOME = document.createElement('span'); VH_ADDR_HOME.style.display = 'none'; grp.parentNode.insertBefore(VH_ADDR_HOME, grp); }
+  if (v) merchant.parentNode.insertBefore(grp, merchant.nextSibling);
+  else VH_ADDR_HOME.parentNode.insertBefore(grp, VH_ADDR_HOME.nextSibling);
+}
 function setEventType(type) {
   if (type === EV_TYPE) return;
   var lblLoc = vhLabel('ev-location'), lblClose = vhLabel('ev-closing'), lblColl = vhLabel('ev-collection'), timeGrp = document.getElementById('ev-time-from').closest('.form-group');
@@ -4062,6 +4098,7 @@ function setEventType(type) {
   document.getElementById('ev-title').placeholder = v ? 'e.g. Meal of Hope — Chicken Rice Voucher' : VH_SAVED.titlePh;
   document.getElementById('ev-desc').placeholder = v ? 'What the vouchers are for, and how buyers use them…' : VH_SAVED.descPh;
   timeGrp.style.display = v ? 'none' : '';
+  vhMoveAddress(v);
   document.getElementById('voucher-settings-card').style.display = v ? '' : 'none';
   document.querySelectorAll('.step-lbl').forEach(function (l) {
     if (/Product Details|Voucher Packages/.test(l.textContent)) l.textContent = v ? 'Voucher Packages' : 'Product Details';
@@ -4073,32 +4110,83 @@ function setEventType(type) {
   var tnc = document.getElementById('vh-tnc'); if (v && !tnc.value) tnc.value = VH_DEFAULT_TNC;
   vhApplyOptions(v);
 }
-function vhAddPackage(data) {
+// Voucher cards use the same layout as Step 2's product cards (header with move / duplicate /
+// delete, label-left rows, Image tile). The picture is shrunk to 480px JPEG and kept on the card.
+var VH_ICON = {
+  up: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>',
+  down: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
+  dup: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+  del: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
+  img: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#80CCCB" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>'
+};
+function vhAddPackage(data, after) {
   data = data || {};
   var id = 'vpk' + (++VH_PKG_SEQ), list = document.getElementById('vpk-list');
   var d = document.createElement('div');
-  d.className = 'form-card vpk'; d.id = id;
-  d.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;"><span class="form-card-title vpk-title" style="margin:0;">Package</span>'
-    + '<button type="button" class="vpk-del" onclick="vhRemovePackage(\'' + id + '\')" aria-label="Remove package"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button></div>'
-    + '<div class="form-group"><label class="form-label">Package name <span class="req">*</span></label><input type="text" class="vpk-name" placeholder="e.g. Chicken Rice + Drink" value="' + vhEsc(data.name || '') + '"/></div>'
-    + '<div class="form-group"><label class="form-label">What\'s included</label><input type="text" class="vpk-desc" placeholder="e.g. 1 plate of chicken rice and 1 drink" value="' + vhEsc(data.desc || '') + '"/></div>'
-    + '<div class="date-row"><div class="form-group"><label class="form-label">Selling price (SGD) <span class="req">*</span></label><input type="number" class="vpk-price" min="0" step="0.1" inputmode="decimal" placeholder="5.80" value="' + (data.price || '') + '"/></div>'
-    + '<div class="form-group"><label class="form-label">Original price <span style="font-weight:400;color:#888780;">(optional)</span></label><input type="number" class="vpk-orig" min="0" step="0.1" inputmode="decimal" placeholder="7.50" value="' + (data.orig || '') + '"/></div></div>'
-    + '<div class="form-group"><label class="form-label">Vouchers available <span class="req">*</span></label><input type="number" class="vpk-qty" min="1" step="1" inputmode="numeric" placeholder="e.g. 200" value="' + (data.qty || '') + '"/></div>'
-    + '<div class="form-group"><label class="form-label">Package T&amp;Cs <span style="font-weight:400;color:#888780;">(optional)</span></label><input type="text" class="vpk-tnc" placeholder="e.g. Available from 11AM daily" value="' + vhEsc(data.tnc || '') + '"/></div>';
-  list.appendChild(d);
+  d.className = 'vpk-item vpk'; d.id = id;
+  if (data.img) d.setAttribute('data-img', data.img);
+  var req = ' <span style="color:#E24B4A;">*</span>', opt = ' <span style="color:#B4B2A9;font-size:11px;">(optional)</span>';
+  d.innerHTML = '<div class="vpk-item-hd"><span class="product-item-num vpk-title">Voucher</span><div class="product-item-actions">'
+    + '<div class="icon-btn" title="Move up" onclick="vhMove(\'' + id + '\',-1)">' + VH_ICON.up + '</div>'
+    + '<div class="icon-btn" title="Move down" onclick="vhMove(\'' + id + '\',1)">' + VH_ICON.down + '</div>'
+    + '<div class="icon-btn" title="Duplicate" onclick="vhDuplicate(\'' + id + '\')">' + VH_ICON.dup + '</div>'
+    + '<div class="icon-btn danger" title="Delete" onclick="vhRemovePackage(\'' + id + '\')">' + VH_ICON.del + '</div></div></div>'
+    + '<div class="product-item-body">'
+    + '<div class="field-row"><span class="field-lbl">Image</span><label class="img-upload vpk-img-up" title="Upload a picture of this voucher">'
+    + '<span class="vpk-img-ph">' + VH_ICON.img + '<span class="img-upload-lbl">Upload</span></span>'
+    + '<input type="file" accept="image/*" style="display:none;" onchange="vhPickImg(this)"/></label>'
+    + '<button type="button" class="vpk-img-rm" onclick="vhClearImg(\'' + id + '\')">Remove</button></div>'
+    + '<div class="field-row"><span class="field-lbl">Name' + req + '</span><div class="field-val"><input type="text" class="vpk-name" placeholder="Voucher name, e.g. Chicken Rice + Drink" value="' + vhEsc(data.name || '') + '"/></div></div>'
+    + '<div class="field-row"><span class="field-lbl">Description</span><div class="field-val"><textarea class="vpk-desc" placeholder="Optional… what\'s included" style="height:46px;">' + vhEsc(data.desc || '') + '</textarea></div></div>'
+    + '<div class="field-row"><span class="field-lbl">Price' + req + '</span><div class="field-val"><div class="price-row"><span class="price-prefix">$</span><input type="number" class="vpk-price" placeholder="0.00" step="0.10" min="0" inputmode="decimal" style="width:90px;text-align:right;" value="' + (data.price || '') + '"/></div></div></div>'
+    + '<div class="field-row"><span class="field-lbl">Usual price' + opt + '</span><div class="field-val"><div class="price-row"><span class="price-prefix">$</span><input type="number" class="vpk-orig" placeholder="0.00" step="0.10" min="0" inputmode="decimal" style="width:90px;text-align:right;" value="' + (data.orig || '') + '"/><span style="font-size:11px;color:#888780;">shown struck through, with Save %</span></div></div></div>'
+    + '<div class="field-row"><span class="field-lbl">Available' + req + '</span><div class="field-val"><div class="price-row"><span class="price-prefix" aria-hidden="true" style="visibility:hidden;">$</span><input type="number" class="vpk-qty" placeholder="0" step="1" min="1" inputmode="numeric" style="width:90px;text-align:right;" value="' + (data.qty || '') + '"/><span style="font-size:11px;color:#888780;">vouchers for sale</span></div></div></div>'
+    + '</div>';
+  if (after && after.parentNode === list) list.insertBefore(d, after.nextSibling); else list.appendChild(d);
+  vhShowImg(d);
+  vhRenumber();
+  return d;
+}
+function vhShowImg(card) {
+  var src = card.getAttribute('data-img'), tile = card.querySelector('.vpk-img-up'), rm = card.querySelector('.vpk-img-rm');
+  tile.style.backgroundImage = src ? 'url(' + src + ')' : '';
+  tile.classList.toggle('has-img', !!src);
+  rm.style.display = src ? '' : 'none';
+}
+function vhPickImg(input) {
+  var f = input.files && input.files[0], card = input.closest('.vpk'); input.value = '';
+  if (!f || !card) return;
+  if (!/^image\//.test(f.type)) { showToast('Please choose an image file', 'warning'); return; }
+  var url = URL.createObjectURL(f), img = new Image();
+  img.onload = function () {
+    var scale = Math.min(1, 480 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    card.setAttribute('data-img', c.toDataURL('image/jpeg', 0.82)); vhShowImg(card);
+  };
+  img.onerror = function () { URL.revokeObjectURL(url); showToast('Couldn\'t read that image', 'warning'); };
+  img.src = url;
+}
+function vhClearImg(id) { var c = document.getElementById(id); if (c) { c.removeAttribute('data-img'); vhShowImg(c); } }
+function vhMove(id, dir) {
+  var el = document.getElementById(id), list = el.parentNode;
+  if (dir < 0 && el.previousElementSibling) list.insertBefore(el, el.previousElementSibling);
+  else if (dir > 0 && el.nextElementSibling) list.insertBefore(el.nextElementSibling, el);
   vhRenumber();
 }
+function vhDuplicate(id) { var el = document.getElementById(id); vhAddPackage(vhReadOne(el), el); }
 function vhRemovePackage(id) {
-  if (document.querySelectorAll('#vpk-list .vpk').length <= 1) { showToast('A voucher event needs at least one package', 'warning'); return; }
+  if (document.querySelectorAll('#vpk-list .vpk').length <= 1) { showToast('A voucher event needs at least one voucher', 'warning'); return; }
   var el = document.getElementById(id); if (el) el.remove(); vhRenumber();
 }
-function vhRenumber() { document.querySelectorAll('#vpk-list .vpk').forEach(function (c, i) { c.querySelector('.vpk-title').textContent = 'Package ' + (i + 1); }); }
+function vhRenumber() { document.querySelectorAll('#vpk-list .vpk').forEach(function (c, i) { c.querySelector('.vpk-title').textContent = 'Voucher ' + (i + 1); }); }
+function vhReadOne(c) {
+  function v(cls) { return c.querySelector('.' + cls).value.trim(); }
+  return { name: v('vpk-name'), desc: v('vpk-desc'), price: Math.round((parseFloat(v('vpk-price')) || 0) * 100) / 100, orig: Math.round((parseFloat(v('vpk-orig')) || 0) * 100) / 100,
+    qty: parseInt(v('vpk-qty'), 10) || 0, sold: 0, tnc: '', img: c.getAttribute('data-img') || '' };
+}
 function vhReadPackages() {
-  return Array.prototype.map.call(document.querySelectorAll('#vpk-list .vpk'), function (c, i) {
-    function v(cls) { return c.querySelector('.' + cls).value.trim(); }
-    return { id: 'k' + (i + 1), name: v('vpk-name'), desc: v('vpk-desc'), price: Math.round((parseFloat(v('vpk-price')) || 0) * 100) / 100, orig: Math.round((parseFloat(v('vpk-orig')) || 0) * 100) / 100, qty: parseInt(v('vpk-qty'), 10) || 0, sold: 0, tnc: v('vpk-tnc') };
-  });
+  return Array.prototype.map.call(document.querySelectorAll('#vpk-list .vpk'), function (c, i) { var o = vhReadOne(c); o.id = 'k' + (i + 1); return o; });
 }
 function vhTnc() { return document.getElementById('vh-tnc').value.split('\n').map(function (t) { return t.replace(/^\s*[\d.\-•)]+\s*/, '').trim(); }).filter(Boolean); }
 
@@ -4128,31 +4216,25 @@ function vhLinks() {
   }).filter(function (l) { return l.name && /^https?:\/\//.test(l.url); });
 }
 
-/* Card colour picker (VS_COLORS from the voucher store) */
-var VH_COLOR = 'amber';
-function vhRenderSwatches() {
-  var el = document.getElementById('vh-swatches'); if (!el) return;
-  el.innerHTML = Object.keys(VS_COLORS).map(function (k) {
-    var c = VS_COLORS[k];
-    return '<button type="button" role="radio" aria-checked="' + (k === VH_COLOR) + '" class="vh-sw' + (k === VH_COLOR ? ' on' : '') + '" onclick="vhPickColor(\'' + k + '\')">'
-      + '<i style="background:' + c.bg + ';border-color:' + c.bd + ';--bn:' + c.bn + ';"></i>' + c.name + '</button>';
+/* How vouchers are redeemed (VS_MODES from the voucher store) */
+var VH_MODE = 'passcode';
+var VH_MODE_SUB = {
+  scan: 'Staff scan the QR with their phone camera and tap Confirm. Quickest, but anyone who opens the link could confirm it.',
+  passcode: 'Staff scan the QR and type a passcode only they know. Recommended.',
+  self: 'The buyer slides Redeem on their voucher in front of staff, who check the live Redeemed screen. No scanning needed.'
+};
+function vhRenderModes() {
+  var el = document.getElementById('vh-modes'); if (!el) return;
+  el.innerHTML = ['scan', 'passcode', 'self'].map(function (k, i) {
+    return '<button type="button" role="radio" aria-checked="' + (k === VH_MODE) + '" class="vh-mode' + (k === VH_MODE ? ' on' : '') + '" onclick="vhPickMode(\'' + k + '\')"><i></i><div><b>' + (i + 1) + '. ' + VS_MODES[k].name + '</b><span>' + VH_MODE_SUB[k] + '</span></div></button>';
   }).join('');
+  var needPin = VH_MODE === 'passcode';
+  document.getElementById('vh-pin-wrap').style.display = needPin ? '' : 'none';
+  document.getElementById('vh-pin-note').style.display = needPin ? '' : 'none';
 }
-function vhPickColor(k) { VH_COLOR = k; vhRenderSwatches(); }
-// Step 3 preview: tint the member-view event card like the real one
-var VH_PREVIEW_STYLE = null;
-function vhPreviewTint(on) {
-  var card = document.getElementById('vh-preview-card');
-  if (!card) { var t = document.getElementById('preview-title'); card = t && t.closest('div[style*="border-radius:14px"]'); if (!card) return; card.id = 'vh-preview-card'; }
-  var banner = card.children[1];
-  if (VH_PREVIEW_STYLE === null) VH_PREVIEW_STYLE = [card.style.cssText, banner ? banner.style.cssText : ''];
-  card.style.cssText = VH_PREVIEW_STYLE[0]; if (banner) banner.style.cssText = VH_PREVIEW_STYLE[1];
-  if (!on) return;
-  var c = VS_COLORS[VH_COLOR] || VS_COLORS.amber;
-  card.style.background = c.bg; card.style.borderColor = c.bd;
-  if (banner) { banner.style.background = c.bn; banner.style.color = c.fg; }
-}
-vhRenderSwatches();
+function vhPickMode(k) { VH_MODE = k; vhRenderModes(); }
+vhRenderModes();
+
 
 /* Preview: the member view mirrors the voucher event page */
 var _vhPopulatePreview = populatePreview;
@@ -4160,7 +4242,6 @@ populatePreview = function () {
   _vhPopulatePreview();
   var lbls = [document.getElementById('preview-closing'), document.getElementById('preview-collection'), document.getElementById('preview-location')].map(function (e) { return e.previousElementSibling; });
   if (!lbls[0].getAttribute('data-orig')) lbls.forEach(function (l) { l.setAttribute('data-orig', l.textContent); });
-  vhPreviewTint(EV_TYPE === 'voucher');
   if (EV_TYPE !== 'voucher') { lbls.forEach(function (l) { l.textContent = l.getAttribute('data-orig'); }); return; }
   lbls[0].textContent = 'Sales close:'; lbls[1].textContent = 'Valid till:'; lbls[2].textContent = 'Redeem at:';
   var merchant = document.getElementById('vh-merchant').value.trim();
@@ -4168,13 +4249,13 @@ populatePreview = function () {
   var pk = vhReadPackages(), ticket = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#009A97" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4z"/><line x1="13" y1="5" x2="13" y2="19" stroke-dasharray="2 3"/></svg>';
   document.getElementById('preview-items-list').innerHTML = pk.map(function (p) {
     return '<div style="padding:16px 14px;border-bottom:0.5px solid #f0f0f0;"><div style="display:flex;gap:16px;align-items:flex-start;">'
-      + '<div style="width:88px;height:88px;border-radius:10px;background:#E0F5F5;flex-shrink:0;display:flex;align-items:center;justify-content:center;">' + ticket + '</div>'
-      + '<div style="flex:1;min-width:0;"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;"><div style="font-size:13px;font-weight:600;color:#1a1a18;">' + vhEsc(p.name || 'Package name') + '</div>'
+      + (p.img ? '<img src="' + p.img + '" alt="" style="width:88px;height:88px;border-radius:10px;object-fit:cover;flex-shrink:0;"/>' : '<div style="width:88px;height:88px;border-radius:10px;background:#E0F5F5;flex-shrink:0;display:flex;align-items:center;justify-content:center;">' + ticket + '</div>')
+      + '<div style="flex:1;min-width:0;"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;"><div style="font-size:13px;font-weight:600;color:#1a1a18;">' + vhEsc(p.name || 'Voucher name') + '</div>'
       + '<div style="white-space:nowrap;">' + (p.orig > p.price ? '<span style="font-size:11px;color:#B4B2A9;text-decoration:line-through;margin-right:5px;">$' + p.orig.toFixed(2) + '</span>' : '') + '<span style="font-size:14px;font-weight:700;color:#009A97;">$' + p.price.toFixed(2) + '</span></div></div>'
       + '<div style="font-size:11px;color:#888780;margin-top:1px;">' + vhEsc(p.desc) + '</div>' + (p.tnc ? '<div style="font-size:11px;color:#854F0B;margin-top:3px;">' + vhEsc(p.tnc) + '</div>' : '')
       + '<div style="font-size:10px;font-weight:600;color:#5F5E5A;margin-top:6px;">' + (p.qty || 0) + ' vouchers available</div></div></div></div>';
   }).join('');
-  document.getElementById('preview-products').textContent = pk.length + ' voucher package' + (pk.length === 1 ? '' : 's') + ': ' + pk.map(function (p) { return p.name || '(unnamed)'; }).join(', ');
+  document.getElementById('preview-products').textContent = pk.length + ' voucher' + (pk.length === 1 ? '' : 's') + ': ' + pk.map(function (p) { return p.name || '(unnamed)'; }).join(', ');
   var fee = vhAdminFee();
   document.getElementById('preview-payment').textContent = 'Pay at checkout · vouchers issued after payment';
   var pdw = document.getElementById('preview-discount-wrap'); if (pdw) pdw.style.display = 'none';
@@ -4193,15 +4274,15 @@ publishEvent = function () {
   var merchant = document.getElementById('vh-merchant').value.trim(), pin = document.getElementById('vh-pin').value.trim();
   var pk = vhReadPackages();
   var err = !title ? [1, 'Please enter an event title.'] : !loc ? [1, 'Please enter where vouchers are redeemed.'] : !close || !valid ? [1, 'Please set Sales close and Voucher valid till.']
-    : valid < close ? [1, 'Vouchers must stay valid until at least the sales close date.'] : !merchant ? [1, 'Please enter the merchant name.'] : !/^\d{4,6}$/.test(pin) ? [1, 'Staff passcode must be 4–6 digits.']
-    : pk.some(function (p) { return !p.name || !(p.price > 0) || !(p.qty > 0); }) ? [2, 'Each package needs a name, a selling price and the number of vouchers available.'] : null;
+    : valid < close ? [1, 'Vouchers must stay valid until at least the sales close date.'] : !merchant ? [1, 'Please enter the merchant name.'] : VH_MODE === 'passcode' && !/^\d{4,6}$/.test(pin) ? [1, 'Staff passcode must be 4–6 digits.']
+    : pk.some(function (p) { return !p.name || !(p.price > 0) || !(p.qty > 0); }) ? [2, 'Each voucher needs a name, a selling price and the number available.'] : null;
   if (err) { goToStep(err[0]); showToast(err[1], 'warning'); return; }
   var s = vsLoad();
   var code = (document.getElementById('vh-code').value.trim() || merchant.replace(/[^A-Za-z]/g, '').slice(0, 3) || 'VCH').toUpperCase().slice(0, 4);
   var today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
   s.events.unshift({ id: 've' + vsRand(6), code: code, title: title, desc: document.getElementById('ev-desc').value.trim(), merchant: merchant, redeemAt: loc,
     host: 'Minh Cong', group: 'M6 group', salesOpen: today, salesClose: close, validTill: valid, pin: pin, buys: 0, tnc: vhTnc(), packages: pk,
-    adminFee: vhAdminFee(), notes: vhNotes(), links: vhLinks(), color: VH_COLOR, linksCopy: !!(document.getElementById('extlinks-share-all') || {}).checked });
+    adminFee: vhAdminFee(), notes: vhNotes(), links: vhLinks(), redeemMode: VH_MODE, linksCopy: !!(document.getElementById('extlinks-share-all') || {}).checked });
   vsLog(s, 'event', 'Voucher event published: ' + title + ' (' + pk.length + ' package' + (pk.length === 1 ? '' : 's') + ')');
   vsSave(s);
   showToast('Voucher event published 🎉', 'success');
