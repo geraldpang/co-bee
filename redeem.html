@@ -3,204 +3,43 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Redeem vouchers — co·bee</title>
+<title>Redeem voucher — co·bee</title>
 <style>
-:root{
-  --brand:#7B2D8B; --brand-light:#F0EAF6; --brand-dark:#5E2169;
-  --teal:#009A97; --teal-dark:#007A77; --teal-light:#E0F5F5; --teal-mid:#80CCCB;
-  --amber:#E8971A; --amber-light:#FEF2DC; --amber-dark:#9A5F0A;
-  --red:#E24B4A; --red-light:#FDECEC; --red-dark:#A12F2E;
-  --ink:#1a1a18; --mid:#888780; --faint:#B4B2A9;
-  --border:#D3D1C7; --border-light:#E0DFD8; --sand:#F1EFE8; --sand-mid:#FAFAF8; --page-bg:#F4F6F8;
-}
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
-html,body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--page-bg);color:var(--ink);-webkit-tap-highlight-color:transparent;}
-body{min-height:100vh;padding-bottom:40px;}
-button{font-family:inherit;cursor:pointer;}
-input,select,textarea{font-family:inherit;font-size:15px;color:var(--ink);}
-
-/* ── Standalone shell (only when not inside group-portal.html) ── */
-#mock-shell{display:none;}
-.ms-top{height:52px;background:var(--brand);display:flex;align-items:center;justify-content:center;flex-direction:column;color:white;}
-.ms-top p:first-child{font-size:17px;font-weight:600;line-height:1.1;}
-.ms-top p:last-child{font-size:9px;opacity:.75;margin-top:1px;}
-.ms-tabs{background:white;border-bottom:0.5px solid #e0e0e0;display:flex;justify-content:center;overflow-x:auto;}
-.ms-tab{padding:11px 14px;font-size:13px;color:#666;border-bottom:2px solid transparent;white-space:nowrap;cursor:pointer;}
-.ms-tab.active{color:var(--brand);border-bottom-color:var(--brand);font-weight:500;}
-
-/* ── Demo bar ── */
-.demo-bar{position:sticky;top:0;z-index:50;background:#2B2A27;color:white;}
-.demo-inner{max-width:600px;margin:0 auto;padding:8px 12px 10px;}
-.demo-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
-.demo-tag{font-size:10px;font-weight:700;letter-spacing:.08em;background:var(--amber);color:#2B2A27;border-radius:5px;padding:2px 7px;}
-.demo-title{font-size:12px;color:rgba(255,255,255,.75);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.demo-btn{background:rgba(255,255,255,.12);border:none;color:white;font-size:12px;font-weight:500;border-radius:8px;padding:7px 10px;min-height:34px;display:flex;align-items:center;gap:5px;}
-.demo-btn:hover{background:rgba(255,255,255,.2);}
-.seg{display:flex;background:rgba(255,255,255,.1);border-radius:10px;padding:3px;gap:3px;}
-.seg button{flex:1;border:none;background:none;color:rgba(255,255,255,.75);font-size:13px;font-weight:500;padding:9px 4px;border-radius:8px;min-height:40px;}
-.seg button.on{background:white;color:var(--ink);font-weight:600;}
-
-/* ── Page ── */
-.wrap{max-width:600px;margin:0 auto;padding:14px 14px 0;}
-.h1{font-size:22px;font-weight:700;color:var(--brand);margin:4px 0 2px;}
-.sub{font-size:13px;color:var(--mid);margin-bottom:14px;line-height:1.5;}
-.tabs{display:flex;gap:6px;margin-bottom:14px;}
-.tab{flex:1;border:0.5px solid var(--border);background:white;color:var(--mid);font-size:13px;font-weight:600;border-radius:10px;padding:10px;min-height:44px;}
-.tab.on{background:var(--brand-light);border-color:var(--brand);color:var(--brand);}
-.tab .count{display:inline-block;min-width:18px;font-size:11px;background:var(--brand);color:white;border-radius:99px;padding:1px 6px;margin-left:4px;}
-.card{background:white;border:0.5px solid var(--border-light);border-radius:14px;box-shadow:0 1px 6px rgba(0,0,0,.05);padding:16px;margin-bottom:12px;}
-.label{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--mid);margin-bottom:6px;display:block;}
-.section-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--mid);margin:18px 2px 8px;}
-.row{display:flex;align-items:center;gap:10px;}
-.between{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
-.muted{color:var(--mid);font-size:13px;}
-.small{font-size:12px;}
-.title{font-size:17px;font-weight:700;color:var(--ink);line-height:1.3;}
-.price{font-size:15px;font-weight:700;color:var(--brand);white-space:nowrap;}
-.grid{display:grid;grid-template-columns:96px 1fr;gap:7px 10px;font-size:13px;margin-top:10px;}
-.grid .k{color:var(--mid);}
-.grid .v{color:var(--ink);word-break:break-word;}
-.divider{height:0.5px;background:var(--border-light);margin:12px 0;}
-.av{width:34px;height:34px;border-radius:50%;background:var(--amber);color:white;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
-.av.brand{background:var(--brand);}
-
-.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:none;border-radius:10px;font-size:15px;font-weight:600;padding:13px 16px;min-height:50px;}
-.btn-primary{background:var(--brand);color:white;}
-.btn-primary:hover{background:var(--brand-dark);}
-.btn-primary:disabled{background:var(--faint);cursor:not-allowed;}
-.btn-outline{background:white;color:var(--brand);border:1px solid var(--brand);}
-.btn-ghost{background:var(--sand);color:var(--ink);}
-.btn-sm{width:auto;min-height:40px;font-size:13px;padding:9px 14px;}
-.btn-row{display:flex;gap:10px;margin-top:12px;}
-.btn-row .btn{flex:1;}
-
-.pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;border-radius:6px;padding:3px 8px;white-space:nowrap;}
-.p-active{background:var(--teal-light);color:var(--teal-dark);}
-.p-redeemed{background:var(--sand);color:#5F5E5A;}
-.p-expired{background:var(--red-light);color:var(--red-dark);}
-.p-sim{background:var(--amber-light);color:var(--amber-dark);}
-.p-soldout{background:var(--sand);color:var(--mid);}
-
-.field{margin-bottom:12px;}
-.input{width:100%;border:0.5px solid var(--border);border-radius:8px;padding:11px 12px;min-height:46px;background:white;}
-.input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-light);}
-textarea.input{min-height:72px;resize:vertical;}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
-.err{font-size:12.5px;color:var(--red);margin-top:6px;}
-
-.notice{border-radius:10px;padding:11px 12px;font-size:12.5px;line-height:1.5;display:flex;gap:9px;align-items:flex-start;}
-.notice svg{flex-shrink:0;margin-top:1px;}
-.n-info{background:var(--brand-light);color:var(--brand-dark);}
-.n-sim{background:var(--amber-light);color:var(--amber-dark);}
-.n-ok{background:var(--teal-light);color:var(--teal-dark);}
-.n-err{background:var(--red-light);color:var(--red-dark);}
-
-.svc{display:flex;gap:12px;align-items:flex-start;cursor:pointer;}
-.svc-ic{width:56px;height:56px;border-radius:12px;background:var(--brand-light);color:var(--brand);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
-.svc-list .svc{padding:12px 0;border-bottom:0.5px solid var(--border-light);}
-.svc-list .svc:last-child{border-bottom:none;padding-bottom:0;}
-.svc-list .svc:first-child{padding-top:0;}
-.prog{height:5px;background:var(--sand);border-radius:99px;overflow:hidden;max-width:160px;margin-top:6px;}
-.prog i{display:block;height:100%;background:var(--brand);}
-
-/* voucher ticket */
-.vt{background:white;border:0.5px solid var(--border-light);border-radius:14px;box-shadow:0 1px 6px rgba(0,0,0,.05);margin-bottom:12px;overflow:hidden;}
-.vt-top{padding:14px 16px;}
-.vt-bot{padding:12px 16px;border-top:1px dashed var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--sand-mid);}
-.vt.redeemed .vt-top{opacity:.75;}
-.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;letter-spacing:.04em;}
-
-/* sheet / modal */
-.overlay{position:fixed;inset:0;background:rgba(20,20,18,.5);z-index:200;display:flex;align-items:flex-end;justify-content:center;}
-.sheet{background:white;width:100%;max-width:600px;max-height:92vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:18px 18px 26px;animation:up .22s ease;}
-@media(min-width:640px){.overlay{align-items:center;}.sheet{border-radius:16px;max-width:460px;}}
-@keyframes up{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
-.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
-.sheet-head h2{font-size:17px;font-weight:700;}
-.x{width:36px;height:36px;border-radius:50%;border:none;background:var(--sand);display:flex;align-items:center;justify-content:center;}
-
-/* QR */
-.qr-box{position:relative;width:min(100%,270px);margin:6px auto 0;aspect-ratio:1;border:0.5px solid var(--border-light);border-radius:14px;background:white;display:flex;align-items:center;justify-content:center;padding:12px;}
-.qr-box img{width:100%;height:100%;image-rendering:pixelated;display:block;}
-.qr-box.dead img{filter:blur(5px);opacity:.25;}
-.qr-dead{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:20px;}
-.qr-box.dead .qr-dead{display:flex;}
-.timer{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px 0 4px;font-size:14px;font-weight:600;}
-.timer-bar{height:6px;background:var(--sand);border-radius:99px;overflow:hidden;width:min(100%,270px);margin:0 auto;}
-.timer-bar i{display:block;height:100%;background:var(--teal);transition:width .25s linear;}
-
-/* scanner */
-.scan-hero{text-align:center;padding:26px 16px;}
-.scan-ic{width:84px;height:84px;border-radius:22px;background:var(--brand-light);color:var(--brand);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;}
-.cam{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:3/4;max-height:62vh;margin:0 auto;}
-.cam video{width:100%;height:100%;object-fit:cover;display:block;}
-.cam-frame{position:absolute;inset:18%;border:3px solid rgba(255,255,255,.9);border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.35);}
-.cam-hint{position:absolute;left:0;right:0;bottom:14px;text-align:center;color:white;font-size:13px;}
-.pin-input{width:100%;text-align:center;font-size:28px;letter-spacing:.5em;font-weight:700;border:1px solid var(--border);border-radius:12px;padding:12px;min-height:62px;}
-.pin-input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-light);}
-.result{text-align:center;padding:10px 4px 4px;}
-.result-ic{width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;}
-.r-ok .result-ic{background:var(--teal-light);color:var(--teal);}
-.r-warn .result-ic{background:var(--amber-light);color:var(--amber);}
-.r-err .result-ic{background:var(--red-light);color:var(--red);}
-.result h2{font-size:21px;font-weight:700;margin-bottom:4px;}
-.r-ok h2{color:var(--teal-dark);} .r-warn h2{color:var(--amber-dark);} .r-err h2{color:var(--red-dark);}
-.ref{display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;font-weight:700;background:var(--sand);border-radius:8px;padding:6px 12px;margin:8px 0 2px;letter-spacing:.04em;}
-.receipt{text-align:left;}
-
-.demo-card{border:1px dashed var(--amber);background:#FFFBF3;}
-.demo-card .btn{min-height:46px;font-size:14px;}
-.demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;}
-
-/* activity */
-.act{display:flex;gap:10px;padding:10px 0;border-bottom:0.5px solid var(--border-light);font-size:13px;}
-.act:last-child{border-bottom:none;}
-.act-dot{width:8px;height:8px;border-radius:50%;margin-top:6px;flex-shrink:0;}
-.act-time{font-size:11px;color:var(--faint);margin-top:2px;}
-.dev h3{font-size:13px;font-weight:700;margin:12px 0 6px;}
-.dev li{font-size:13px;line-height:1.55;margin:0 0 6px 18px;color:#3d3d3a;}
-
-.spinner{width:20px;height:20px;border:2.5px solid rgba(255,255,255,.4);border-top-color:white;border-radius:50%;animation:spin .8s linear infinite;}
-@keyframes spin{to{transform:rotate(360deg)}}
-.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:white;font-size:13.5px;padding:11px 16px;border-radius:10px;z-index:400;max-width:90%;box-shadow:0 6px 24px rgba(0,0,0,.2);display:none;}
-.toast.success{background:var(--teal-dark);} .toast.warning{background:var(--amber-dark);} .toast.danger{background:var(--red-dark);}
-.empty{text-align:center;padding:28px 12px;color:var(--mid);font-size:13.5px;line-height:1.6;}
-.link{background:none;border:none;color:var(--brand);font-weight:600;font-size:13px;padding:6px 0;}
-.radio{display:flex;align-items:center;gap:10px;border:0.5px solid var(--border);border-radius:10px;padding:12px;min-height:50px;margin-bottom:8px;cursor:pointer;font-size:14px;}
-.radio.on{border-color:var(--brand);background:var(--brand-light);}
-.radio i{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--border);flex-shrink:0;}
-.radio.on i{border:5px solid var(--brand);}
+:root { --teal:#009A97; --teal-dark:#007A77; --teal-light:#E0F5F5; --amber:#E8971A; --amber-light:#FEF2DC; --amber-dark:#854F0B; --red:#E24B4A; --red-light:#FDECEC; --red-dark:#A12F2E; --ink:#1a1a18; --mid:#888780; --border:#D3D1C7; --border-light:#E0DFD8; --sand:#F1EFE8; --page-bg:#F4F6F8; }
+*, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+html, body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; background:var(--page-bg); color:var(--ink); -webkit-tap-highlight-color:transparent; }
+.top { height:52px; background:var(--teal); color:white; display:flex; align-items:center; justify-content:center; gap:8px; font-size:16px; font-weight:700; }
+.top small { font-size:11px; font-weight:500; opacity:.85; }
+.wrap { max-width:600px; margin:0 auto; padding:14px 14px 32px; }
+.card { background:white; border:0.5px solid var(--border-light); border-radius:14px; box-shadow:0 1px 6px rgba(0,0,0,.05); padding:16px; margin-bottom:12px; }
+.label { font-size:10.5px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--mid); margin-bottom:6px; display:block; }
+.between { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+.title { font-size:19px; font-weight:800; line-height:1.25; margin-top:6px; }
+.muted { color:var(--mid); font-size:13px; line-height:1.5; }
+.grid { display:grid; grid-template-columns:92px 1fr; gap:7px 10px; font-size:13px; margin-top:12px; }
+.grid .k { color:var(--mid); } .grid .v { font-weight:500; word-break:break-word; }
+.code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.03em; }
+.pill { display:inline-flex; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.03em; border-radius:6px; padding:3px 8px; white-space:nowrap; }
+.p-ok { background:var(--teal-light); color:var(--teal-dark); } .p-used { background:var(--sand); color:#5F5E5A; } .p-bad { background:var(--red-light); color:var(--red-dark); }
+.pass { width:100%; text-align:center; font-size:28px; letter-spacing:.5em; font-weight:700; border:1px solid var(--border); border-radius:12px; padding:12px; min-height:62px; font-family:inherit; }
+.pass:focus { outline:none; border-color:var(--teal); box-shadow:0 0 0 3px var(--teal-light); }
+.btn { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; border:none; border-radius:10px; font-size:16px; font-weight:700; padding:14px; min-height:52px; cursor:pointer; font-family:inherit; margin-top:12px; background:var(--teal); color:white; }
+.btn:disabled { background:#B4B2A9; cursor:not-allowed; }
+.notice { border-radius:10px; padding:11px 12px; font-size:13px; line-height:1.5; margin-top:10px; }
+.n-info { background:var(--teal-light); color:#005f5d; } .n-err { background:var(--red-light); color:var(--red-dark); } .n-warn { background:var(--amber-light); color:var(--amber-dark); }
+.result { text-align:center; padding:22px 16px; }
+.ric { width:76px; height:76px; border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 12px; }
+.ok .ric { background:var(--teal-light); color:var(--teal); } .warn .ric { background:var(--amber-light); color:var(--amber); } .bad .ric { background:var(--red-light); color:var(--red); }
+.result h1 { font-size:22px; font-weight:800; margin-bottom:4px; }
+.ok h1 { color:var(--teal-dark); } .warn h1 { color:var(--amber-dark); } .bad h1 { color:var(--red-dark); }
+.ref { display:inline-block; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:16px; font-weight:700; background:var(--sand); border-radius:8px; padding:6px 12px; margin:10px 0 2px; }
+.clock { font-size:30px; font-weight:800; font-variant-numeric:tabular-nums; margin-top:6px; color:var(--teal-dark); }
+.foot { text-align:center; font-size:11px; color:var(--mid); margin-top:8px; line-height:1.5; }
 </style>
 </head>
 <body>
-
-<!-- Shown only when opened on its own (not inside group-portal.html) -->
-<div id="mock-shell">
-  <div class="ms-top"><p>M6 Group</p><p>Powered by co·bee</p></div>
-</div>
-
-<div class="demo-bar">
-  <div class="demo-inner">
-    <div class="demo-row" style="margin-bottom:0;">
-      <span class="demo-tag">DEMO</span>
-      <span class="demo-title">Redeem vouchers · staff</span>
-      <button class="demo-btn" onclick="openSheet('activity')">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Activity
-      </button>
-      <button class="demo-btn" onclick="openSheet('dev')">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>Dev
-      </button>
-      <button class="demo-btn" onclick="openSheet('reset')">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>Reset
-      </button>
-    </div>
-  </div>
-</div>
-
+<div class="top">co·bee <small>· Redeem voucher</small></div>
 <div class="wrap" id="view"></div>
-<div id="sheet-root"></div>
-<input type="file" id="photo-input" accept="image/*" capture="environment" style="display:none" onchange="onPhoto(this)"/>
-<div class="toast" id="toast"></div>
 
 <script>
 /* ═══ co·bee VOUCHER STORE — shared by member.html, hosting.html and vouchers.html.
@@ -275,11 +114,50 @@ function vsStatus(ev, v) { return v.status === 'active' && vsExpired(ev) ? 'expi
 // The voucher QR is a web link to redeem.html: staff scan it with their phone's own camera,
 // the redeem page opens, and they confirm with the deal's passcode. The link carries only the
 // random secret — never the serial, price or passcode.
+// The redeem page in the same folder as this page (used by the in-page staff demo)
 function vsRedeemUrl(secret) {
   var base = String(location.href).split('#')[0].split('?')[0];
   return base.slice(0, base.lastIndexOf('/') + 1) + 'redeem.html?c=' + secret;
 }
-function vsQrPayload(v) { return vsRedeemUrl(v.secret); }
+// Where a phone camera can open the redeem page. The private demo's own address only opens
+// in the owner's browser, so outside co-bee.pages.dev (or a local test server) the QR points there.
+var VS_PUBLIC_BASE = 'https://co-bee.pages.dev/';
+function vsPublicRedeemUrl(secret) {
+  var h = location.hostname || '';
+  if (/^https?:$/.test(location.protocol) && /(^|\.)co-bee\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(h)) return vsRedeemUrl(secret);
+  return VS_PUBLIC_BASE + 'redeem.html?c=' + secret;
+}
+// Demo without a server: the link also carries the voucher's details (never the passcode),
+// so a phone that didn't buy the voucher can still show and redeem it.
+function vsB64e(str) { return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function vsB64d(str) { str = String(str).replace(/-/g, '+').replace(/_/g, '/'); while (str.length % 4) str += '='; return decodeURIComponent(escape(atob(str))); }
+function vsSnapshot(f) {
+  var p = vsPkg(f.event, f.voucher.pkgId) || {};
+  return vsB64e(JSON.stringify({ e: f.event.id, t: f.event.title, m: f.event.merchant, a: f.event.redeemAt || '', r: vsMode(f.event), v: f.event.validTill,
+    k: f.voucher.pkgId, p: p.name || '', x: p.desc || '', n: f.voucher.no, b: f.order.buyer }));
+}
+function vsQrPayload(v) {
+  var url = vsPublicRedeemUrl(v.secret), f = vsFindSecret(vsLoad(), v.secret);
+  return f ? url + '&d=' + vsSnapshot(f) : url;
+}
+// On a phone that doesn't have the voucher: add it to this phone's store from the link's details
+function vsImportFromLink(s, href) {
+  var sec = vsSecretFrom(href), m = /[?&]d=([A-Za-z0-9_-]+)/.exec(String(href)), d;
+  if (!sec || !m || vsFindSecret(s, sec)) return false;
+  try { d = JSON.parse(vsB64d(m[1])); } catch (e) { return false; }
+  if (!d || !d.n || !d.k) return false;
+  var ev = vsEvent(s, d.e);
+  if (!ev) {
+    ev = { id: d.e || ('vx' + sec), code: '', title: d.t || 'Voucher', merchant: d.m || '', redeemAt: d.a || '', redeemMode: VS_MODES[d.r] ? d.r : 'passcode',
+      validTill: d.v || '', host: '', group: '', pin: '', tnc: [], packages: [], demoLink: true, buys: 0 };
+    s.events.push(ev);
+  }
+  if (!vsPkg(ev, d.k)) ev.packages.push({ id: d.k, name: d.p || 'Voucher', desc: d.x || '', price: 0, orig: 0, qty: 0, sold: 0, tnc: '' });
+  s.orders.push({ id: 'ox' + sec, eventId: ev.id, orderNo: 0, buyer: d.b || 'Customer', items: {}, amount: 0, paidVia: '', status: 'paid', emails: [], demoLink: true,
+    vouchers: [{ id: 'vx' + sec, no: d.n, pkgId: d.k, secret: sec, status: 'active', redemption: null }] });
+  vsLog(s, 'scan', 'Voucher ' + d.n + ' opened from its QR link on this phone (demo)');
+  return true;
+}
 // How the host chose to redeem this event's vouchers:
 //   scan     — merchant scans the QR and taps Confirm
 //   passcode — merchant scans the QR and types the staff passcode (default)
@@ -341,281 +219,116 @@ function vsLeft(ev, o) { return o.vouchers.filter(function (v) { return vsStatus
 
 
 /* ============================================================
-   co·bee — Voucher redemption (staff)
-   Buyers buy vouchers on the Vouchers tab (member.html); hosts create
-   voucher events in hosting.html. Staff scan a voucher's QR here, check
-   the preview, then confirm with the event PIN. Demo state is shared
-   through this browser's localStorage (see the Dev note).
+   redeem.html — the page staff land on when they scan a voucher's
+   QR with their phone camera. No app or login: the deal's
+   passcode, known only to the merchant's staff, confirms it.
+   Demo: voucher data is in this browser's localStorage, so the
+   page finds vouchers bought on the same device. Production: the
+   server looks the secret up and checks the passcode.
    ============================================================ */
-var STAFF = { name: 'Wei Ling Tan', role: 'Event staff' };
-var PIN_MAX = 5, PIN_LOCK_MS = 30000, QR_PREFIX = 'COBEE1.';
-var ICON = {
-  scan: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4"/><rect x="13" y="13" width="4" height="4"/><line x1="13" y1="7" x2="17" y2="7"/><line x1="7" y1="17" x2="11" y2="17"/></svg>',
-  check: '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+var MAX_TRIES = 5, LOCK_MS = 30000;
+var UI = { fails: 0, lockedUntil: 0, err: '', done: null, clock: null };
+var IC = {
+  ok: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
   warn: '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
-  xc: '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
-  clock: '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
-  info: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
-  lock: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
-  close: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
-  cam: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>'
+  x: '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+  lock: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>'
 };
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-function $(id) { return document.getElementById(id); }
-function money(n) { return '$' + Number(n).toFixed(2); }
-function fmtDT(ts) { try { return new Intl.DateTimeFormat('en-SG', { timeZone: 'Asia/Singapore', day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(ts); } catch (e) { return new Date(ts).toLocaleString(); } }
-function fmtTime(ts) { try { return new Intl.DateTimeFormat('en-SG', { timeZone: 'Asia/Singapore', day: '2-digit', month: '2-digit', hour: 'numeric', minute: '2-digit' }).format(ts); } catch (e) { return new Date(ts).toLocaleTimeString(); } }
+function fmt(ts, sec) { try { var o = { timeZone: 'Asia/Singapore', day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit' }; if (sec) o.second = '2-digit'; return new Intl.DateTimeFormat('en-SG', o).format(ts); } catch (e) { return new Date(ts).toLocaleString(); } }
+function secret() { return vsSecretFrom(location.href); }
+var DEMO_NOTE = '<div class="notice n-warn" style="text-align:left">Demo without a server: this redeem is recorded on this phone only. The buyer\'s voucher won\'t change, and the passcode can\'t be checked.</div>';
+function isDemo(f) { return !!(f && f.event.demoLink); }
 
-var UI = { eventId: null, stage: 'home', secret: null, result: null, pinErr: '', camErr: '', lastSecret: null, fails: 0, lockedUntil: 0, sheet: null };
-
+function details(f) {
+  var v = f.voucher, p = vsPkg(f.event, v.pkgId);
+  return '<div class="grid"><div class="k">Merchant</div><div class="v">' + esc(f.event.merchant) + '</div>'
+    + '<div class="k">Voucher</div><div class="v code">' + esc(v.no) + '</div>'
+    + (f.order.buyer ? '<div class="k">For</div><div class="v">' + esc(f.order.buyer) + '</div>' : '')
+    + (p.desc ? '<div class="k">Includes</div><div class="v">' + esc(p.desc) + '</div>' : '')
+    + '<div class="k">Valid till</div><div class="v">' + vsDate(f.event.validTill) + '</div></div>';
+}
+function result(cls, icon, title, body) {
+  return '<div class="card result ' + cls + '"><div class="ric">' + icon + '</div><h1>' + title + '</h1>' + body + '</div>';
+}
 function render() {
-  var s = vsLoad();
-  if (!UI.eventId || !vsEvent(s, UI.eventId)) UI.eventId = s.events[0] ? s.events[0].id : null;
-  var ev = vsEvent(s, UI.eventId), h = '';
-  h += '<div class="card" style="padding:12px 14px"><div class="row"><div class="av brand">WL</div><div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:600">' + esc(STAFF.name) + ' <span class="muted small" style="font-weight:400">· ' + esc(STAFF.role) + '</span></div><div class="muted small">M6 group · assigned to all voucher events</div></div><span class="pill p-active">Signed in</span></div>'
-    + '<div class="field" style="margin:12px 0 0;"><label class="label">Redeeming for</label><select class="input" ' + (UI.stage === 'home' ? '' : 'disabled') + ' onchange="UI.eventId=this.value;render()">'
-    + s.events.map(function (e) { return '<option value="' + e.id + '"' + (e.id === UI.eventId ? ' selected' : '') + '>' + esc(e.title) + '</option>'; }).join('') + '</select>'
-    + (ev ? '<div class="muted small" style="margin-top:6px">' + esc(ev.merchant) + ' · ' + esc(ev.redeemAt) + ' · valid till ' + vsDate(ev.validTill) + '</div>' : '') + '</div></div>';
-
-  if (UI.stage === 'home') {
-    h += '<div class="card scan-hero"><div class="scan-ic">' + ICON.scan + '</div><div class="title">Redeem a voucher</div><div class="muted" style="margin:6px 0 18px;line-height:1.5">Scan the QR on the buyer\'s voucher (a screenshot is fine). Scanning only shows a preview — the voucher is used when you confirm with the event PIN.</div>'
-      + '<button class="btn btn-primary" onclick="startCamera()">' + ICON.cam + ' Scan QR code</button>'
-      + '<button class="btn btn-outline" style="margin-top:10px" onclick="simulate(\'buyer\')">Simulate scan</button>'
-      + (UI.camErr ? '<div class="notice n-sim" style="margin-top:12px;text-align:left">' + ICON.info + '<div>' + esc(UI.camErr) + ' <button class="link" style="padding:0" onclick="$(\'photo-input\').click()">Take or upload a photo of the QR</button></div></div>' : '')
-      + '</div>';
-    h += '<div class="card demo-card"><div class="label" style="color:var(--amber-dark)">Demo scenarios</div><div class="muted small">“Simulate scan” uses the newest unused voucher for this event from My Purchase. Errors leave the voucher unused. For a wrong PIN, scan normally and enter anything other than the event PIN.</div><div class="demo-grid">'
-      + '<button class="btn btn-ghost" onclick="simulate(\'rescan\')">Rescan last code</button>'
-      + '<button class="btn btn-ghost" onclick="simulate(\'invalid\')">Not a co·bee code</button>'
-      + '<button class="btn btn-ghost" onclick="simulate(\'wrong\')" style="grid-column:1/-1">Voucher for another event</button></div></div>';
-  } else if (UI.stage === 'camera') {
-    h += '<div class="cam"><video id="cam-video" playsinline muted autoplay></video><div class="cam-frame"></div><div class="cam-hint">Point at the voucher\'s QR code</div></div>'
-      + '<div class="btn-row"><button class="btn btn-ghost" onclick="stopCamera();UI.stage=\'home\';render()">Cancel</button><button class="btn btn-outline" onclick="stopCamera();simulate(\'buyer\')">Simulate scan</button></div>';
-  } else if (UI.stage === 'preview') {
-    var f = vsFindSecret(s, UI.secret), v = f.voucher, o = f.order, p = vsPkg(f.event, v.pkgId), locked = UI.lockedUntil > Date.now();
-    h += '<div class="card"><div class="between"><div class="label" style="margin:0">Voucher preview</div><span class="pill p-active">Unused</span></div>'
-      + '<div class="title" style="margin-top:8px">' + esc(p.name) + '</div><div class="muted small">' + esc(p.desc) + '</div>'
-      + '<div class="grid"><div class="k">Event</div><div class="v">' + esc(f.event.title) + '</div><div class="k">Voucher</div><div class="v code">' + esc(v.no) + '</div><div class="k">Buyer</div><div class="v">' + esc(o.buyer) + '</div><div class="k">Order</div><div class="v">#' + o.orderNo + ' · ' + vsLeft(f.event, o) + ' of ' + o.vouchers.length + ' unused</div><div class="k">Valid till</div><div class="v">' + vsDate(f.event.validTill) + '</div></div>'
-      + '<div class="notice n-info" style="margin-top:12px">' + ICON.info + '<div>Scanning doesn\'t use the voucher. Confirm below to redeem it.</div></div></div>';
-    if (vsMode(f.event) !== 'passcode') {
-      h += '<div class="card"><div class="muted small" style="margin-bottom:4px;">This event doesn\'t use a passcode (' + esc(VS_MODES[vsMode(f.event)].name.toLowerCase()) + ').</div>'
-        + '<div class="btn-row"><button class="btn btn-ghost" onclick="cancelPreview()">Cancel</button><button class="btn btn-primary" onclick="confirmRedeem()">Confirm redemption</button></div></div>';
-    } else
-    h += '<div class="card"><label class="label" for="pin">Staff passcode</label><input class="pin-input" id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" ' + (locked ? 'disabled' : '') + ' onkeydown="if(event.key===\'Enter\')confirmRedeem()"/>'
-      + (UI.pinErr ? '<div class="notice n-err" style="margin-top:10px">' + ICON.xc.replace(/34/g, '15') + '<div>' + UI.pinErr + '</div></div>' : '')
-      + '<div class="muted small" style="margin-top:8px;display:flex;gap:6px;align-items:center">' + ICON.lock + ' PIN check is simulated in this demo.</div>'
-      + '<div class="btn-row"><button class="btn btn-ghost" onclick="cancelPreview()">Cancel</button><button class="btn btn-primary" onclick="confirmRedeem()" ' + (locked ? 'disabled' : '') + '>Confirm redemption</button></div></div>';
-  } else if (UI.stage === 'result') {
-    h += renderResult(s, UI.result);
+  if (UI.clock) { clearInterval(UI.clock); UI.clock = null; }
+  var view = document.getElementById('view'), sec = secret(), s = vsLoad(), f = sec ? vsFindSecret(s, sec) : null, h;
+  if (!f) {
+    h = result('bad', IC.x, 'Voucher not found', '<div class="muted">This link doesn\'t match a co·bee voucher. Ask the customer to open the voucher again from their email or My Purchase.</div>'
+      + '<div class="notice n-warn" style="text-align:left">Demo: vouchers are kept in the browser they were bought in, so open this page on the same device.</div>');
+  } else if (UI.done && f.voucher.status === 'redeemed' && f.voucher.redemption.ref === UI.done) {
+    var r = f.voucher.redemption;
+    h = result('ok', IC.ok, 'Voucher redeemed', '<div class="muted">Provide the item or service now. The customer has been emailed.</div><div class="ref">' + esc(r.ref) + '</div>'
+      + '<div class="clock" id="clock">' + fmt(Date.now(), true).split(', ').pop() + '</div><div class="foot">Live time · redeemed ' + fmt(r.at) + '</div>')
+      + '<div class="card"><div class="label">' + esc(vsPkg(f.event, f.voucher.pkgId).name) + '</div>' + details(f) + '</div>' + (isDemo(f) ? DEMO_NOTE : '');
+    UI.clock = setInterval(function () { var c = document.getElementById('clock'); if (c) c.textContent = fmt(Date.now(), true).split(', ').pop(); }, 1000);
+  } else if (f.voucher.status === 'redeemed') {
+    var r2 = f.voucher.redemption;
+    h = result('warn', IC.warn, 'Already redeemed', '<div class="muted">This voucher was used on ' + fmt(r2.at) + '. Do not provide the item again.</div><div class="ref">' + esc(r2.ref) + '</div>')
+      + '<div class="card"><div class="label">' + esc(vsPkg(f.event, f.voucher.pkgId).name) + '</div>' + details(f) + '</div>';
+  } else if (vsExpired(f.event)) {
+    h = result('bad', IC.x, 'Voucher expired', '<div class="muted">It was valid till ' + vsDate(f.event.validTill) + '. Nothing was redeemed.</div>') + '<div class="card">' + details(f) + '</div>';
+  } else if (vsMode(f.event) === 'self') {
+    // The host chose buyer self-redeem: staff check the buyer's live Redeemed screen instead
+    var ps = vsPkg(f.event, f.voucher.pkgId);
+    h = '<div class="card"><div class="between"><span class="label" style="margin:0">' + esc(f.event.title) + '</span><span class="pill p-ok">Unused</span></div>'
+      + '<div class="title">' + esc(ps.name) + '</div>' + details(f) + '</div>'
+      + '<div class="notice n-info">The buyer redeems this voucher on their own phone. Ask them to open it and <b>slide to redeem</b> in front of you, then check that the Redeemed screen shows a ticking clock.</div>';
+  } else if (vsMode(f.event) === 'scan') {
+    // The host chose scan-and-confirm: no passcode
+    var pc = vsPkg(f.event, f.voucher.pkgId);
+    h = '<div class="card"><div class="between"><span class="label" style="margin:0">' + esc(f.event.title) + '</span><span class="pill p-ok">Unused</span></div>'
+      + '<div class="title">' + esc(pc.name) + '</div>' + details(f) + '</div>'
+      + '<div class="card"><button class="btn" style="margin-top:0;" onclick="confirmScan()">Confirm redeem</button>'
+      + '<div class="foot">Tap only at the counter, after checking the voucher.<br/>Each voucher can be redeemed once.</div></div>';
+  } else {
+    var locked = UI.lockedUntil > Date.now(), p = vsPkg(f.event, f.voucher.pkgId);
+    h = '<div class="card"><div class="between"><span class="label" style="margin:0">' + esc(f.event.title) + '</span><span class="pill p-ok">Unused</span></div>'
+      + '<div class="title">' + esc(p.name) + '</div>' + details(f) + '</div>'
+      + '<div class="card"><label class="label" for="pass">' + IC.lock + 'Staff passcode</label>'
+      + '<input class="pass" id="pass" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" ' + (locked ? 'disabled' : '') + ' onkeydown="if(event.key===\'Enter\')redeem()"/>'
+      + (UI.err ? '<div class="notice n-err">' + UI.err + '</div>' : '')
+      + '<button class="btn" onclick="redeem()" ' + (locked ? 'disabled' : '') + '>Redeem voucher</button>'
+      + '<div class="foot">Only ' + esc(f.event.merchant) + ' staff have the passcode.<br/>Each voucher can be redeemed once.</div></div>';
   }
-  $('view').innerHTML = h;
-  if (UI.stage === 'preview') setTimeout(function () { var pi = $('pin'); if (pi) try { pi.focus(); } catch (e) {} }, 50);
-  renderSheet();
+  if (f && isDemo(f) && f.voucher.status !== 'redeemed') h += DEMO_NOTE;
+  view.innerHTML = h;
+  var pi = document.getElementById('pass'); if (pi) setTimeout(function () { try { pi.focus(); } catch (e) {} }, 50);
 }
-function receiptGrid(f) {
-  var v = f.voucher, r = v.redemption, p = vsPkg(f.event, v.pkgId);
-  return '<div class="grid receipt"><div class="k">Event</div><div class="v">' + esc(f.event.title) + '</div><div class="k">Package</div><div class="v">' + esc(p.name) + '</div>'
-    + '<div class="k">Voucher</div><div class="v code">' + esc(v.no) + '</div><div class="k">Buyer</div><div class="v">' + esc(f.order.buyer) + '</div>'
-    + '<div class="k">Redeemed by</div><div class="v">' + esc(r.staff) + '</div><div class="k">Time</div><div class="v">' + fmtDT(r.at) + ' SGT</div>'
-    + '<div class="k">Order</div><div class="v">#' + f.order.orderNo + ' · ' + vsLeft(f.event, f.order) + ' left</div></div>';
+function confirmScan() {
+  var s = vsLoad(), f = vsFindSecret(s, secret());
+  if (!f || vsMode(f.event) !== 'scan') { render(); return; }
+  if (f.voucher.status === 'redeemed') { UI.done = null; render(); return; }
+  UI.done = vsRedeem(s, f, 'Staff at ' + f.event.merchant + ' (scanned QR)');
+  vsSave(s); render(); window.scrollTo(0, 0);
 }
-function renderResult(s, r) {
-  var f = r.secret ? vsFindSecret(s, r.secret) : null, again = '<button class="btn btn-primary" style="margin-top:14px" onclick="resetScan()">Scan next voucher</button>';
-  if (r.kind === 'ok') return '<div class="card result r-ok"><div class="result-ic">' + ICON.check + '</div><h2>Voucher redeemed</h2><div class="muted">The buyer has been emailed with their remaining balance.</div><div class="ref">' + esc(f.voucher.redemption.ref) + '</div><div class="divider"></div>' + receiptGrid(f) + again + '</div>';
-  if (r.kind === 'already') return '<div class="card result r-warn"><div class="result-ic">' + ICON.warn + '</div><h2>Already redeemed</h2><div class="muted">This voucher was used before. Do not provide the item again.</div><div class="ref">' + esc(f.voucher.redemption.ref) + '</div><div class="label" style="margin-top:12px;text-align:left">Original redemption</div>' + receiptGrid(f) + again + '</div>';
-  var map = {
-    wrong: ['Wrong event', r.msg, ICON.xc],
-    invalid: ['Not a co·bee voucher', 'This QR code wasn\'t issued by co·bee.', ICON.xc],
-    unknown: ['Voucher not found', 'This code doesn\'t match any voucher. It may be from another device — demo data is kept per browser.', ICON.xc],
-    expired: ['Voucher expired', r.msg, ICON.clock]
-  }[r.kind];
-  return '<div class="card result r-err"><div class="result-ic">' + map[2] + '</div><h2>' + map[0] + '</h2><div class="muted" style="line-height:1.5">' + map[1] + '</div>'
-    + (f ? '<div class="notice n-ok" style="margin-top:14px;text-align:left">' + ICON.info + '<div>Voucher <b class="code">' + esc(f.voucher.no) + '</b> is still <b>unused</b>. Nothing was redeemed.</div></div>' : '')
-    + '<button class="btn btn-primary" style="margin-top:14px" onclick="resetScan()">Back to scanner</button></div>';
-}
-function resetScan() { UI.stage = 'home'; UI.secret = null; UI.result = null; UI.pinErr = ''; UI.camErr = ''; render(); window.scrollTo(0, 0); }
-function showResult(kind, secret, msg) { UI.stage = 'result'; UI.result = { kind: kind, secret: secret, msg: msg }; render(); window.scrollTo(0, 0); }
-function cancelPreview() { var s = vsLoad(); vsLog(s, 'scan', 'Preview dismissed — voucher left unused'); vsSave(s); resetScan(); }
-
-// Any QR payload reaching the scanner
-function handleScan(payload) {
-  stopCamera();
-  payload = String(payload || '').trim();
-  var s = vsLoad();
-  var secret = vsSecretFrom(payload);
-  if (!secret) { vsLog(s, 'error', 'Scan rejected: not a co·bee voucher code'); vsSave(s); return showResult('invalid'); }
-  var f = vsFindSecret(s, secret);
-  if (!f) { vsLog(s, 'error', 'Scan rejected: voucher not found'); vsSave(s); return showResult('unknown'); }
-  UI.lastSecret = secret;
-  var cur = vsEvent(s, UI.eventId);
-  if (f.event.id !== UI.eventId) {
-    vsLog(s, 'error', 'Wrong-event scan: ' + f.voucher.no + ' is for ' + f.event.title + ', staff redeeming for ' + cur.title + ' — left unused'); vsSave(s);
-    return showResult('wrong', secret, 'This voucher is for <b>' + esc(f.event.title) + '</b>. You\'re redeeming for ' + esc(cur.title) + '.');
-  }
-  if (f.voucher.status === 'redeemed') { vsLog(s, 'rescan', 'Rescan of ' + f.voucher.no + ': already redeemed (' + f.voucher.redemption.ref + ')'); vsSave(s); return showResult('already', secret); }
-  if (vsExpired(f.event)) { vsLog(s, 'error', 'Expired voucher ' + f.voucher.no + ' rejected'); vsSave(s); return showResult('expired', secret, 'This voucher was valid till ' + vsDate(f.event.validTill) + '.'); }
-  vsLog(s, 'scan', STAFF.name + ' scanned ' + f.voucher.no + ' — preview only, still unused'); vsSave(s);
-  UI.stage = 'preview'; UI.secret = secret; UI.pinErr = '';
-  render(); window.scrollTo(0, 0);
-}
-function confirmRedeem() {
+function redeem() {
   if (UI.lockedUntil > Date.now()) return;
-  var s = vsLoad(), f = vsFindSecret(s, UI.secret);
-  var needPin = !!(f && vsMode(f.event) === 'passcode'), pin = needPin ? (($('pin') || {}).value || '').trim() : '';
-  if (needPin && !pin) { UI.pinErr = 'Enter the staff passcode.'; render(); return; }
-  // Re-check at confirm time (production: one atomic transaction on the server)
-  if (!f) return showResult('unknown');
-  if (f.voucher.status === 'redeemed') { vsLog(s, 'rescan', 'Confirm blocked: ' + f.voucher.no + ' already redeemed'); vsSave(s); return showResult('already', UI.secret); }
-  if (needPin && pin !== f.event.pin) {
+  var code = (document.getElementById('pass').value || '').trim();
+  if (!code) { UI.err = 'Enter the staff passcode.'; render(); return; }
+  var s = vsLoad(), f = vsFindSecret(s, secret());
+  if (!f) { render(); return; }
+  if (f.voucher.status === 'redeemed') { vsLog(s, 'rescan', 'Redeem page: ' + f.voucher.no + ' already redeemed'); vsSave(s); UI.done = null; render(); return; }
+  if (isDemo(f) ? !/^\d{4,6}$/.test(code) : code !== f.event.pin) {
     UI.fails++;
-    var left = PIN_MAX - UI.fails;
+    var left = MAX_TRIES - UI.fails;
     if (left <= 0) {
-      UI.lockedUntil = Date.now() + PIN_LOCK_MS; UI.fails = 0;
-      vsLog(s, 'error', 'Incorrect PIN for ' + f.voucher.no + ' — too many attempts, PIN entry locked 30s (voucher unused)');
-      UI.pinErr = 'Incorrect PIN. Too many attempts — PIN entry is locked for 30 seconds. Voucher not redeemed.';
-      setTimeout(function () { if (UI.stage === 'preview') { UI.pinErr = 'PIN entry unlocked. Try again.'; render(); } }, PIN_LOCK_MS + 100);
+      UI.fails = 0; UI.lockedUntil = Date.now() + LOCK_MS;
+      UI.err = 'Wrong passcode. Too many tries — wait 30 seconds. The voucher was not redeemed.';
+      vsLog(s, 'error', 'Redeem page: wrong passcode for ' + f.voucher.no + ', locked 30s (voucher unused)');
+      setTimeout(function () { UI.err = 'You can try again.'; render(); }, LOCK_MS + 100);
     } else {
-      vsLog(s, 'error', 'Incorrect PIN for ' + f.voucher.no + ' (attempt ' + UI.fails + '/' + PIN_MAX + ') — voucher unused');
-      UI.pinErr = 'Incorrect event PIN. Voucher not redeemed. ' + left + ' attempt' + (left === 1 ? '' : 's') + ' left.';
+      UI.err = 'Wrong passcode. The voucher was not redeemed. ' + left + ' tr' + (left === 1 ? 'y' : 'ies') + ' left.';
+      vsLog(s, 'error', 'Redeem page: wrong passcode for ' + f.voucher.no + ' (try ' + UI.fails + '/' + MAX_TRIES + ') — voucher unused');
     }
     vsSave(s); render(); return;
   }
-  UI.fails = 0;
-  vsRedeem(s, f, STAFF.name);
-  vsSave(s);
-  showResult('ok', UI.secret);
+  UI.done = vsRedeem(s, f, 'Staff at ' + f.event.merchant + ' (scanned QR)');
+  vsSave(s); render(); window.scrollTo(0, 0);
 }
-function simulate(mode) {
-  var s = vsLoad();
-  if (mode === 'invalid') return handleScan('https://example.com/not-a-voucher');
-  if (mode === 'rescan') { if (!UI.lastSecret) return showToast('Nothing scanned yet — try “Simulate scan” first', 'warning'); return handleScan(vsRedeemUrl(UI.lastSecret)); }
-  var pick = null;
-  s.orders.slice().sort(function (a, b) { return b.createdAt - a.createdAt; }).forEach(function (o) {
-    if (pick) return;
-    var sameEvent = o.eventId === UI.eventId;
-    if ((mode === 'wrong') === sameEvent) return;
-    var ev = vsEvent(s, o.eventId);
-    for (var i = 0; i < o.vouchers.length; i++) if (vsStatus(ev, o.vouchers[i]) === 'active') { pick = o.vouchers[i]; break; }
-  });
-  if (!pick) return showToast(mode === 'wrong' ? 'No unused vouchers for other events — buy one on the Vouchers tab' : 'No unused vouchers for this event — buy some on the Vouchers tab first', 'warning');
-  handleScan(vsQrPayload(pick));
-}
-
-/* ---------- camera & photo scanning ---------- */
-var camStream = null, camTimer = null, detector = null, jsqrLoading = null;
-function loadJsQR() {
-  if (window.jsQR) return Promise.resolve();
-  if (jsqrLoading) return jsqrLoading;
-  jsqrLoading = new Promise(function (res, rej) {
-    var sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
-    sc.onload = res; sc.onerror = function () { jsqrLoading = null; rej(new Error('jsQR')); }; document.head.appendChild(sc);
-  });
-  return jsqrLoading;
-}
-function getDetector() {
-  if (detector !== null) return detector;
-  try { detector = ('BarcodeDetector' in window) ? new window.BarcodeDetector({ formats: ['qr_code'] }) : false; } catch (e) { detector = false; }
-  return detector;
-}
-function decodeCanvas(canvas) {
-  var d = getDetector();
-  if (d) return d.detect(canvas).then(function (r) { return r && r.length ? r[0].rawValue : null; }).catch(function () { return null; });
-  return loadJsQR().then(function () {
-    var img = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
-    var r = window.jsQR(img.data, img.width, img.height, { inversionAttempts: 'attemptBoth' });
-    return r ? r.data : null;
-  });
-}
-function startCamera() {
-  UI.camErr = '';
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return camFail();
-  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }).then(function (stream) {
-    camStream = stream; UI.stage = 'camera'; render();
-    var video = $('cam-video'); video.srcObject = stream; var p = video.play(); if (p && p.catch) p.catch(function () {});
-    var canvas = document.createElement('canvas'), busy = false;
-    loadJsQR().catch(function () {});
-    camTimer = setInterval(function () {
-      if (busy || !video.videoWidth) return;
-      busy = true;
-      var w = Math.min(640, video.videoWidth), h = Math.round(video.videoHeight * w / video.videoWidth);
-      canvas.width = w; canvas.height = h; canvas.getContext('2d').drawImage(video, 0, 0, w, h);
-      decodeCanvas(canvas).then(function (txt) { busy = false; if (txt && camStream) handleScan(txt); }).catch(function () { busy = false; });
-    }, 220);
-  }).catch(function () { camFail(); });
-}
-function camFail() { UI.stage = 'home'; UI.camErr = 'Live camera isn\'t available here.'; render(); }
-function stopCamera() {
-  if (camTimer) { clearInterval(camTimer); camTimer = null; }
-  if (camStream) { camStream.getTracks().forEach(function (t) { t.stop(); }); camStream = null; }
-}
-function onPhoto(input) {
-  var f = input.files && input.files[0]; input.value = '';
-  if (!f) return;
-  var url = URL.createObjectURL(f), img = new Image();
-  img.onload = function () {
-    var w = Math.min(1200, img.naturalWidth), h = Math.round(img.naturalHeight * w / img.naturalWidth);
-    var c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
-    URL.revokeObjectURL(url);
-    decodeCanvas(c).then(function (txt) { if (txt) handleScan(txt); else showToast('No QR code found in that photo', 'warning'); })
-      .catch(function () { showToast('Couldn\'t load the QR reader — use Simulate scan', 'warning'); });
-  };
-  img.onerror = function () { showToast('Couldn\'t read that image', 'warning'); };
-  img.src = url;
-}
-
-/* ---------- sheets ---------- */
-function openSheet(k) { UI.sheet = k; renderSheet(); }
-function closeSheet() { UI.sheet = null; renderSheet(); }
-function sheetWrap(title, body) {
-  return '<div class="overlay" onclick="if(event.target===this)closeSheet()"><div class="sheet" role="dialog" aria-label="' + esc(title) + '"><div class="sheet-head"><h2>' + title + '</h2><button class="x" onclick="closeSheet()" aria-label="Close">' + ICON.close + '</button></div>' + body + '</div></div>';
-}
-function renderSheet() {
-  var root = $('sheet-root'), k = UI.sheet;
-  if (!k) { root.innerHTML = ''; document.body.style.overflow = ''; return; }
-  document.body.style.overflow = 'hidden';
-  var h = '';
-  if (k === 'activity') {
-    var items = vsLoad().log.slice().reverse(), col = { purchase: 'var(--brand)', issue: 'var(--brand)', payment: 'var(--brand)', event: 'var(--brand)', scan: 'var(--teal)', redeem: 'var(--teal-dark)', rescan: 'var(--amber)', error: 'var(--red)', setup: 'var(--faint)', reset: 'var(--faint)' };
-    h = sheetWrap('Activity', '<div class="muted small" style="margin-bottom:8px">Voucher events, purchases, issuing, scans and redemptions across co·bee. Voucher secrets and PINs are never logged.</div>'
-      + (items.length ? items.map(function (a) { return '<div class="act"><span class="act-dot" style="background:' + (col[a.type] || 'var(--faint)') + '"></span><div><div>' + esc(a.text) + '</div><div class="act-time">' + fmtTime(a.t) + ' · ' + esc(a.type) + '</div></div></div>'; }).join('') : '<div class="empty">No activity yet.</div>'));
-  } else if (k === 'reset') {
-    h = sheetWrap('Reset demo', '<div class="muted" style="line-height:1.5">Clears all voucher orders, redemptions, published voucher events and activity, and restores the two sample voucher events (PIN 4826). Demo only.</div>'
-      + '<div class="btn-row"><button class="btn btn-ghost" onclick="closeSheet()">Cancel</button><button class="btn btn-primary" style="background:var(--red)" onclick="resetDemo()">Reset demo</button></div>');
-  } else if (k === 'dev') {
-    h = sheetWrap('Developer note', '<div class="dev"><div class="notice n-sim">' + ICON.info + '<div>Demo data is shared between the Vouchers tab, event creation and this scanner through this browser\'s localStorage. Checkout, PIN checks and the audit log are <b>simulated</b>. Sample events use PIN <b>4826</b>.</div></div>'
-      + '<h3>Production must enforce on the server</h3><ul>'
-      + '<li><b>Verified payment before issuance</b> — vouchers are created only after the gateway\'s signed confirmation, or after the host confirms a PayNow screenshot. Idempotent on the payment ID.</li>'
-      + '<li><b>Unguessable voucher codes</b> — the QR carries only a random secret. The printed number (e.g. MLV-0031-0001) is a reference and can\'t redeem anything on its own.</li>'
-      + '<li><b>Event-scoped staff permissions</b> — the scan and redeem endpoints check the staff member is assigned to the voucher\'s event before returning details.</li>'
-      + '<li><b>PIN verification and rate limits</b> — PIN stored as a salted hash per event, compared server-side, with attempt limits per staff, device and event.</li>'
-      + '<li><b>Atomic single-use redemption</b> — one conditional update (<code>WHERE status = \'active\'</code>) so two scans of the same screenshot can\'t both succeed.</li>'
-      + '<li><b>Tamper-evident audit records</b> — append-only log of purchase, issue, scan, failed PIN, redemption and errors, with staff, device and time. No secrets or PINs.</li>'
-      + '<li><b>Redemption emails</b> — “Voucher redeemed · N left” after every redemption doubles as a fraud alert if a shared screenshot is used by someone else.</li>'
-      + '</ul></div>');
-  }
-  root.innerHTML = h;
-}
-function resetDemo() {
-  stopCamera();
-  try { localStorage.removeItem(VSTORE_KEY); } catch (e) {}
-  var s = vsLoad(); vsLog(s, 'reset', 'Demo reset'); vsSave(s);
-  UI.sheet = null; UI.lastSecret = null; UI.eventId = null; resetScan(); showToast('Demo reset', 'success');
-}
-var toastT = null;
-function showToast(msg, type) {
-  var t = $('toast'); t.textContent = msg; t.className = 'toast' + (type ? ' ' + type : ''); t.style.display = 'block';
-  clearTimeout(toastT); toastT = setTimeout(function () { t.style.display = 'none'; }, 2600);
-}
-function hexToRgb(h) { h = h.replace('#', ''); if (h.length === 3) h = h.replace(/(.)/g, '$1$1'); var n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
-function mix(hex, to, amt) { var a = hexToRgb(hex), b = hexToRgb(to); return 'rgb(' + a.map(function (v, i) { return Math.round(v + (b[i] - v) * amt); }).join(',') + ')'; }
-(function initBrand() {
-  var color = null, embedded = false;
-  try { if (window.parent !== window && window.parent.document.getElementById('main-frame')) { embedded = true; color = getComputedStyle(window.parent.document.documentElement).getPropertyValue('--grp-primary').trim(); } } catch (e) {}
-  if (!/^#[0-9a-f]{3,6}$/i.test(color || '')) color = '#7B2D8B';
-  var r = document.documentElement.style;
-  r.setProperty('--brand', color); r.setProperty('--brand-light', mix(color, '#ffffff', 0.88)); r.setProperty('--brand-dark', mix(color, '#000000', 0.22));
-  if (!embedded) $('mock-shell').style.display = 'block';
-})();
-window.addEventListener('storage', function (e) { if (e.key === VSTORE_KEY && UI.stage === 'home') render(); });
+window.addEventListener('storage', function (e) { if (e.key === VSTORE_KEY) render(); });
+(function () { var s = vsLoad(); if (vsImportFromLink(s, location.href)) vsSave(s); })();
 render();
 </script>
 </body>
