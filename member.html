@@ -1457,7 +1457,8 @@ select:focus { border-color: #009A97; }
   .vch-cut { position:relative; }
   .vch-cut::after { content:''; position:absolute; inset:6px; border:1.5px dashed #80CCCB; border-radius:10px; pointer-events:none; }
   .mef-tile .vch-cut::after { inset:4px; border-radius:8px; }
-  .mef-tile .vch-cut { padding-bottom:6px; }  .vch-sub { color:#007A77 !important; font-weight:600; display:inline-flex; align-items:center; gap:3px; }
+  .mef-tile .vch-cut { padding-bottom:6px; }
+  #hp-createdby.vch-sub, #od-createdby.vch-sub { display:block; } #hp-createdby svg, #od-createdby svg { vertical-align:-2px; }  .vch-sub { color:#007A77 !important; font-weight:600; display:inline-flex; align-items:center; gap:3px; }
   .vch-row { display:flex; align-items:center; gap:10px; padding:8px 14px; cursor:pointer; }
   .vch-row + .vch-row { border-top:0.5px solid #f8f8f8; }
   .vch-row:hover { background:#FAFAF8; }
@@ -2069,8 +2070,10 @@ select:focus { border-color: #009A97; }
       <div style="background:white;border-radius:14px;margin:12px 14px 0;overflow:hidden;border:0.5px solid #e0dfd8;box-shadow:0 1px 8px rgba(0,0,0,0.05);">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:0.5px solid #f0f0f0;">
           <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-            <div id="hp-host-av" style="width:24px;height:24px;border-radius:50%;background:#E8971A;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:white;flex-shrink:0;">MC</div>
-            <div style="font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><span id="hp-host" style="font-weight:600;color:#1a1a18;">Minh Cong</span> <span style="color:#888780;">·</span> <span id="hp-group" style="color:#888780;">M6 group</span></div>
+            <div id="hp-host-av" style="width:32px;height:32px;border-radius:50%;background:#009A97;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:white;flex-shrink:0;">M6</div>
+            <div style="min-width:0;"><span id="hp-host" style="display:none;">Minh Cong</span>
+              <div id="hp-group" style="font-size:13px;font-weight:600;color:#1a1a18;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">M6 group</div>
+              <div id="hp-createdby" style="font-size:11px;color:#888780;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Created by Minh Cong</div></div>
           </div>
           <div style="font-size:11px;font-weight:600;color:#888780;letter-spacing:0.08em;flex-shrink:0;">CHECKOUT CART</div>
         </div>
@@ -2363,8 +2366,10 @@ select:focus { border-color: #009A97; }
       <div style="background:white;border-radius:14px;margin:12px 14px 0;overflow:hidden;border:0.5px solid #e0dfd8;box-shadow:0 1px 8px rgba(0,0,0,0.05);">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:0.5px solid #f0f0f0;">
           <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-            <div id="od-host-av" style="width:24px;height:24px;border-radius:50%;background:#E8971A;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:white;flex-shrink:0;">MC</div>
-            <div style="font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><span id="od-host" style="font-weight:600;color:#1a1a18;">Minh Cong</span> <span style="color:#888780;">·</span> <span id="od-group" style="color:#888780;">M6 group</span></div>
+            <div id="od-host-av" style="width:32px;height:32px;border-radius:50%;background:#009A97;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:white;flex-shrink:0;">M6</div>
+            <div style="min-width:0;"><span id="od-host" style="display:none;">Minh Cong</span>
+              <div id="od-group" style="font-size:13px;font-weight:600;color:#1a1a18;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">M6 group</div>
+              <div id="od-createdby" style="font-size:11px;color:#888780;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Created by Minh Cong</div></div>
           </div>
           <div style="font-size:11px;font-weight:600;color:#888780;letter-spacing:0.08em;flex-shrink:0;">ORDER RECEIPT · #<span id="ev2-ordernum" style="color:#1a1a18;">1</span></div>
         </div>
@@ -5428,8 +5433,11 @@ function populatePaymentScreen(subtotal) {
   setText('hp-ordernum', orderNo);
   setText('hp-event-title', document.getElementById('ev1-title').textContent);
   setText('hp-host', CURRENT_EVENT.host);
-  setText('hp-host-av', initials(CURRENT_EVENT.host));
-  setText('hp-group', CURRENT_EVENT.group);
+  // Header matches the event page: group avatar + group name, then "Created by …" (or the E-voucher line)
+  var evGrp = document.getElementById('ev1-group'), evAv = evGrp && evGrp.parentNode.previousElementSibling, evBy = document.getElementById('ev1-createdby');
+  setText('hp-host-av', evAv && evAv.textContent.trim() ? evAv.textContent.trim() : initials(CURRENT_EVENT.group));
+  var hpBy = document.getElementById('hp-createdby'); if (hpBy) { var useEv = evBy && evBy.innerHTML.trim(); hpBy.innerHTML = useEv ? evBy.innerHTML : 'Created by ' + vEsc(CURRENT_EVENT.host); hpBy.className = useEv ? evBy.className : ''; }
+  setText('hp-group', (evGrp && evGrp.textContent.trim()) || CURRENT_EVENT.group);
   setText('hp-buys', (CURRENT_EVENT.orders + 1) + ' BUY');
 
   // Event info from Screen 1 grid: [open, close, collection "DD-MM-YYYY (time)", address]
@@ -5979,6 +5987,7 @@ function renderOrderDetails() {
   function setText(id, v) { var el = document.getElementById(id); if (el) el.textContent = v; }
   function showRow(id, srcId) { var a = document.getElementById(id), b = document.getElementById(srcId); if (a && b) a.style.display = b.style.display; }
   setText('od-host', txt('hp-host')); setText('od-group', txt('hp-group')); setText('od-host-av', txt('hp-host-av'));
+  var odBy = document.getElementById('od-createdby'), hpBy2 = document.getElementById('hp-createdby'); if (odBy && hpBy2) { odBy.innerHTML = hpBy2.innerHTML; odBy.className = hpBy2.className; }
   setText('ev2-title', txt('hp-event-title'));
   setText('od-coll-date', txt('hp-coll-date'));
   setText('od-coll-time', txt('hp-coll-time') ? ', ' + txt('hp-coll-time') : '');
@@ -7710,7 +7719,6 @@ renderHpItems = function () {
   if (sub) sub.remove();
   if (title) title.parentNode.classList.toggle('vch-cut', on);
   if (!on) return r;
-  title.insertAdjacentHTML('afterend', '<div id="hp-vch-sub" class="vch-sub" style="font-size:12px;margin-top:-3px;">' + VCH_TICKET.replace(/22/g, '13') + ' E-voucher · ' + vEsc(ev.merchant) + '</div>');
   // Voucher rows: picture (or ticket), usual price struck through, "N vouchers"
   document.querySelectorAll('#hp-items .hp-item').forEach(function (row) {
     var btn = row.querySelector('.hp-del'), m = btn && /hpRemoveItem\('vq_([^']+)'\)/.exec(btn.getAttribute('onclick') || '');
@@ -7821,7 +7829,7 @@ function renderVoucherPurchases() {
     var n = units.length, fee = ev.adminFee || 0;
     var orderInfo = row('Event', vEsc(ev.title)) + row('Order', '#' + o.orderNo + ' · ' + n + ' voucher' + (n === 1 ? '' : 's') + ' · ' + money(o.amount))
       + (fee ? row('Admin fee', money(fee) + ' per order') : '') + row('Paid via', vEsc(o.paidVia) + (o.ref ? ' · ' + vEsc(o.ref) : ''));
-    var emailBtn = o.emails.length ? '<button class="view-order-btn" onclick="vOpenEmail(\'' + o.id + '\')">View email copy' + (o.emails.length > 1 ? ' (' + o.emails.length + ')' : '') + ' <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg></button>' : '';
+    // (No "View email copy" link in My Purchase)
     units.forEach(function (pid, i) {
       var p = vsPkg(ev, pid), v = o.status === 'paid' ? o.vouchers[i] : null, st = v ? vsStatus(ev, v) : 'pending';
       var k = v ? 'vv' + v.id : 'vp' + o.id + '_' + i;
@@ -7847,7 +7855,7 @@ function renderVoucherPurchases() {
         + '<div style="font-size:11px;color:#888780;margin-top:2px;">' + sub + '</div></div>'
         + '<div class="pcard-summary-right"><span class="pcard-total">' + money(p.price) + '</span>' + vStatusPill(st === 'pending' ? 'pending' : st) + chev.replace('KEY', k) + '</div></div>'
         + '<div class="pcard-items" id="pcard-' + k + '"><div style="padding:8px 14px;display:flex;flex-direction:column;gap:4px;font-size:11px;background:#FAFAF8;">' + details + '</div></div>'
-        + '<div class="pcard-action">' + emailBtn + '<div class="pcard-status"><div class="pcard-sdot"></div>' + status + '</div>' + cta + '</div>'
+        + '<div class="pcard-action"><div class="pcard-status"><div class="pcard-sdot"></div>' + status + '</div>' + cta + '</div>'
         + '</div>';
     });
   });
