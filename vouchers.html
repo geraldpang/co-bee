@@ -285,10 +285,20 @@ function vsQrPayload(v) { return vsRedeemUrl(v.secret); }
 //   passcode — merchant scans the QR and types the staff passcode (default)
 //   self     — buyer slides Redeem on their own voucher in front of staff
 var VS_MODES = {
-  scan:     { name: 'Merchant scans and confirms', how: 'At the shop, show the voucher. Staff scan its QR and confirm.' },
-  passcode: { name: 'Merchant scans and enters a passcode', how: 'At the shop, show the voucher. Staff scan its QR and enter their passcode.' },
-  self:     { name: 'Buyer redeems from the voucher', how: 'At the shop, open the voucher and slide to redeem in front of staff.' }
+  scan:     { name: 'Merchant scans and confirms',
+              steps: ['At {merchant}, show the voucher\'s QR code to the staff.', 'Staff will scan it and your voucher will be redeemed and marked as used.'] },
+  passcode: { name: 'Merchant scans and enters a passcode',
+              steps: ['At {merchant}, show the voucher\'s QR code to the staff.', 'Staff will scan it and your voucher will be redeemed and marked as used.'] },
+  self:     { name: 'Buyer redeems from the voucher',
+              steps: ['At {merchant}, open the voucher in My Purchase when you\'re at the counter.', 'In front of the staff, slide to redeem, then show them the green Redeemed screen with its live clock.'] }
 };
+// The 4 "How it works" steps for an event (plain text; {merchant} filled in)
+function vsHowSteps(ev) {
+  var m = vsMode(ev), who = (ev && ev.merchant) || 'the shop';
+  return ['Select your vouchers and pay.',
+          'Once payment is confirmed, your e-vouchers will be in My Purchase and a copy sent to your email.' + (m === 'self' ? '' : ' Each voucher has its own QR code.')]
+    .concat(VS_MODES[m].steps.map(function (s) { return s.replace('{merchant}', who); }));
+}
 function vsMode(ev) { return VS_MODES[ev && ev.redeemMode] ? ev.redeemMode : 'passcode'; }
 function vsSecretFrom(text) {   // a scanned link (or an older COBEE1. code) → the secret
   text = String(text || '').trim();
