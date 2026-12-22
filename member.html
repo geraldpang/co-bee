@@ -1397,6 +1397,17 @@ select:focus { border-color: #009A97; }
 .prod-add{margin-top:6px;align-self:flex-start;font-size:11px;font-weight:700;color:#009A97;border:1px solid #009A97;border-radius:6px;padding:2px 8px;}
 
   /* ── Vouchers (voucher events, My Purchase voucher cards, voucher picture, email copy) ── */
+  /* Same look on every card colour and over a banner photo */
+  .vch-badge { display:inline-flex; align-items:center; gap:3px; font-size:11px; font-weight:600; color:#1a1a18; background:#FFFFFF; border:0.5px solid rgba(0,0,0,0.12); box-shadow:0 1px 3px rgba(0,0,0,0.12); border-radius:6px; padding:2px 7px; white-space:nowrap; line-height:1.3; }
+  .pcard .vch-badge { box-shadow:none; }
+  .vch-from { font-size:13px; font-weight:600; color:var(--vtx,#007A77); margin:2px 0 4px; }
+  /* BUY count follows the card colour (grey stays for 0 BUY) */
+  .event-card.vch-ev .buy-badge.vch-buy, .mef-tile.vch-ev .mef-tile-buy.vch-buy, .vch-ev-hd #ev1-buys { background:var(--vfg,#009A97) !important; color:#fff !important; }
+  .mef-tile .vch-from { font-size:12px; margin:0; padding:8px 10px 0; }
+  .vch-badge svg { flex-shrink:0; }
+  .mef-tile-img .vch-badge { position:absolute; top:6px; left:6px; font-size:10px; padding:1px 6px; }
+  .event-card.vch-ev .card-img, .vch-ev-banner { position:relative; }
+  .event-card.vch-ev .card-img .vch-badge, .vch-ev-banner .vch-badge { position:absolute; top:10px; left:10px; }
   .vch-tag { display:inline-block; font-size:10px; font-weight:700; letter-spacing:0.06em; color:#854F0B; background:#FEF2DC; border-radius:6px; padding:2px 7px; }
   .pcard-items.vlong.open { max-height: 2400px; }
   /* Voucher events: tinted card in the colour the host picked (VS_COLORS; amber by default) */
@@ -7324,7 +7335,7 @@ var VS_COLORS = {
   lilac: { name: 'Lilac', bg: '#F3E9FA', bd: '#D9BEEA', bn: '#E7D3F3', fg: '#8E44AD', tx: '#8E44AD' },
   blue:  { name: 'Sky',   bg: '#E6F1FB', bd: '#B5D4F4', bn: '#CFE3F7', fg: '#185FA5', tx: '#0C447C' },
   sage:  { name: 'Sage',  bg: '#EAF3DE', bd: '#C0DD97', bn: '#D8EAC2', fg: '#3B6D11', tx: '#27500A' },
-  white: { name: 'White', bg: '#FFFFFF', bd: '#E0DFD8', bn: '#E0F5F5', fg: '#009A97', tx: '#854F0B' }
+  white: { name: 'White', bg: '#FFFFFF', bd: '#E0DFD8', bn: '#E0F5F5', fg: '#009A97', tx: '#007A77' }
 };
 function vsColor(ev) { return VS_COLORS[ev && ev.color] || VS_COLORS.amber; }
 function vsColorVars(ev) { var c = vsColor(ev); return '--vbg:' + c.bg + ';--vbd:' + c.bd + ';--vbn:' + c.bn + ';--vfg:' + c.fg + ';--vtx:' + c.tx; }
@@ -7374,8 +7385,11 @@ function vsLeft(ev, o) { return o.vouchers.filter(function (v) { return vsStatus
 var VCH = { cur: null, saved: null, view: null };
 var VCH_EMAIL = 'minhcong@email.com';   // sample buyer email for the email copy
 var VCH_TICKET = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4z"/><line x1="13" y1="5" x2="13" y2="7"/><line x1="13" y1="11" x2="13" y2="13"/><line x1="13" y1="17" x2="13" y2="19"/></svg>';
+// The "Voucher" tag every voucher event carries (feed card, tile, event page, My Purchase)
+function vBadge() { return '<span class="vch-badge">' + VCH_TICKET.replace(/22/g, '12') + 'Voucher</span>'; }
 function vEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function vOrders(s, evId) { return s.orders.filter(function (o) { return o.eventId === evId; }); }
+function vFromText(ev) { var n = ev.packages.length; return 'From $' + vFromPrice(ev).toFixed(2) + (n > 1 ? ' · ' + n + ' packages' : ''); }
 function vFromPrice(ev) { return Math.min.apply(null, ev.packages.map(function (p) { return p.price; })); }
 
 /* ── Voucher event cards: same markup as the Events feed (list card + tile) ──
@@ -7394,10 +7408,10 @@ function vVoucherCard(ev, s, i, from) {
     + '<div class="card-header"><div class="card-host"><div class="avatar lg" style="background:#009A97;font-size:12px;">M6</div>'
     + '<div><div class="host-name" style="font-weight:600;color:#1a1a18;">' + vEsc(ev.group) + '</div><div class="host-sub" style="color:#888780;">Created by ' + vEsc(ev.host) + '</div></div></div>'
     + '<div class="card-badges"><span class="closing-text">' + (days ? 'Closing in ' + days + ' days' : 'Sales closed') + '</span>'
-    + '<span class="buy-badge" style="background:' + (buys ? '#009A97' : '#D3D1C7;color:#5F5E5A') + ';">' + buys + ' BUY</span></div></div>'
-    + '<div class="card-img" style="flex-direction:column;gap:8px;">' + VCH_TICKET.replace(/22/g, '36')
-    + '<span class="vch-tag">VOUCHER · FROM $' + vFromPrice(ev).toFixed(2) + '</span></div>'
-    + '<div class="card-body"><div class="card-title">' + vEsc(ev.title) + '</div><div class="card-desc">' + vEsc(ev.desc) + '</div></div>'
+    + '<span class="buy-badge' + (buys ? ' vch-buy' : '') + '" style="' + (buys ? '' : 'background:#D3D1C7;color:#5F5E5A;') + '">' + buys + ' BUY</span></div></div>'
+    + '<div class="card-img" style="flex-direction:column;gap:8px;">' + vBadge() + VCH_TICKET.replace(/22/g, '36')
+    + '</div>'
+    + '<div class="card-body"><div class="card-title">' + vEsc(ev.title) + '</div><div class="vch-from">' + vFromText(ev) + '</div><div class="card-desc">' + vEsc(ev.desc) + '</div></div>'
     + '<div class="card-info-grid"><span class="card-info-lbl">Sales close:</span><span class="card-info-val">' + vsDate(ev.salesClose) + '</span>'
     + '<span class="card-info-lbl">Valid till:</span><span class="card-info-val">' + vsDate(ev.validTill) + '</span>'
     + '<span class="card-info-lbl">Redeem at:</span><span class="card-info-val">' + vEsc(ev.merchant) + '</span></div>'
@@ -7408,7 +7422,8 @@ function vVoucherTile(ev, s, i) {
   return '<div class="mef-tile vch-ev"' + vCardAttrs(ev, s, i, 'all') + ' data-close="' + ev.salesClose + '" data-collect="' + ev.validTill + '">'
     + '<div class="mef-tile-hd"><span class="mef-tile-avatar2">M6</span><div class="mef-tile-hdtext"><div class="mef-tile-name">' + vEsc(ev.title) + '</div></div></div>'
     + '<div class="mef-tile-img" style="flex-direction:column;gap:6px;">' + VCH_TICKET.replace(/22/g, '28')
-    + '<span class="vch-tag">VOUCHER</span><span class="mef-tile-buy" style="background:' + (buys ? '#009A97' : '#D3D1C7;color:#5F5E5A') + ';">' + buys + ' BUY</span></div>'
+    + vBadge() + '<span class="mef-tile-buy' + (buys ? ' vch-buy' : '') + '" style="' + (buys ? '' : 'background:#D3D1C7;color:#5F5E5A;') + '">' + buys + ' BUY</span></div>'
+    + '<div class="vch-from">From $' + vFromPrice(ev).toFixed(2) + '</div>'
     + '<div class="mef-tile-desc">' + vEsc(ev.desc) + '</div>'
     + '<div class="mef-tile-dates"><div class="mef-tile-daterow">'
     + '<div><span class="mef-tile-lbl">Sales open</span><span class="mef-tile-dateval-wrap"><span class="mef-tile-dateval">' + vMon(ev.salesOpen) + '</span></span></div>'
@@ -7482,7 +7497,8 @@ function vEnter(ev) {
   var hd = document.querySelector('#ev-screen-1 > div');
   if (hd) {
     hd.classList.add('vch-ev-hd'); var bn = hd.children[1]; if (bn) bn.classList.add('vch-ev-banner');
-    var c = vsColor(ev); hd.style.setProperty('--vbg', c.bg); hd.style.setProperty('--vbd', c.bd); hd.style.setProperty('--vbn', c.bn); hd.style.setProperty('--vfg', c.fg);
+    if (bn && !document.getElementById('ev1-vch-badge')) bn.insertAdjacentHTML('afterbegin', vBadge().replace('class="vch-badge"', 'class="vch-badge" id="ev1-vch-badge"'));
+    var c = vsColor(ev); hd.style.setProperty('--vbg', c.bg); hd.style.setProperty('--vbd', c.bd); hd.style.setProperty('--vbn', c.bn); hd.style.setProperty('--vfg', c.fg); hd.style.setProperty('--vtx', c.tx);
   }
   applyPayLater();
   updateTotal2();
@@ -7503,7 +7519,8 @@ function vExit() {
   var hd = document.querySelector('#ev-screen-1 > div.vch-ev-hd');
   if (hd) {
     hd.classList.remove('vch-ev-hd'); var bn = hd.querySelector('.vch-ev-banner'); if (bn) bn.classList.remove('vch-ev-banner');
-    ['--vbg', '--vbd', '--vbn', '--vfg'].forEach(function (k) { hd.style.removeProperty(k); });
+    ['--vbg', '--vbd', '--vbn', '--vfg', '--vtx'].forEach(function (k) { hd.style.removeProperty(k); });
+    var vb = document.getElementById('ev1-vch-badge'); if (vb) vb.remove();
   }
   var pn = document.getElementById('paid-voucher-note'); if (pn) pn.style.display = 'none';
   VCH.cur = null; VCH.saved = null;
@@ -7629,7 +7646,7 @@ function renderVoucherPurchases() {
       h += '<div class="pcard ' + cls + '" id="pcard-box-' + k + '" data-order="' + o.id + '">'
         + '<div class="pcard-head"><div class="pcard-host"><div class="avatar lg" style="background:#009A97;font-size:12px;">M6</div><div><div class="pcard-hname">' + vEsc(ev.merchant) + '</div><div class="pcard-hgrp">' + vEsc(ev.group) + ' · ' + vEsc(ev.host) + '</div></div></div>'
         + '<div class="pcard-meta">Valid till<br/>' + vsDate(ev.validTill) + '</div></div>'
-        + '<div class="pcard-summary" onclick="togglePcard(\'pcard-' + k + '\')"><div style="min-width:0;"><div class="pcard-title"><span class="vch-tag" style="margin-right:6px;vertical-align:1px;">VOUCHER</span>' + vEsc(p.name) + '</div>'
+        + '<div class="pcard-summary" onclick="togglePcard(\'pcard-' + k + '\')"><div style="min-width:0;"><div class="pcard-title">' + vBadge().replace('class="vch-badge"', 'class="vch-badge" style="margin-right:6px;vertical-align:1px;"') + vEsc(p.name) + '</div>'
         + '<div style="font-size:11px;color:#888780;margin-top:2px;">' + sub + '</div></div>'
         + '<div class="pcard-summary-right"><span class="pcard-total">' + money(p.price) + '</span>' + vStatusPill(st === 'pending' ? 'pending' : st) + chev.replace('KEY', k) + '</div></div>'
         + '<div class="pcard-items" id="pcard-' + k + '"><div style="padding:8px 14px;display:flex;flex-direction:column;gap:4px;font-size:11px;background:#FAFAF8;">' + details + '</div></div>'
