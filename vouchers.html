@@ -275,11 +275,50 @@ function vsStatus(ev, v) { return v.status === 'active' && vsExpired(ev) ? 'expi
 // The voucher QR is a web link to redeem.html: staff scan it with their phone's own camera,
 // the redeem page opens, and they confirm with the deal's passcode. The link carries only the
 // random secret — never the serial, price or passcode.
+// The redeem page in the same folder as this page (used by the in-page staff demo)
 function vsRedeemUrl(secret) {
   var base = String(location.href).split('#')[0].split('?')[0];
   return base.slice(0, base.lastIndexOf('/') + 1) + 'redeem.html?c=' + secret;
 }
-function vsQrPayload(v) { return vsRedeemUrl(v.secret); }
+// Where a phone camera can open the redeem page. The private demo's own address only opens
+// in the owner's browser, so outside co-bee.pages.dev (or a local test server) the QR points there.
+var VS_PUBLIC_BASE = 'https://co-bee.pages.dev/';
+function vsPublicRedeemUrl(secret) {
+  var h = location.hostname || '';
+  if (/^https?:$/.test(location.protocol) && /(^|\.)co-bee\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(h)) return vsRedeemUrl(secret);
+  return VS_PUBLIC_BASE + 'redeem.html?c=' + secret;
+}
+// Demo without a server: the link also carries the voucher's details (never the passcode),
+// so a phone that didn't buy the voucher can still show and redeem it.
+function vsB64e(str) { return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function vsB64d(str) { str = String(str).replace(/-/g, '+').replace(/_/g, '/'); while (str.length % 4) str += '='; return decodeURIComponent(escape(atob(str))); }
+function vsSnapshot(f) {
+  var p = vsPkg(f.event, f.voucher.pkgId) || {};
+  return vsB64e(JSON.stringify({ e: f.event.id, t: f.event.title, m: f.event.merchant, a: f.event.redeemAt || '', r: vsMode(f.event), v: f.event.validTill,
+    k: f.voucher.pkgId, p: p.name || '', x: p.desc || '', n: f.voucher.no, b: f.order.buyer }));
+}
+function vsQrPayload(v) {
+  var url = vsPublicRedeemUrl(v.secret), f = vsFindSecret(vsLoad(), v.secret);
+  return f ? url + '&d=' + vsSnapshot(f) : url;
+}
+// On a phone that doesn't have the voucher: add it to this phone's store from the link's details
+function vsImportFromLink(s, href) {
+  var sec = vsSecretFrom(href), m = /[?&]d=([A-Za-z0-9_-]+)/.exec(String(href)), d;
+  if (!sec || !m || vsFindSecret(s, sec)) return false;
+  try { d = JSON.parse(vsB64d(m[1])); } catch (e) { return false; }
+  if (!d || !d.n || !d.k) return false;
+  var ev = vsEvent(s, d.e);
+  if (!ev) {
+    ev = { id: d.e || ('vx' + sec), code: '', title: d.t || 'Voucher', merchant: d.m || '', redeemAt: d.a || '', redeemMode: VS_MODES[d.r] ? d.r : 'passcode',
+      validTill: d.v || '', host: '', group: '', pin: '', tnc: [], packages: [], demoLink: true, buys: 0 };
+    s.events.push(ev);
+  }
+  if (!vsPkg(ev, d.k)) ev.packages.push({ id: d.k, name: d.p || 'Voucher', desc: d.x || '', price: 0, orig: 0, qty: 0, sold: 0, tnc: '' });
+  s.orders.push({ id: 'ox' + sec, eventId: ev.id, orderNo: 0, buyer: d.b || 'Customer', items: {}, amount: 0, paidVia: '', status: 'paid', emails: [], demoLink: true,
+    vouchers: [{ id: 'vx' + sec, no: d.n, pkgId: d.k, secret: sec, status: 'active', redemption: null }] });
+  vsLog(s, 'scan', 'Voucher ' + d.n + ' opened from its QR link on this phone (demo)');
+  return true;
+}
 // How the host chose to redeem this event's vouchers:
 //   scan     — merchant scans the QR and taps Confirm
 //   passcode — merchant scans the QR and types the staff passcode (default)
