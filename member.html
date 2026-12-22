@@ -7697,6 +7697,38 @@ function vRenderPackages() {
   sec.innerHTML = h;
 }
 
+/* Checkout cart in voucher mode: vouchers, not items */
+var _vRenderHpItems = renderHpItems;
+renderHpItems = function () {
+  var r = _vRenderHpItems.apply(this, arguments), ev = VCH.cur, on = !!ev;
+  function lbl(id, a, b) { var el = document.getElementById(id); if (el && el.firstChild && el.firstChild.nodeType === 3) el.firstChild.nodeValue = on ? a : b; }
+  var cnt = document.getElementById('hp-item-count'); if (cnt) lbl(cnt.parentNode.id || (cnt.parentNode.id = 'hp-items-lbl'), 'VOUCHERS · ', 'ITEMS · ');
+  var eb = document.getElementById('hp-edit-items'); if (eb) eb.textContent = on ? 'Edit vouchers' : 'Edit items';
+  var st = document.getElementById('hp-items-subtotal'); if (st && st.previousElementSibling) st.previousElementSibling.textContent = on ? 'Vouchers subtotal' : 'Items subtotal';
+  var sc = document.getElementById('hp-sum-count'); if (sc && sc.nextSibling) sc.nextSibling.nodeValue = on ? (CO_ITEM_COUNT === 1 ? ' voucher' : ' vouchers') : ' items';
+  var title = document.getElementById('hp-event-title'), sub = document.getElementById('hp-vch-sub');
+  if (sub) sub.remove();
+  if (title) title.parentNode.classList.toggle('vch-cut', on);
+  if (!on) return r;
+  title.insertAdjacentHTML('afterend', '<div id="hp-vch-sub" class="vch-sub" style="font-size:12px;margin-top:-3px;">' + VCH_TICKET.replace(/22/g, '13') + ' E-voucher · ' + vEsc(ev.merchant) + '</div>');
+  // Voucher rows: picture (or ticket), usual price struck through, "N vouchers"
+  document.querySelectorAll('#hp-items .hp-item').forEach(function (row) {
+    var btn = row.querySelector('.hp-del'), m = btn && /hpRemoveItem\('vq_([^']+)'\)/.exec(btn.getAttribute('onclick') || '');
+    var pid = m ? m[1] : null;
+    if (!pid) { var nm = row.querySelector('div[style*="font-weight:600"]'); ev.packages.forEach(function (x) { if (nm && nm.textContent === x.name) pid = x.id; }); }
+    var p = pid && vsPkg(ev, pid); if (!p) return;
+    var box = row.firstElementChild;
+    box.innerHTML = p.img ? '<img src="' + p.img + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:8px;"/>' : VCH_TICKET.replace(/22/g, '18');
+    box.style.color = '#009A97'; box.style.overflow = 'hidden';
+    var each = row.children[1].children[1];
+    if (each) each.innerHTML = (p.desc ? vEsc(p.desc) + ' · ' : '') + '$' + p.price.toFixed(2) + ' each' + (p.orig > p.price ? ' <s style="color:#B4B2A9;">$' + p.orig.toFixed(2) + '</s>' : '');
+    var q = row.lastElementChild.children[1];
+    if (q) { var n = parseInt(q.textContent.replace(/\D/g, ''), 10) || 0; q.textContent = n + ' voucher' + (n === 1 ? '' : 's'); }
+  });
+  var emptyTxt = document.querySelector('#hp-items > div > div'); if (emptyTxt && emptyTxt.textContent === 'No items in this order') { emptyTxt.textContent = 'No vouchers in this order'; emptyTxt.nextElementSibling.textContent = '+ Add vouchers'; }
+  return r;
+};
+
 /* Terms & conditions card: below Order Total, styled like PLEASE NOTE */
 function vRenderTnc(ev) {
   ['ev1-vch-tnc', 'ev1-vch-how'].forEach(function (id) { var o = document.getElementById(id); if (o) o.remove(); });
