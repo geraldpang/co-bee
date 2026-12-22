@@ -280,6 +280,16 @@ function vsRedeemUrl(secret) {
   return base.slice(0, base.lastIndexOf('/') + 1) + 'redeem.html?c=' + secret;
 }
 function vsQrPayload(v) { return vsRedeemUrl(v.secret); }
+// How the host chose to redeem this event's vouchers:
+//   scan     — merchant scans the QR and taps Confirm
+//   passcode — merchant scans the QR and types the staff passcode (default)
+//   self     — buyer slides Redeem on their own voucher in front of staff
+var VS_MODES = {
+  scan:     { name: 'Merchant scans and confirms', how: 'At the shop, show the voucher. Staff scan its QR and confirm.' },
+  passcode: { name: 'Merchant scans and enters a passcode', how: 'At the shop, show the voucher. Staff scan its QR and enter their passcode.' },
+  self:     { name: 'Buyer redeems from the voucher', how: 'At the shop, open the voucher and slide to redeem in front of staff.' }
+};
+function vsMode(ev) { return VS_MODES[ev && ev.redeemMode] ? ev.redeemMode : 'passcode'; }
 function vsSecretFrom(text) {   // a scanned link (or an older COBEE1. code) → the secret
   text = String(text || '').trim();
   var m = /[?&#]c=([A-Z0-9]{6,16})(?![A-Za-z0-9])/.exec(text); if (m) return m[1];
@@ -375,8 +385,12 @@ function render() {
     h += '<div class="card"><div class="between"><div class="label" style="margin:0">Voucher preview</div><span class="pill p-active">Unused</span></div>'
       + '<div class="title" style="margin-top:8px">' + esc(p.name) + '</div><div class="muted small">' + esc(p.desc) + '</div>'
       + '<div class="grid"><div class="k">Event</div><div class="v">' + esc(f.event.title) + '</div><div class="k">Voucher</div><div class="v code">' + esc(v.no) + '</div><div class="k">Buyer</div><div class="v">' + esc(o.buyer) + '</div><div class="k">Order</div><div class="v">#' + o.orderNo + ' · ' + vsLeft(f.event, o) + ' of ' + o.vouchers.length + ' unused</div><div class="k">Valid till</div><div class="v">' + vsDate(f.event.validTill) + '</div></div>'
-      + '<div class="notice n-info" style="margin-top:12px">' + ICON.info + '<div>Scanning doesn\'t use the voucher. Enter the event PIN to confirm.</div></div></div>';
-    h += '<div class="card"><label class="label" for="pin">Event PIN</label><input class="pin-input" id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" ' + (locked ? 'disabled' : '') + ' onkeydown="if(event.key===\'Enter\')confirmRedeem()"/>'
+      + '<div class="notice n-info" style="margin-top:12px">' + ICON.info + '<div>Scanning doesn\'t use the voucher. Confirm below to redeem it.</div></div></div>';
+    if (vsMode(f.event) !== 'passcode') {
+      h += '<div class="card"><div class="muted small" style="margin-bottom:4px;">This event doesn\'t use a passcode (' + esc(VS_MODES[vsMode(f.event)].name.toLowerCase()) + ').</div>'
+        + '<div class="btn-row"><button class="btn btn-ghost" onclick="cancelPreview()">Cancel</button><button class="btn btn-primary" onclick="confirmRedeem()">Confirm redemption</button></div></div>';
+    } else
+    h += '<div class="card"><label class="label" for="pin">Staff passcode</label><input class="pin-input" id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" ' + (locked ? 'disabled' : '') + ' onkeydown="if(event.key===\'Enter\')confirmRedeem()"/>'
       + (UI.pinErr ? '<div class="notice n-err" style="margin-top:10px">' + ICON.xc.replace(/34/g, '15') + '<div>' + UI.pinErr + '</div></div>' : '')
       + '<div class="muted small" style="margin-top:8px;display:flex;gap:6px;align-items:center">' + ICON.lock + ' PIN check is simulated in this demo.</div>'
       + '<div class="btn-row"><button class="btn btn-ghost" onclick="cancelPreview()">Cancel</button><button class="btn btn-primary" onclick="confirmRedeem()" ' + (locked ? 'disabled' : '') + '>Confirm redemption</button></div></div>';
@@ -435,13 +449,13 @@ function handleScan(payload) {
 }
 function confirmRedeem() {
   if (UI.lockedUntil > Date.now()) return;
-  var pin = ($('pin').value || '').trim();
-  if (!pin) { UI.pinErr = 'Enter the event PIN.'; render(); return; }
   var s = vsLoad(), f = vsFindSecret(s, UI.secret);
+  var needPin = !!(f && vsMode(f.event) === 'passcode'), pin = needPin ? (($('pin') || {}).value || '').trim() : '';
+  if (needPin && !pin) { UI.pinErr = 'Enter the staff passcode.'; render(); return; }
   // Re-check at confirm time (production: one atomic transaction on the server)
   if (!f) return showResult('unknown');
   if (f.voucher.status === 'redeemed') { vsLog(s, 'rescan', 'Confirm blocked: ' + f.voucher.no + ' already redeemed'); vsSave(s); return showResult('already', UI.secret); }
-  if (pin !== f.event.pin) {
+  if (needPin && pin !== f.event.pin) {
     UI.fails++;
     var left = PIN_MAX - UI.fails;
     if (left <= 0) {
@@ -456,12 +470,7 @@ function confirmRedeem() {
     vsSave(s); render(); return;
   }
   UI.fails = 0;
-  var v = f.voucher, o = f.order, ref = 'RDM-' + vsRand(4) + '-' + vsRand(4);
-  v.status = 'redeemed';
-  v.redemption = { ref: ref, at: Date.now(), staff: STAFF.name, eventId: f.event.id };
-  var remaining = o.vouchers.filter(function (x) { return vsStatus(f.event, x) === 'active'; }).map(function (x) { return x.no; });
-  o.emails.push({ type: 'redeemed', at: Date.now(), nos: [v.no], ref: ref, left: remaining.length, remaining: remaining });
-  vsLog(s, 'redeem', 'Redeemed ' + v.no + ' (' + vsPkg(f.event, v.pkgId).name + ') by ' + STAFF.name + ' — ref ' + ref + ', ' + remaining.length + ' left; buyer emailed');
+  vsRedeem(s, f, STAFF.name);
   vsSave(s);
   showResult('ok', UI.secret);
 }
