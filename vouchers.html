@@ -272,7 +272,29 @@ function vsDate(iso) { if (!iso) return '—'; var p = iso.split('-'); return p[
 function vsDaysLeft(iso) { var end = Date.parse(iso + 'T23:59:59+08:00'); return Math.max(0, Math.ceil((end - Date.now()) / 864e5)); }
 function vsExpired(ev) { return Date.now() > Date.parse(ev.validTill + 'T23:59:59+08:00'); }
 function vsStatus(ev, v) { return v.status === 'active' && vsExpired(ev) ? 'expired' : v.status; }   // active | redeemed | expired
-function vsQrPayload(v) { return 'COBEE1.' + v.secret; }   // random secret only — never the sequential number, price or PIN
+// The voucher QR is a web link to redeem.html: staff scan it with their phone's own camera,
+// the redeem page opens, and they confirm with the deal's passcode. The link carries only the
+// random secret — never the serial, price or passcode.
+function vsRedeemUrl(secret) {
+  var base = String(location.href).split('#')[0].split('?')[0];
+  return base.slice(0, base.lastIndexOf('/') + 1) + 'redeem.html?c=' + secret;
+}
+function vsQrPayload(v) { return vsRedeemUrl(v.secret); }
+function vsSecretFrom(text) {   // a scanned link (or an older COBEE1. code) → the secret
+  text = String(text || '').trim();
+  var m = /[?&#]c=([A-Z0-9]{6,16})(?![A-Za-z0-9])/.exec(text); if (m) return m[1];
+  return text.indexOf('COBEE1.') === 0 ? text.slice(7) : null;
+}
+// Mark one voucher redeemed and email the buyer their balance. Production: one atomic server call.
+function vsRedeem(s, f, by) {
+  var v = f.voucher, o = f.order, ref = 'RDM-' + vsRand(4) + '-' + vsRand(4);
+  v.status = 'redeemed';
+  v.redemption = { ref: ref, at: Date.now(), staff: by, eventId: f.event.id };
+  var remaining = o.vouchers.filter(function (x) { return vsStatus(f.event, x) === 'active'; }).map(function (x) { return x.no; });
+  o.emails.push({ type: 'redeemed', at: Date.now(), nos: [v.no], ref: ref, left: remaining.length, remaining: remaining });
+  vsLog(s, 'redeem', 'Redeemed ' + v.no + ' (' + vsPkg(f.event, v.pkgId).name + ') by ' + by + ' — ref ' + ref + ', ' + remaining.length + ' left; buyer emailed');
+  return ref;
+}
 // Issue one voucher per unit bought. Production: only after the payment is verified server-side.
 function vsIssue(s, order) {
   var ev = vsEvent(s, order.eventId), n = 0;
@@ -395,8 +417,9 @@ function handleScan(payload) {
   stopCamera();
   payload = String(payload || '').trim();
   var s = vsLoad();
-  if (payload.indexOf(QR_PREFIX) !== 0) { vsLog(s, 'error', 'Scan rejected: not a co·bee voucher code'); vsSave(s); return showResult('invalid'); }
-  var secret = payload.slice(QR_PREFIX.length), f = vsFindSecret(s, secret);
+  var secret = vsSecretFrom(payload);
+  if (!secret) { vsLog(s, 'error', 'Scan rejected: not a co·bee voucher code'); vsSave(s); return showResult('invalid'); }
+  var f = vsFindSecret(s, secret);
   if (!f) { vsLog(s, 'error', 'Scan rejected: voucher not found'); vsSave(s); return showResult('unknown'); }
   UI.lastSecret = secret;
   var cur = vsEvent(s, UI.eventId);
@@ -445,7 +468,7 @@ function confirmRedeem() {
 function simulate(mode) {
   var s = vsLoad();
   if (mode === 'invalid') return handleScan('https://example.com/not-a-voucher');
-  if (mode === 'rescan') { if (!UI.lastSecret) return showToast('Nothing scanned yet — try “Simulate scan” first', 'warning'); return handleScan(QR_PREFIX + UI.lastSecret); }
+  if (mode === 'rescan') { if (!UI.lastSecret) return showToast('Nothing scanned yet — try “Simulate scan” first', 'warning'); return handleScan(vsRedeemUrl(UI.lastSecret)); }
   var pick = null;
   s.orders.slice().sort(function (a, b) { return b.createdAt - a.createdAt; }).forEach(function (o) {
     if (pick) return;
