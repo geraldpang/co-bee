@@ -7349,33 +7349,68 @@ function vEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, functio
 function vOrders(s, evId) { return s.orders.filter(function (o) { return o.eventId === evId; }); }
 function vFromPrice(ev) { return Math.min.apply(null, ev.packages.map(function (p) { return p.price; })); }
 
-/* ── Vouchers tab feed: same event-card markup as the Events feed ── */
+/* ── Voucher event cards: same markup as the Events feed (list card + tile) ──
+   Shown on the Vouchers tab AND mixed into the Events feed (co·bee landing page
+   and M6 group's Events tab). No data-title, so the generic card click handler
+   leaves them alone; they open with openVoucherEvent(). */
+function vMon(iso) { var m = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'], p = iso.split('-'); return p[2] + ' ' + m[parseInt(p[1], 10) - 1]; }
+function vCardAttrs(ev, s, i, from) {
+  var buys = (ev.buys || 0) + vOrders(s, ev.id).length;
+  return ' data-voucher="' + ev.id + '" data-group="m6group" data-closing="' + vsDaysLeft(ev.salesClose) + '" data-buy="' + buys + '" data-order="' + (100 + i)
+    + '" data-eventdate="' + ev.validTill + '" onclick="openVoucherEvent(\'' + ev.id + '\',\'' + from + '\')"';
+}
+function vVoucherCard(ev, s, i, from) {
+  var buys = (ev.buys || 0) + vOrders(s, ev.id).length, days = vsDaysLeft(ev.salesClose);
+  return '<div class="event-card vch-ev"' + vCardAttrs(ev, s, i, from) + '>'
+    + '<div class="card-header"><div class="card-host"><div class="avatar lg" style="background:#009A97;font-size:12px;">M6</div>'
+    + '<div><div class="host-name" style="font-weight:600;color:#1a1a18;">' + vEsc(ev.group) + '</div><div class="host-sub" style="color:#888780;">Created by ' + vEsc(ev.host) + '</div></div></div>'
+    + '<div class="card-badges"><span class="closing-text">' + (days ? 'Closing in ' + days + ' days' : 'Sales closed') + '</span>'
+    + '<span class="buy-badge" style="background:' + (buys ? '#009A97' : '#D3D1C7;color:#5F5E5A') + ';">' + buys + ' BUY</span></div></div>'
+    + '<div class="card-img" style="flex-direction:column;gap:8px;color:#009A97;">' + VCH_TICKET.replace(/22/g, '36')
+    + '<span class="vch-tag">VOUCHER · FROM $' + vFromPrice(ev).toFixed(2) + '</span></div>'
+    + '<div class="card-body"><div class="card-title">' + vEsc(ev.title) + '</div><div class="card-desc">' + vEsc(ev.desc) + '</div></div>'
+    + '<div class="card-info-grid"><span class="card-info-lbl">Sales close:</span><span class="card-info-val">' + vsDate(ev.salesClose) + '</span>'
+    + '<span class="card-info-lbl">Valid till:</span><span class="card-info-val">' + vsDate(ev.validTill) + '</span>'
+    + '<span class="card-info-lbl">Redeem at:</span><span class="card-info-val">' + vEsc(ev.merchant) + '</span></div>'
+    + '</div>';
+}
+function vVoucherTile(ev, s, i) {
+  var buys = (ev.buys || 0) + vOrders(s, ev.id).length;
+  return '<div class="mef-tile vch-ev"' + vCardAttrs(ev, s, i, 'all') + ' data-close="' + ev.salesClose + '" data-collect="' + ev.validTill + '">'
+    + '<div class="mef-tile-hd"><span class="mef-tile-avatar2">M6</span><div class="mef-tile-hdtext"><div class="mef-tile-name">' + vEsc(ev.title) + '</div></div></div>'
+    + '<div class="mef-tile-img" style="flex-direction:column;gap:6px;color:#009A97;">' + VCH_TICKET.replace(/22/g, '28')
+    + '<span class="vch-tag">VOUCHER</span><span class="mef-tile-buy" style="background:' + (buys ? '#009A97' : '#D3D1C7;color:#5F5E5A') + ';">' + buys + ' BUY</span></div>'
+    + '<div class="mef-tile-desc">' + vEsc(ev.desc) + '</div>'
+    + '<div class="mef-tile-dates"><div class="mef-tile-daterow">'
+    + '<div><span class="mef-tile-lbl">Sales open</span><span class="mef-tile-dateval-wrap"><span class="mef-tile-dateval">' + vMon(ev.salesOpen) + '</span></span></div>'
+    + '<div><span class="mef-tile-lbl">Sales close</span><span class="mef-tile-dateval-wrap"><span class="mef-tile-countdown tile-close-countdown"></span><span class="tile-close-val mef-tile-dateval">' + vMon(ev.salesClose) + '</span></span></div>'
+    + '<div><span class="mef-tile-lbl">Valid till</span><span class="mef-tile-dateval-wrap"><span class="mef-tile-countdown tile-collect-countdown"></span><span class="tile-collect-val mef-tile-dateval">' + vMon(ev.validTill) + '</span></span></div>'
+    + '</div></div></div>';
+}
 function renderVoucherFeed() {
   var feed = document.getElementById('vfeed'); if (!feed) return;
-  var s = vsLoad(), h = '';
-  s.events.forEach(function (ev) {
-    var buys = (ev.buys || 0) + vOrders(s, ev.id).length, days = vsDaysLeft(ev.salesClose);
-    h += '<div class="event-card" onclick="openVoucherEvent(\'' + ev.id + '\')">'
-      + '<div class="card-header"><div class="card-host"><div class="avatar lg" style="background:#009A97;font-size:12px;">M6</div>'
-      + '<div><div class="host-name" style="font-weight:600;color:#1a1a18;">' + vEsc(ev.group) + '</div><div class="host-sub" style="color:#888780;">Created by ' + vEsc(ev.host) + '</div></div></div>'
-      + '<div class="card-badges"><span class="closing-text">' + (days ? 'Closing in ' + days + ' days' : 'Sales closed') + '</span>'
-      + '<span class="buy-badge" style="background:' + (buys ? '#009A97' : '#D3D1C7;color:#5F5E5A') + ';">' + buys + ' BUY</span></div></div>'
-      + '<div class="card-img" style="flex-direction:column;gap:8px;color:#009A97;">' + VCH_TICKET.replace(/22/g, '36')
-      + '<span class="vch-tag">VOUCHER · FROM $' + vFromPrice(ev).toFixed(2) + '</span></div>'
-      + '<div class="card-body"><div class="card-title">' + vEsc(ev.title) + '</div><div class="card-desc">' + vEsc(ev.desc) + '</div></div>'
-      + '<div class="card-info-grid"><span class="card-info-lbl">Sales close:</span><span class="card-info-val">' + vsDate(ev.salesClose) + '</span>'
-      + '<span class="card-info-lbl">Valid till:</span><span class="card-info-val">' + vsDate(ev.validTill) + '</span>'
-      + '<span class="card-info-lbl">Redeem at:</span><span class="card-info-val">' + vEsc(ev.merchant) + '</span></div>'
-      + '</div>';
-  });
-  feed.innerHTML = h || '<div style="padding:30px 14px;text-align:center;color:#888780;font-size:13px;">No voucher events yet.</div>';
+  var s = vsLoad();
+  feed.innerHTML = s.events.map(function (ev, i) { return vVoucherCard(ev, s, i, 'vouchers'); }).join('')
+    || '<div style="padding:30px 14px;text-align:center;color:#888780;font-size:13px;">No voucher events yet.</div>';
   var c = document.getElementById('vfeed-count'); if (c) c.textContent = s.events.length + ' VOUCHER EVENT' + (s.events.length === 1 ? '' : 'S');
+}
+// Voucher events in the Events feed — first in the list (newest), until the feed is sorted
+function renderVoucherEventsInFeed() {
+  var list = document.querySelector('#view-all > .feed'), grid = document.getElementById('mef-tile-grid');
+  if (!list) return;
+  document.querySelectorAll('#view-all .vch-ev').forEach(function (el) { el.remove(); });
+  var s = vsLoad();
+  list.insertAdjacentHTML('afterbegin', s.events.map(function (ev, i) { return vVoucherCard(ev, s, i, 'all'); }).join(''));
+  if (grid) grid.insertAdjacentHTML('afterbegin', s.events.map(function (ev, i) { return vVoucherTile(ev, s, i); }).join(''));
+  if (typeof initTileCountdowns === 'function') initTileCountdowns();
+  if (typeof applyGroupScope === 'function') applyGroupScope();   // keeps the "N EVENTS" count right
 }
 
 /* ── Voucher mode on the event page ── */
-function openVoucherEvent(id) {
+function openVoucherEvent(id, from) {
   var s = vsLoad(), ev = vsEvent(s, id); if (!ev) return;
   vExit();
+  VCH.from = from || 'vouchers';
   // External Links set on the voucher event show in the same Links button as group buys
   if (ev.links && ev.links.length) EVENT_LINKS[ev.title] = { allowCopyPreview: !!ev.linksCopy, links: ev.links };
   _vShowDetail(ev.title, ev.desc, ev.host, ev.group, String(vsDaysLeft(ev.salesClose)), String((ev.buys || 0) + vOrders(s, ev.id).length), 'false');
@@ -7481,7 +7516,7 @@ changeQty2 = function (id, delta) {
   updateTotal2();
 };
 var _vEventCancel = eventCancel;
-eventCancel = function () { if (VCH.cur && !CO_FROM_PURCHASE) { switchTab('vouchers'); return; } return _vEventCancel(); };
+eventCancel = function () { if (VCH.cur && !CO_FROM_PURCHASE) { switchTab(VCH.from || 'vouchers'); return; } return _vEventCancel(); };
 
 /* ── Payment done → create the order; issue vouchers when payment is confirmed ── */
 var _vShowPaymentResult = showPaymentResult;
@@ -7663,15 +7698,25 @@ switchTab = function (tab) {
   document.getElementById('view-event-detail').style.display = 'none';
   Object.keys(views).forEach(function (t) { var el = document.getElementById(views[t]); if (el) el.style.display = t === tab ? 'block' : 'none'; });
   if (tab === 'vouchers') renderVoucherFeed();
+  if (tab === 'all') renderVoucherEventsInFeed();
   if (tab === 'purchase') renderVoucherPurchases();
   try { if (window.parent !== window) window.parent.postMessage({ type: 'cobee-tab', tab: tab }, '*'); } catch (e) {}
+  // co·bee shell (cobee.html: Events | My Purchase | My Group) — keep its underline in step
+  try {
+    var pd = window.parent !== window ? window.parent.document : null;
+    if (pd && !pd.getElementById('tab-vouchers') && typeof window.parent.iframeTab === 'function') {
+      var order = ['all', 'purchase', 'group'];
+      if (order.indexOf(tab) >= 0) pd.querySelectorAll('.nav-tab').forEach(function (t, i) { t.classList.toggle('active', order[i] === tab); });
+    }
+  } catch (e) {}
 };
 // Redemptions made on the staff scanner (vouchers.html) show up here straight away
 window.addEventListener('storage', function (e) {
   if (e.key !== VSTORE_KEY) return;
-  renderVoucherFeed(); renderVoucherPurchases(); if (VCH.view) vRenderOverlay();
+  renderVoucherFeed(); renderVoucherEventsInFeed(); renderVoucherPurchases(); if (VCH.view) vRenderOverlay();
 });
 (function () {
+  renderVoucherEventsInFeed();
   renderVoucherPurchases();
   var m = /[?&]tab=(\w+)/.exec(location.search);
   if (m) switchTab(m[1]);
