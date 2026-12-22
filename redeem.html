@@ -119,6 +119,16 @@ function vsRedeemUrl(secret) {
   return base.slice(0, base.lastIndexOf('/') + 1) + 'redeem.html?c=' + secret;
 }
 function vsQrPayload(v) { return vsRedeemUrl(v.secret); }
+// How the host chose to redeem this event's vouchers:
+//   scan     — merchant scans the QR and taps Confirm
+//   passcode — merchant scans the QR and types the staff passcode (default)
+//   self     — buyer slides Redeem on their own voucher in front of staff
+var VS_MODES = {
+  scan:     { name: 'Merchant scans and confirms', how: 'At the shop, show the voucher. Staff scan its QR and confirm.' },
+  passcode: { name: 'Merchant scans and enters a passcode', how: 'At the shop, show the voucher. Staff scan its QR and enter their passcode.' },
+  self:     { name: 'Buyer redeems from the voucher', how: 'At the shop, open the voucher and slide to redeem in front of staff.' }
+};
+function vsMode(ev) { return VS_MODES[ev && ev.redeemMode] ? ev.redeemMode : 'passcode'; }
 function vsSecretFrom(text) {   // a scanned link (or an older COBEE1. code) → the secret
   text = String(text || '').trim();
   var m = /[?&#]c=([A-Z0-9]{6,16})(?![A-Za-z0-9])/.exec(text); if (m) return m[1];
@@ -184,7 +194,7 @@ function details(f) {
   return '<div class="grid"><div class="k">Merchant</div><div class="v">' + esc(f.event.merchant) + '</div>'
     + '<div class="k">Voucher</div><div class="v code">' + esc(v.no) + '</div>'
     + '<div class="k">For</div><div class="v">' + esc(f.order.buyer) + '</div>'
-    + '<div class="k">Includes</div><div class="v">' + esc(p.desc) + '</div>'
+    + (p.desc ? '<div class="k">Includes</div><div class="v">' + esc(p.desc) + '</div>' : '')
     + '<div class="k">Valid till</div><div class="v">' + vsDate(f.event.validTill) + '</div></div>';
 }
 function result(cls, icon, title, body) {
@@ -208,6 +218,19 @@ function render() {
       + '<div class="card"><div class="label">' + esc(vsPkg(f.event, f.voucher.pkgId).name) + '</div>' + details(f) + '</div>';
   } else if (vsExpired(f.event)) {
     h = result('bad', IC.x, 'Voucher expired', '<div class="muted">It was valid till ' + vsDate(f.event.validTill) + '. Nothing was redeemed.</div>') + '<div class="card">' + details(f) + '</div>';
+  } else if (vsMode(f.event) === 'self') {
+    // The host chose buyer self-redeem: staff check the buyer's live Redeemed screen instead
+    var ps = vsPkg(f.event, f.voucher.pkgId);
+    h = '<div class="card"><div class="between"><span class="label" style="margin:0">' + esc(f.event.title) + '</span><span class="pill p-ok">Unused</span></div>'
+      + '<div class="title">' + esc(ps.name) + '</div>' + details(f) + '</div>'
+      + '<div class="notice n-info">The buyer redeems this voucher on their own phone. Ask them to open it and <b>slide to redeem</b> in front of you, then check that the Redeemed screen shows a ticking clock.</div>';
+  } else if (vsMode(f.event) === 'scan') {
+    // The host chose scan-and-confirm: no passcode
+    var pc = vsPkg(f.event, f.voucher.pkgId);
+    h = '<div class="card"><div class="between"><span class="label" style="margin:0">' + esc(f.event.title) + '</span><span class="pill p-ok">Unused</span></div>'
+      + '<div class="title">' + esc(pc.name) + '</div>' + details(f) + '</div>'
+      + '<div class="card"><button class="btn" style="margin-top:0;" onclick="confirmScan()">Confirm redeem</button>'
+      + '<div class="foot">Tap only at the counter, after checking the voucher.<br/>Each voucher can be redeemed once.</div></div>';
   } else {
     var locked = UI.lockedUntil > Date.now(), p = vsPkg(f.event, f.voucher.pkgId);
     h = '<div class="card"><div class="between"><span class="label" style="margin:0">' + esc(f.event.title) + '</span><span class="pill p-ok">Unused</span></div>'
@@ -220,6 +243,13 @@ function render() {
   }
   view.innerHTML = h;
   var pi = document.getElementById('pass'); if (pi) setTimeout(function () { try { pi.focus(); } catch (e) {} }, 50);
+}
+function confirmScan() {
+  var s = vsLoad(), f = vsFindSecret(s, secret());
+  if (!f || vsMode(f.event) !== 'scan') { render(); return; }
+  if (f.voucher.status === 'redeemed') { UI.done = null; render(); return; }
+  UI.done = vsRedeem(s, f, 'Staff at ' + f.event.merchant + ' (scanned QR)');
+  vsSave(s); render(); window.scrollTo(0, 0);
 }
 function redeem() {
   if (UI.lockedUntil > Date.now()) return;
