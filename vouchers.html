@@ -218,12 +218,12 @@ function vsRand(n) {
 function vsIsoDays(d) { var t = new Date(Date.now() + d * 864e5 + 8 * 3600e3); return t.toISOString().slice(0, 10); }
 function vsSeed() {
   return {
-    v: 2, nextOrderNo: 31, orders: [], log: [{ t: Date.now(), type: 'setup', text: 'Demo loaded with 2 voucher events' }],
+    v: 2, nextOrderNo: 31, orders: [], log: [{ t: Date.now(), type: 'setup', text: 'Demo loaded with 3 voucher events' }], demo3: true,
     events: [
       { id: 've1', code: 'MLV', title: 'Meal of Hope — Chicken Rice Voucher',
         desc: 'A simple meal, a meaningful gift. Buy meal vouchers for yourself or someone you care about, and redeem them at Sunrise Café & Bistro.\n\nEach voucher is one meal. Use them one at a time — on the same visit or on different days.',
         merchant: 'Sunrise Café & Bistro', redeemAt: '1 Punggol Drive #01-06, One Punggol', host: 'Minh Cong', group: 'M6 group',
-        salesOpen: vsIsoDays(-21), salesClose: vsIsoDays(40), validTill: '2027-03-31', pin: '4826', buys: 18, color: 'pink',
+        salesOpen: vsIsoDays(-21), salesClose: vsIsoDays(40), validTill: '2027-03-31', pin: '4826', buys: 18, color: 'pink', redeemMode: 'passcode',
         tnc: ['Valid for in-store dining only', 'Show the voucher (a screenshot is fine) at the counter', 'Not exchangeable for cash or other items', 'Each voucher can be redeemed once', 'Takeaway: S$0.30 per container, charged at redemption'],
         packages: [
           { id: 'k1', name: 'Chicken Rice + Drink', desc: '1 plate of chicken rice and 1 drink', price: 5.8, orig: 7.5, qty: 300, sold: 46, tnc: '' },
@@ -232,21 +232,42 @@ function vsSeed() {
       { id: 've2', code: 'SPP', title: 'Sunrise Pilates in the Park',
         desc: 'Prepay for an outdoor mat Pilates class led by a certified instructor. Mats provided — just bring water.',
         merchant: 'Sunrise Pilates', redeemAt: 'Fort Canning Green', host: 'Minh Cong', group: 'M6 group',
-        salesOpen: vsIsoDays(-7), salesClose: vsIsoDays(20), validTill: vsIsoDays(60), pin: '4826', buys: 7, color: 'amber',
+        salesOpen: vsIsoDays(-7), salesClose: vsIsoDays(20), validTill: vsIsoDays(60), pin: '4826', buys: 7, color: 'amber', redeemMode: 'scan',
         tnc: ['Show your voucher to the instructor before class', 'Not exchangeable for cash', 'Each voucher can be redeemed once'],
         packages: [
           { id: 'k1', name: 'Mat Pilates Class (60 min)', desc: 'Beginner-friendly, all levels', price: 28, orig: 35, qty: 20, sold: 7, tnc: '' },
           { id: 'k2', name: 'Cold-pressed Juice', desc: 'One 350ml bottle after class', price: 6.5, orig: 0, qty: 50, sold: 12, tnc: '' }
-        ] }
+        ] },
+      VS_SEED_VE3()
     ]
   };
 }
-// One paid sample order (Pilates) so My Purchase and the scanner's wrong-event demo work straight away
-function vsSeedOrders(s) {
-  var o = { id: 'vo' + vsRand(8), orderNo: s.nextOrderNo++, eventId: 've2', buyer: 'Minh Cong', email: 'minhcong@email.com', items: { k1: 1 },
-    amount: 28, paidVia: 'PayNow', paidOn: '', ref: 'sp-no' + (s.nextOrderNo - 1), status: 'pending', vouchers: [], emails: [], createdAt: Date.now() - 2 * 864e5 };
+// Third sample event: the buyer slides to redeem (no QR)
+function VS_SEED_VE3() {
+  return { id: 've3', code: 'KKT', title: 'Kopi & Kaya Toast Breakfast Set',
+    desc: 'Start the day right: a breakfast set of kaya toast, two soft-boiled eggs and kopi or teh. Buy a few and use them one morning at a time.',
+    merchant: 'Ah Seng Kopitiam', redeemAt: '681 Punggol Drive #01-02, Oasis Terraces', host: 'Minh Cong', group: 'M6 group',
+    salesOpen: vsIsoDays(-5), salesClose: vsIsoDays(30), validTill: vsIsoDays(90), pin: '', buys: 11, color: 'white', redeemMode: 'self',
+    tnc: ['Valid 7AM–11AM daily', 'Slide to redeem only at the counter, in front of staff', 'Not exchangeable for cash', 'Each voucher can be redeemed once'],
+    packages: [
+      { id: 'k1', name: 'Kaya Toast Set', desc: 'Kaya toast, 2 soft-boiled eggs, kopi or teh', price: 4.2, orig: 5.6, qty: 200, sold: 23, tnc: '' }
+    ] };
+}
+// One paid sample order per sample event, so all three ways to redeem can be tried straight away
+function vsSeedOne(s, eventId, price) {
+  var o = { id: 'vo' + vsRand(8), orderNo: s.nextOrderNo++, eventId: eventId, buyer: 'Minh Cong', email: 'minhcong@email.com', items: { k1: 1 },
+    amount: price, paidVia: 'PayNow', paidOn: '', ref: 'sp-no' + (s.nextOrderNo - 1), status: 'pending', vouchers: [], emails: [], createdAt: Date.now() - 2 * 864e5 };
   s.orders.push(o); vsIssue(s, o); o.emails[0].at = o.createdAt + 3600e3;
-  return s;
+}
+function vsSeedOrders(s) { vsSeedOne(s, 've1', 5.8); vsSeedOne(s, 've2', 28); vsSeedOne(s, 've3', 4.2); return s; }
+// Older demo data (2 sample events): give each sample event its own way to redeem and add the third
+function vsUpgrade3(s) {
+  var e1 = vsEvent(s, 've1'), e2 = vsEvent(s, 've2');
+  if (e1 && !e1.redeemMode) e1.redeemMode = 'passcode';
+  if (e2 && (!e2.redeemMode || e2.redeemMode === 'passcode')) e2.redeemMode = 'scan';
+  if (!vsEvent(s, 've3')) s.events.push(VS_SEED_VE3());
+  ['ve1', 've3'].forEach(function (id) { if (vsEvent(s, id) && !s.orders.some(function (o) { return o.eventId === id && o.status === 'paid'; })) vsSeedOne(s, id, id === 've1' ? 5.8 : 4.2); });
+  s.demo3 = true; vsSave(s); return s;
 }
 // Voucher event card colours — the host picks one in event creation (Voucher settings)
 var VS_COLORS = {
@@ -261,7 +282,7 @@ function vsColor(ev) { return VS_COLORS[ev && ev.color] || VS_COLORS.amber; }
 function vsColorVars(ev) { var c = vsColor(ev); return '--vbg:' + c.bg + ';--vbd:' + c.bd + ';--vbn:' + c.bn + ';--vfg:' + c.fg + ';--vtx:' + c.tx; }
 function vsSave(s) { try { localStorage.setItem(VSTORE_KEY, JSON.stringify(s)); } catch (e) {} }
 function vsLoad() {
-  try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) return s; } } catch (e) {}
+  try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) return s.demo3 ? s : vsUpgrade3(s); } } catch (e) {}
   var n = vsSeedOrders(vsSeed()); vsSave(n); return n;
 }
 function vsEvent(s, id) { for (var i = 0; i < s.events.length; i++) if (s.events[i].id === id) return s.events[i]; return null; }
@@ -368,6 +389,16 @@ function vsIssue(s, order) {
   order.emails.push({ type: 'issued', at: Date.now() });
   vsLog(s, 'issue', n + ' voucher' + (n === 1 ? '' : 's') + ' issued for order #' + order.orderNo + ' (' + ev.title + ') — emailed to ' + order.buyer);
 }
+// QR won't scan: staff type the voucher number printed under it (spaces and case ignored)
+function vsFindNo(s, text) {
+  var t = String(text || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (t.length < 6) return null;
+  for (var i = 0; i < s.orders.length; i++) {
+    var o = s.orders[i];
+    for (var j = 0; j < o.vouchers.length; j++) if (String(o.vouchers[j].no).toUpperCase().replace(/[^A-Z0-9]/g, '') === t) return { order: o, voucher: o.vouchers[j], event: vsEvent(s, o.eventId) };
+  }
+  return null;
+}
 function vsFindSecret(s, secret) {
   for (var i = 0; i < s.orders.length; i++) {
     var o = s.orders[i];
@@ -420,6 +451,9 @@ function render() {
     h += '<div class="card scan-hero"><div class="scan-ic">' + ICON.scan + '</div><div class="title">Redeem a voucher</div><div class="muted" style="margin:6px 0 18px;line-height:1.5">Scan the QR on the buyer\'s voucher (a screenshot is fine). Scanning only shows a preview — the voucher is used when you confirm with the event PIN.</div>'
       + '<button class="btn btn-primary" onclick="startCamera()">' + ICON.cam + ' Scan QR code</button>'
       + '<button class="btn btn-outline" style="margin-top:10px" onclick="simulate(\'buyer\')">Simulate scan</button>'
+      + '<div style="text-align:left;margin-top:16px;padding-top:14px;border-top:0.5px solid var(--border-light)"><label class="label" for="vno">QR won\'t scan? Type the voucher number</label>'
+      + '<div style="display:flex;gap:8px"><input class="input" id="vno" placeholder="e.g. MLV-0031-0001" autocomplete="off" autocapitalize="characters" style="flex:1;text-transform:uppercase;font-family:ui-monospace,Menlo,monospace" onkeydown="if(event.key===\'Enter\')handleScan(this.value)"/>'
+      + '<button class="btn btn-outline" style="width:auto;margin:0;padding:0 16px" onclick="handleScan($(\'vno\').value)">Find</button></div></div>'
       + (UI.camErr ? '<div class="notice n-sim" style="margin-top:12px;text-align:left">' + ICON.info + '<div>' + esc(UI.camErr) + ' <button class="link" style="padding:0" onclick="$(\'photo-input\').click()">Take or upload a photo of the QR</button></div></div>' : '')
       + '</div>';
     h += '<div class="card demo-card"><div class="label" style="color:var(--amber-dark)">Demo scenarios</div><div class="muted small">“Simulate scan” uses the newest unused voucher for this event from My Purchase. Errors leave the voucher unused. For a wrong PIN, scan normally and enter anything other than the event PIN.</div><div class="demo-grid">'
@@ -481,6 +515,7 @@ function handleScan(payload) {
   payload = String(payload || '').trim();
   var s = vsLoad();
   var secret = vsSecretFrom(payload);
+  if (!secret) { var byNo = vsFindNo(s, payload); if (byNo) { secret = byNo.voucher.secret; vsLog(s, 'scan', STAFF.name + ' typed voucher number ' + byNo.voucher.no); } }
   if (!secret) { vsLog(s, 'error', 'Scan rejected: not a co·bee voucher code'); vsSave(s); return showResult('invalid'); }
   var f = vsFindSecret(s, secret);
   if (!f) { vsLog(s, 'error', 'Scan rejected: voucher not found'); vsSave(s); return showResult('unknown'); }
