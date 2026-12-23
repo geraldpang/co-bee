@@ -2467,5 +2467,393 @@ document.getElementById('new-packing-modal').addEventListener('click', function(
 })();
 </script>
 
+<script>
+/* ═══ co·bee VOUCHER STORE — shared by member.html, hosting.html and vouchers.html.
+   Keep this block identical in all three files. Demo only: it lives in this
+   browser's localStorage. In production this is the server's database
+   (events → event_voucher_packages → orders → vouchers → redemptions). ═══ */
+var VSTORE_KEY = 'cobee_vouchers_v2';
+function vsPad(n, w) { n = String(n); while (n.length < w) n = '0' + n; return n; }
+function vsRand(n) {
+  var A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', out = '', buf = null;
+  try { buf = new Uint32Array(n); crypto.getRandomValues(buf); } catch (e) { buf = null; }
+  for (var i = 0; i < n; i++) out += A.charAt((buf ? buf[i] : Math.floor(Math.random() * 1e9)) % A.length);
+  return out;
+}
+function vsIsoDays(d) { var t = new Date(Date.now() + d * 864e5 + 8 * 3600e3); return t.toISOString().slice(0, 10); }
+function vsSeed() {
+  return {
+    v: 2, nextOrderNo: 31, orders: [], log: [{ t: Date.now(), type: 'setup', text: 'Demo loaded with 3 voucher events' }], demo3: true, demo4: true,
+    events: [
+      { id: 've1', code: 'MLV', title: 'Meal of Hope — Chicken Rice Voucher',
+        desc: 'A simple meal, a meaningful gift. Buy meal vouchers for yourself or someone you care about, and redeem them at Sunrise Café & Bistro.\n\nEach voucher is one meal. Use them one at a time — on the same visit or on different days.',
+        merchant: 'Sunrise Café & Bistro', redeemAt: '1 Punggol Drive #01-06, One Punggol', host: 'Minh Cong', group: 'M6 group',
+        salesOpen: vsIsoDays(-21), salesClose: vsIsoDays(40), validTill: '2027-03-31', pin: '4826', mgrPin: '246810', buys: 18, color: 'pink', redeemMode: 'passcode',
+        tnc: ['Valid for in-store dining only', 'Show the voucher (a screenshot is fine) at the counter', 'Not exchangeable for cash or other items', 'Each voucher can be redeemed once', 'Takeaway: S$0.30 per container, charged at redemption'],
+        packages: [
+          { id: 'k1', name: 'Chicken Rice + Drink', desc: '1 plate of chicken rice and 1 drink', price: 5.8, orig: 7.5, qty: 300, sold: 46, tnc: '' },
+          { id: 'k2', name: 'Laksa + Drink', desc: '1 bowl of laksa and 1 drink', price: 6.8, orig: 8.5, qty: 150, sold: 12, tnc: 'Available from 11AM daily' }
+        ] },
+      { id: 've2', code: 'SPP', title: 'Sunrise Pilates in the Park',
+        desc: 'Prepay for an outdoor mat Pilates class led by a certified instructor. Mats provided — just bring water.',
+        merchant: 'Sunrise Pilates', redeemAt: 'Fort Canning Green', host: 'Minh Cong', group: 'M6 group',
+        salesOpen: vsIsoDays(-7), salesClose: vsIsoDays(20), validTill: vsIsoDays(60), pin: '4826', mgrPin: '246810', buys: 7, color: 'amber', redeemMode: 'scan',
+        tnc: ['Show your voucher to the instructor before class', 'Not exchangeable for cash', 'Each voucher can be redeemed once'],
+        packages: [
+          { id: 'k1', name: 'Mat Pilates Class (60 min)', desc: 'Beginner-friendly, all levels', price: 28, orig: 35, qty: 20, sold: 7, tnc: '' },
+          { id: 'k2', name: 'Cold-pressed Juice', desc: 'One 350ml bottle after class', price: 6.5, orig: 0, qty: 50, sold: 12, tnc: '' }
+        ] },
+      VS_SEED_VE3()
+    ]
+  };
+}
+// Third sample event: the buyer slides to redeem (no QR)
+function VS_SEED_VE3() {
+  return { id: 've3', code: 'KKT', title: 'Kopi & Kaya Toast Breakfast Set',
+    desc: 'Start the day right: a breakfast set of kaya toast, two soft-boiled eggs and kopi or teh. Buy a few and use them one morning at a time.',
+    merchant: 'Ah Seng Kopitiam', redeemAt: '681 Punggol Drive #01-02, Oasis Terraces', host: 'Minh Cong', group: 'M6 group',
+    salesOpen: vsIsoDays(-5), salesClose: vsIsoDays(30), validTill: vsIsoDays(90), pin: '4826', mgrPin: '246810', buys: 11, color: 'white', redeemMode: 'self',
+    tnc: ['Valid 7AM–11AM daily', 'Slide to redeem only at the counter, in front of staff', 'Not exchangeable for cash', 'Each voucher can be redeemed once'],
+    packages: [
+      { id: 'k1', name: 'Kaya Toast Set', desc: 'Kaya toast, 2 soft-boiled eggs, kopi or teh', price: 4.2, orig: 5.6, qty: 200, sold: 23, tnc: '' }
+    ] };
+}
+// One paid sample order per sample event, so all three ways to redeem can be tried straight away
+function vsSeedOne(s, eventId, price) {
+  var o = { id: 'vo' + vsRand(8), orderNo: s.nextOrderNo++, eventId: eventId, buyer: 'Minh Cong', email: 'minhcong@email.com', items: { k1: 1 },
+    amount: price, paidVia: 'PayNow', paidOn: '', ref: 'sp-no' + (s.nextOrderNo - 1), status: 'pending', vouchers: [], emails: [], createdAt: Date.now() - 2 * 864e5 };
+  s.orders.push(o); vsIssue(s, o); o.emails[0].at = o.createdAt + 3600e3;
+}
+function vsSeedOrders(s) { vsSeedOne(s, 've1', 5.8); vsSeedOne(s, 've2', 28); vsSeedOne(s, 've3', 4.2); return s; }
+// Older demo data: random 8-digit voucher numbers in place of the sequential ones, and a manager passcode for the sample events
+function vsUpgrade4(s) {
+  s.orders.forEach(function (o) {
+    var map = {};
+    o.vouchers.forEach(function (x) { if (!/^\d{4}-\d{4}$/.test(x.no)) { var nn = vsNewNo(s); map[x.no] = nn; x.no = nn; } });
+    (o.emails || []).forEach(function (e) { ['nos', 'remaining'].forEach(function (k) { if (e[k]) e[k] = e[k].map(function (n) { return map[n] || n; }); }); });
+  });
+  ['ve1', 've2', 've3'].forEach(function (id) { var e = vsEvent(s, id); if (e && !e.mgrPin) e.mgrPin = '246810'; });
+  s.demo4 = true; vsSave(s); return s;
+}
+// Older demo data (2 sample events): give each sample event its own way to redeem and add the third
+function vsUpgrade3(s) {
+  var e1 = vsEvent(s, 've1'), e2 = vsEvent(s, 've2');
+  if (e1 && !e1.redeemMode) e1.redeemMode = 'passcode';
+  if (e2 && (!e2.redeemMode || e2.redeemMode === 'passcode')) e2.redeemMode = 'scan';
+  if (!vsEvent(s, 've3')) s.events.push(VS_SEED_VE3()); else if (!vsEvent(s, 've3').pin) vsEvent(s, 've3').pin = '4826';
+  ['ve1', 've3'].forEach(function (id) { if (vsEvent(s, id) && !s.orders.some(function (o) { return o.eventId === id && o.status === 'paid'; })) vsSeedOne(s, id, id === 've1' ? 5.8 : 4.2); });
+  s.demo3 = true; vsSave(s); return s;
+}
+// Voucher event card colours — the host picks one in event creation (Voucher settings)
+var VS_COLORS = {
+  amber: { name: 'Amber', bg: '#FEF2DC', bd: '#F3D39C', bn: '#FBE3B8', fg: '#B86E0A', tx: '#854F0B' },
+  pink:  { name: 'Blush', bg: '#FBEAF0', bd: '#F4C0D1', bn: '#F6D3DF', fg: '#993556', tx: '#993556' },
+  lilac: { name: 'Lilac', bg: '#F3E9FA', bd: '#D9BEEA', bn: '#E7D3F3', fg: '#8E44AD', tx: '#8E44AD' },
+  blue:  { name: 'Sky',   bg: '#E6F1FB', bd: '#B5D4F4', bn: '#CFE3F7', fg: '#185FA5', tx: '#0C447C' },
+  sage:  { name: 'Sage',  bg: '#EAF3DE', bd: '#C0DD97', bn: '#D8EAC2', fg: '#3B6D11', tx: '#27500A' },
+  white: { name: 'White', bg: '#FFFFFF', bd: '#E0DFD8', bn: '#E0F5F5', fg: '#009A97', tx: '#007A77' }
+};
+function vsColor(ev) { return VS_COLORS[ev && ev.color] || VS_COLORS.amber; }
+function vsColorVars(ev) { var c = vsColor(ev); return '--vbg:' + c.bg + ';--vbd:' + c.bd + ';--vbn:' + c.bn + ';--vfg:' + c.fg + ';--vtx:' + c.tx; }
+function vsSave(s) { try { localStorage.setItem(VSTORE_KEY, JSON.stringify(s)); } catch (e) {} }
+// Sample purchases by other members (o.other: not shown in this demo user's My Purchase)
+function vsSeedOthers(s) {
+  var day = 864e5, now = Date.now();
+  var iso = function (d) { var t = new Date(now + d * day); return t.getFullYear() + '-' + vsPad(t.getMonth() + 1, 2) + '-' + vsPad(t.getDate(), 2); };
+  var add = function (evId, buyer, email, items, daysAgo, paid) {
+    var ev = vsEvent(s, evId); if (!ev) return null;
+    var amt = 0; Object.keys(items).forEach(function (k) { var p = vsPkg(ev, k); if (p) amt += p.price * items[k]; });
+    var o = { id: 'vo' + vsRand(8), orderNo: s.nextOrderNo++, eventId: evId, buyer: buyer, email: email, items: items, amount: Math.round(amt * 100) / 100,
+      paidVia: 'PayNow', paidOn: '', ref: '', status: 'pending', vouchers: [], emails: [], createdAt: now - daysAgo * day, other: true };
+    s.orders.push(o); if (paid !== false) { vsIssue(s, o); o.emails[0].at = o.createdAt + 3600e3; }
+    return o;
+  };
+  var red = function (o, i, by, daysAgo) { var v = o.vouchers[i]; v.status = 'redeemed'; v.redemption = { ref: 'RDM-' + vsRand(4) + '-' + vsRand(4), at: now - daysAgo * day, staff: by, eventId: o.eventId, batch: 'B' + vsRand(6), batchSize: 1 }; };
+  var a = add('ve1', 'Priya Nair', 'priya.nair@example.com', { k1: 3 }, 9); if (a) { red(a, 0, 'Staff at Sunrise Café & Bistro (scanned QR)', 6); red(a, 1, 'Buyer, in front of staff (slide to redeem)', 2); }
+  var b = add('ve1', 'Alex Tan', 'alex.tan@example.com', { k1: 1, k2: 2 }, 7); if (b) { red(b, 1, 'Staff at Sunrise Café & Bistro (typed number)', 1); }
+  var c = add('ve2', 'Sarah Wong', 'sarah.wong@example.com', { k1: 2 }, 20); if (c) { c.vouchers[0].validTill = iso(5); c.vouchers[1].validTill = iso(5); }
+  var d = add('ve2', 'David Tan', 'david.tan@example.com', { k1: 1, k2: 1 }, 40); if (d) { d.vouchers.forEach(function (v) { v.validTill = iso(-3); }); }
+  var e = add('ve3', 'Janet Lee', 'janet.lee@example.com', { k1: 4 }, 5); if (e) { red(e, 0, 'Host (manual): staff forgot to scan', 3); e.vouchers[3].status = 'void'; e.vouchers[3].voidReason = 'Refunded one set'; e.vouchers[3].log = [{ at: now - 2 * day, what: 'Voided', by: 'Minh Cong (host)', why: 'Refunded one set' }]; }
+  add('ve3', 'Tom Nguyen', 'tom.nguyen@example.com', { k1: 2 }, 0.2, false);
+  s.demo5 = true; return s;
+}
+function vsLoad() {
+  try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) { if (!s.demo3) s = vsUpgrade3(s); if (!s.demo4) s = vsUpgrade4(s); if (!s.demo5) { vsSeedOthers(s); vsSave(s); } return s; } } } catch (e) {}
+  var n = vsSeedOthers(vsSeedOrders(vsSeed())); vsSave(n); return n;
+}
+function vsEvent(s, id) { for (var i = 0; i < s.events.length; i++) if (s.events[i].id === id) return s.events[i]; return null; }
+function vsPkg(ev, id) { for (var i = 0; i < ev.packages.length; i++) if (ev.packages[i].id === id) return ev.packages[i]; return null; }
+function vsOrder(s, id) { for (var i = 0; i < s.orders.length; i++) if (s.orders[i].id === id) return s.orders[i]; return null; }
+function vsLog(s, type, text) { s.log.push({ t: Date.now(), type: type, text: text }); if (s.log.length > 300) s.log.shift(); }
+function vsDate(iso) { if (!iso) return '—'; var p = iso.split('-'); return p[2] + '-' + p[1] + '-' + p[0]; }   // DD-MM-YYYY
+function vsDaysLeft(iso) { var end = Date.parse(iso + 'T23:59:59+08:00'); return Math.max(0, Math.ceil((end - Date.now()) / 864e5)); }
+function vsValidTill(ev, v) { return (v && v.validTill) || ev.validTill; }   // a host can extend one voucher
+function vsExpired(ev, v) { return Date.now() > Date.parse(vsValidTill(ev, v) + 'T23:59:59+08:00'); }
+function vsStatus(ev, v) { return v.status === 'active' && vsExpired(ev, v) ? 'expired' : v.status; }   // active | redeemed | expired | void
+function vsExpiringSoon(ev, v) { return vsStatus(ev, v) === 'active' && vsDaysLeft(vsValidTill(ev, v)) <= 14; }
+// The voucher QR is a web link to redeem.html: staff scan it with their phone's own camera,
+// the redeem page opens, and they confirm with the deal's passcode. The link carries only the
+// random secret — never the serial, price or passcode.
+// The redeem page in the same folder as this page (used by the in-page staff demo)
+function vsRedeemUrl(secret) {
+  var base = String(location.href).split('#')[0].split('?')[0];
+  return base.slice(0, base.lastIndexOf('/') + 1) + 'redeem.html?c=' + secret;
+}
+// Where a phone camera can open the redeem page. The private demo's own address only opens
+// in the owner's browser, so outside co-bee.pages.dev (or a local test server) the QR points there.
+var VS_PUBLIC_BASE = 'https://co-bee.pages.dev/';
+function vsPublicRedeemUrl(secret) {
+  var h = location.hostname || '';
+  if (/^https?:$/.test(location.protocol) && /(^|\.)co-bee\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(h)) return vsRedeemUrl(secret);
+  return VS_PUBLIC_BASE + 'redeem.html?c=' + secret;
+}
+// Redemption report for one event (merchant opens it with the staff passcode)
+function vsReportUrl(eventId) {
+  var r = vsPublicRedeemUrl('X');
+  return r.slice(0, r.lastIndexOf('/') + 1) + 'report.html?e=' + encodeURIComponent(eventId);
+}
+// Demo without a server: the link also carries the voucher's details (never the passcode),
+// so a phone that didn't buy the voucher can still show and redeem it.
+function vsB64e(str) { return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function vsB64d(str) { str = String(str).replace(/-/g, '+').replace(/_/g, '/'); while (str.length % 4) str += '='; return decodeURIComponent(escape(atob(str))); }
+function vsSnapshot(f) {
+  var p = vsPkg(f.event, f.voucher.pkgId) || {};
+  return vsB64e(JSON.stringify({ e: f.event.id, t: f.event.title, m: f.event.merchant, a: f.event.redeemAt || '', r: vsMode(f.event), v: f.event.validTill,
+    k: f.voucher.pkgId, p: p.name || '', x: p.desc || '', n: f.voucher.no, b: f.order.buyer }));
+}
+function vsQrPayload(v) {
+  var url = vsPublicRedeemUrl(v.secret), f = vsFindSecret(vsLoad(), v.secret);
+  return f ? url + '&d=' + vsSnapshot(f) : url;
+}
+// On a phone that doesn't have the voucher: add it to this phone's store from the link's details
+function vsImportFromLink(s, href) {
+  var sec = vsSecretFrom(href), m = /[?&]d=([A-Za-z0-9_-]+)/.exec(String(href)), d;
+  if (!sec || !m || vsFindSecret(s, sec)) return false;
+  try { d = JSON.parse(vsB64d(m[1])); } catch (e) { return false; }
+  if (!d || !d.n || !d.k) return false;
+  var ev = vsEvent(s, d.e);
+  if (!ev) {
+    ev = { id: d.e || ('vx' + sec), code: '', title: d.t || 'Voucher', merchant: d.m || '', redeemAt: d.a || '', redeemMode: VS_MODES[d.r] ? d.r : 'passcode',
+      validTill: d.v || '', host: '', group: '', pin: '', tnc: [], packages: [], demoLink: true, buys: 0 };
+    s.events.push(ev);
+  }
+  if (!vsPkg(ev, d.k)) ev.packages.push({ id: d.k, name: d.p || 'Voucher', desc: d.x || '', price: 0, orig: 0, qty: 0, sold: 0, tnc: '' });
+  s.orders.push({ id: 'ox' + sec, eventId: ev.id, orderNo: 0, buyer: d.b || 'Customer', items: {}, amount: 0, paidVia: '', status: 'paid', emails: [], demoLink: true,
+    vouchers: [{ id: 'vx' + sec, no: d.n, pkgId: d.k, secret: sec, status: 'active', redemption: null }] });
+  vsLog(s, 'scan', 'Voucher ' + d.n + ' opened from its QR link on this phone (demo)');
+  return true;
+}
+// How the host chose to redeem this event's vouchers:
+//   scan     — merchant scans the QR and taps Confirm
+//   passcode — merchant scans the QR and types the staff passcode (default)
+//   self     — buyer slides Redeem on their own voucher in front of staff
+var VS_MODES = {
+  scan:     { name: 'Merchant scans and confirms',
+              steps: ['At {merchant}, show the voucher\'s QR code to the staff.', 'Staff will scan it and your voucher will be redeemed and marked as used.'] },
+  passcode: { name: 'Merchant scans and enters a passcode',
+              steps: ['At {merchant}, show the voucher\'s QR code to the staff.', 'Staff will scan it and your voucher will be redeemed and marked as used.'] },
+  self:     { name: 'Buyer redeems from the voucher',
+              steps: ['At {merchant}, open the voucher in My Purchase when you\'re at the counter.', 'In front of the staff, slide to redeem, then show them the green Redeemed screen.'] }
+};
+// The 4 "How it works" steps for an event (plain text; {merchant} filled in)
+function vsHowSteps(ev) {
+  var who = (ev && ev.merchant) || 'the shop';
+  return ['Select your vouchers and pay.',
+          'Once payment is confirmed, your e-vouchers will be in My Purchase and a copy sent to your email. Each voucher has its own QR code.',
+          'At ' + who + ', show the voucher\'s QR code to the staff. They scan it and your voucher is redeemed.',
+          'If the QR won\'t scan, tap Redeem on my phone and slide to redeem in front of the staff.'];
+}
+function vsMode(ev) { var m = ev && ev.redeemMode; return m === 'scan' || m === 'passcode' ? m : (m === 'self' ? 'scan' : 'passcode'); }
+function vsSecretFrom(text) {   // a scanned link (or an older COBEE1. code) → the secret
+  text = String(text || '').trim();
+  var m = /[?&#]c=([A-Z0-9]{6,16})(?![A-Za-z0-9])/.exec(text); if (m) return m[1];
+  return text.indexOf('COBEE1.') === 0 ? text.slice(7) : null;
+}
+// Mark one voucher redeemed and email the buyer their balance. Production: one atomic server call.
+// Unused vouchers of the same kind in the scanned voucher's order (the scanned one first)
+function vsSameUnused(f) {
+  var list = [f.voucher].filter(function (x) { return vsStatus(f.event, x) === 'active'; });
+  f.order.vouchers.forEach(function (x) { if (x !== f.voucher && x.pkgId === f.voucher.pkgId && vsStatus(f.event, x) === 'active') list.push(x); });
+  return list;
+}
+// Redeem the scanned voucher plus (count - 1) more unused ones of the same kind from its order.
+// Never more than are unused; each voucher gets its own reference; one email to the buyer.
+function vsRedeemMany(s, f, count, by) {
+  var pool = vsSameUnused(f), n = Math.max(1, Math.min(count || 1, pool.length)), at = Date.now(), batch = 'B' + vsRand(6), refs = [], nos = [];
+  pool.slice(0, n).forEach(function (x) {
+    var ref = 'RDM-' + vsRand(4) + '-' + vsRand(4);
+    x.status = 'redeemed';
+    x.redemption = { ref: ref, at: at, staff: by, eventId: f.event.id, batch: batch, batchSize: n };
+    refs.push(ref); nos.push(x.no);
+  });
+  var o = f.order, remaining = o.vouchers.filter(function (x) { return vsStatus(f.event, x) === 'active'; }).map(function (x) { return x.no; });
+  o.emails.push({ type: 'redeemed', at: at, nos: nos, ref: refs[0], refs: refs, left: remaining.length, remaining: remaining });
+  vsLog(s, 'redeem', 'Redeemed ' + n + ' × ' + vsPkg(f.event, f.voucher.pkgId).name + ' (' + nos.join(', ') + ') by ' + by + ' — ' + remaining.length + ' left; buyer emailed');
+  return { batch: batch, refs: refs, nos: nos, count: n, left: remaining.length };
+}
+function vsRedeem(s, f, by) { return vsRedeemMany(s, f, 1, by).refs[0]; }
+// Issue one voucher per unit bought. Production: only after the payment is verified server-side.
+// Voucher number: 8 random digits (shown as 1234-5678), never in sequence, unique in the store
+function vsNewNo(s) {
+  var used = {}; s.orders.forEach(function (o) { o.vouchers.forEach(function (x) { used[x.no] = 1; }); });
+  for (var t = 0; t < 50; t++) {
+    var d = '', b = new Uint32Array(8);
+    try { crypto.getRandomValues(b); } catch (e) { for (var i = 0; i < 8; i++) b[i] = Math.floor(Math.random() * 1e9); }
+    for (var j = 0; j < 8; j++) d += String(b[j] % 10);
+    if (d.charAt(0) === '0') d = String(1 + (b[0] % 9)) + d.slice(1);
+    var no = d.slice(0, 4) + '-' + d.slice(4);
+    if (!used[no]) return no;
+  }
+  return no;
+}
+// Report and anywhere a list is shown: hide all but the last 4 digits
+function vsMaskNo(no) { var d = String(no || ''); return '••••-' + d.slice(-4); }
+function vsIssue(s, order) {
+  var ev = vsEvent(s, order.eventId), n = 0;
+  order.vouchers = [];
+  Object.keys(order.items).forEach(function (pid) {
+    for (var i = 0; i < order.items[pid]; i++) {
+      n++;
+      order.vouchers.push({ id: 'vc' + vsRand(10), no: vsNewNo(s), secret: vsRand(8), pkgId: pid, status: 'active', redemption: null });
+    }
+  });
+  order.status = 'paid';
+  order.emails.push({ type: 'issued', at: Date.now() });
+  vsLog(s, 'issue', n + ' voucher' + (n === 1 ? '' : 's') + ' issued for order #' + order.orderNo + ' (' + ev.title + ') — emailed to ' + order.buyer);
+}
+// QR won't scan: staff type the voucher number printed under it (spaces and case ignored)
+function vsFindNo(s, text) {
+  var t = String(text || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (t.length < 6) return null;
+  for (var i = 0; i < s.orders.length; i++) {
+    var o = s.orders[i];
+    for (var j = 0; j < o.vouchers.length; j++) if (String(o.vouchers[j].no).toUpperCase().replace(/[^A-Z0-9]/g, '') === t) return { order: o, voucher: o.vouchers[j], event: vsEvent(s, o.eventId) };
+  }
+  return null;
+}
+function vsFindSecret(s, secret) {
+  for (var i = 0; i < s.orders.length; i++) {
+    var o = s.orders[i];
+    for (var j = 0; j < o.vouchers.length; j++) if (o.vouchers[j].secret === secret) return { order: o, voucher: o.vouchers[j], event: vsEvent(s, o.eventId) };
+  }
+  return null;
+}
+function vsLeft(ev, o) { return o.vouchers.filter(function (v) { return vsStatus(ev, v) === 'active'; }).length; }
+/* ═══ end co·bee VOUCHER STORE ═══ */
+
+/* ═══ Voucher events in Hosted Events ═══
+   Voucher events are listed as ordinary hosted events: same card, same event
+   page, same table and dropdown. What differs:
+   · a ticket icon beside the title; Sales close / Valid till / Redeem at
+   · on the event page: Valid till in the header, a Vouchers button, and the
+     Qty column shows redeemed/qty — "Redeemed (2/2)" once all are used
+   · the Filter has an E-voucher option */
+var HE_TICKET = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4z"/><line x1="13" y1="5" x2="13" y2="7"/><line x1="13" y1="11" x2="13" y2="13"/><line x1="13" y1="17" x2="13" y2="19"/></svg>';
+function heEsc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function heDays(d) { var t = new Date(d).getTime() + 86399999; return isNaN(t) ? null : Math.ceil((t - Date.now()) / 864e5); }
+function heWhen(ms) { var d = new Date(ms), m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; return ('0' + d.getDate()).slice(-2) + ' ' + m[d.getMonth()] + ' ' + d.getFullYear() + ', ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+function heChip(el) {
+  if (!el || el.querySelector('.he-vch-chip')) return;
+  var c = document.createElement('span');
+  c.className = 'od-gateway-chip card-chip he-vch-chip'; c.title = 'E-voucher event'; c.setAttribute('aria-label', 'E-voucher event');
+  c.innerHTML = HE_TICKET; el.appendChild(c);
+}
+// Builds orderEventData entries and cards from the shared voucher store
+function heVoucherEvents() {
+  var s = vsLoad();
+  document.querySelectorAll('[data-he-voucher]').forEach(function (el) { el.remove(); });
+  var tileTpl = document.querySelector('#tile-view .event-card[data-title]'), listTpl = document.querySelector('#list-view .hlc[data-title]');
+  s.events.slice().reverse().forEach(function (ev) {
+    var orders = s.orders.filter(function (o) { return o.eventId === ev.id; });
+    var days = heDays(ev.salesClose), valid = vsValidTill(ev), vdays = heDays(valid), closed = days !== null && days < 0;
+    var close = vsDate(ev.salesClose), till = vsDate(valid);
+    orderEventData[ev.title] = {
+      voucher: true, eventId: ev.id, closing: close, collection: till,
+      closingNote: closed ? 'Closed' : 'Closing in ' + days + ' day' + (days === 1 ? '' : 's'),
+      deliveryNote: vdays === null || vdays < 0 ? 'Vouchers expired' : 'Valid for ' + vdays + ' day' + (vdays === 1 ? '' : 's'),
+      noteState: closed ? 'expired' : days <= 3 ? 'closing' : '',
+      orders: orders.map(function (o) {
+        var items = Object.keys(o.items).map(function (k) { var p = vsPkg(ev, k); return { name: p ? p.name : 'Voucher', price: p ? p.price : 0, qty: o.items[k] }; });
+        return { name: o.buyer, price: o.amount, status: o.status === 'paid' ? 'paid' : 'unpaid', ref: 'Order #' + o.orderNo, email: o.email || '', phone: o.phone || '',
+          orderedOn: heWhen(o.createdAt), items: items, note: '', heOrder: o.id };
+      })
+    };
+    var buys = (ev.buys || 0) + orders.length;
+    function fill(card, k) {
+      card.setAttribute('data-title', ev.title); card.setAttribute('data-he-voucher', ev.id); card.style.display = '';
+      var badge = card.querySelector('.et-buy-badge, .hlc-buy-badge'); if (badge) badge.textContent = buys + ' BUY';
+      var st = card.querySelector('.et-closing, .et-status-badge, .hlc-status');
+      if (st) { st.className = k === 'et' ? 'et-closing' + (closed ? ' expired' : '') : 'hlc-status'; st.textContent = orderEventData[ev.title].closingNote; }
+      var t = card.querySelector('.' + k + '-title'); if (t) { t.textContent = ev.title; heChip(t); }
+      var d = card.querySelector('.' + k + '-desc'); if (d) d.textContent = ev.desc || '';
+      var g = card.querySelector('.' + k + '-info-grid');
+      if (g) g.innerHTML = [['Sales close:', close], ['Valid till:', till], ['Redeem at:', ev.merchant || ev.redeemAt || '—']].map(function (r) {
+        return '<span class="' + k + '-info-lbl">' + r[0] + '</span><span class="' + k + '-info-val">' + heEsc(r[1]) + '</span>'; }).join('');
+      var links = card.querySelector('.et-link-indicator, .hlc-link-indicator'); if (links) links.parentNode.style.visibility = (ev.links && ev.links.length) ? '' : 'hidden';
+      card.querySelectorAll('[onclick*="openShareTemplateMenu"]').forEach(function (b) { b.setAttribute('onclick', "event.stopPropagation();openShareTemplateMenu(this,'" + ev.title.replace(/'/g, "\\'") + "')"); });
+    }
+    if (tileTpl) { var a = tileTpl.cloneNode(true); fill(a, 'et'); tileTpl.parentNode.insertBefore(a, tileTpl.parentNode.querySelector('.event-card[data-title]:not([data-he-voucher])')); }
+    if (listTpl) { var b = listTpl.cloneNode(true); fill(b, 'hlc'); listTpl.parentNode.insertBefore(b, listTpl.parentNode.querySelector('.hlc[data-title]:not([data-he-voucher])')); }
+  });
+}
+// Event page: same view, a few voucher fields
+var _heOpenOrderDetail = openOrderDetail;
+openOrderDetail = function (el) {
+  var title = el.dataset.title || el.getAttribute('data-title'), d = orderEventData[title], v = !!(d && d.voucher);
+  _heOpenOrderDetail(el);
+  var wrap = document.getElementById('od-collection-wrap');
+  if (wrap && wrap.firstChild && wrap.firstChild.nodeType === 3) wrap.firstChild.nodeValue = wrap.firstChild.nodeValue.replace(v ? 'Collection:' : 'Valid till:', v ? 'Valid till:' : 'Collection:');
+  var sub = wrap && wrap.parentNode; if (sub && sub.firstChild && sub.firstChild.nodeType === 3) sub.firstChild.nodeValue = sub.firstChild.nodeValue.replace(v ? 'Closing:' : 'Sales close:', v ? 'Sales close:' : 'Closing:');
+  var btn = document.getElementById('he-vch-btn');
+  if (!btn) {
+    btn = document.createElement('button'); btn.id = 'he-vch-btn'; btn.className = 'btn secondary';
+    btn.innerHTML = HE_TICKET + 'Vouchers';
+    btn.title = 'See every voucher of this event in Voucher Management';
+    document.querySelector('.od-actions').appendChild(btn);
+  }
+  btn.style.display = v ? '' : 'none';
+  btn.onclick = function () { heGo('voucher-management.html?event=' + d.eventId); };
+  heQty();
+};
+// Qty column: redeemed / qty, "Redeemed (2/2)" once all are used
+function heQty() {
+  var d = orderEventData[odCurrentEventKey], v = !!(d && d.voucher);
+  var th = document.querySelector('#order-detail-view thead th:nth-child(3)'); if (th) th.textContent = v ? 'Redeemed/Qty' : 'Qty';
+  if (!v) return;
+  var s = vsLoad(), ev = vsEvent(s, d.eventId);
+  odCurrentOrders.forEach(function (row, i) {
+    var o = vsOrder(s, row.heOrder), cell = document.querySelector('#od-row-' + i + ' .od-qty-cell'); if (!o || !cell) return;
+    var qty = Object.keys(o.items).reduce(function (t, k) { return t + o.items[k]; }, 0);
+    var red = o.vouchers.filter(function (x) { return x.status === 'redeemed'; }).length;
+    cell.innerHTML = red === qty && qty ? '<span style="color:var(--teal-dark);font-weight:600;">Redeemed (' + red + '/' + qty + ')</span>' : red + '/' + qty;
+    cell.title = red + ' of ' + qty + ' voucher' + (qty === 1 ? '' : 's') + ' redeemed';
+  });
+}
+function heGo(src) { if (window.parent && window.parent !== window && window.parent.navigate) window.parent.navigate(src); else location.href = src; }
+// Filter: E-voucher
+(function () {
+  var menu = document.getElementById('filter-menu'), all = menu && menu.querySelector('[data-filter="all"]');
+  if (!all) return;
+  var it = all.cloneNode(true);
+  it.setAttribute('data-filter', 'voucher'); it.setAttribute('onclick', "setFilter('voucher')"); it.classList.remove('filter-active');
+  it.style.background = ''; it.style.color = '#1a1a18';
+  var tick = it.querySelector('span'); it.textContent = 'E-voucher'; if (tick) { tick.style.display = 'none'; it.appendChild(tick); }
+  menu.appendChild(it);
+})();
+var _heSetFilter = setFilter;
+setFilter = function (f) {
+  _heSetFilter(f === 'voucher' ? 'all' : f);
+  if (f !== 'voucher') return;
+  document.querySelectorAll('.filter-item').forEach(function (item) {
+    var on = item.dataset.filter === 'voucher', t = item.querySelector('span');
+    if (t) t.style.display = on ? 'inline' : 'none'; item.style.background = on ? '#f5fafa' : ''; item.style.color = on ? '#009A97' : '#1a1a18';
+  });
+  var b = document.getElementById('filter-btn'), svg = b.querySelector('svg'); b.innerHTML = (svg ? svg.outerHTML : '') + ' E-voucher';
+  document.querySelectorAll('.card-grid .event-card, #list-view .hlc[data-title]').forEach(function (c) { c.style.display = c.hasAttribute('data-he-voucher') ? '' : 'none'; });
+};
+heVoucherEvents();
+window.addEventListener('storage', function (e) { if (e.key === VSTORE_KEY) { heVoucherEvents(); if (document.getElementById('order-detail-view').style.display === 'block') heQty(); } });
+/* ═══ end voucher events ═══ */
+</script>
 </body>
 </html>
