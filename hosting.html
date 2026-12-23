@@ -4441,7 +4441,13 @@ publishEvent = function () {
 var PREMIUM_KEY = 'cobee_dev_premium_host';
 var IS_PREMIUM = (function () {
   try { var v = localStorage.getItem(PREMIUM_KEY); if (v === '1' || v === '0') return v === '1'; } catch (e) {}
-  try { return window.parent !== window && !!window.parent.document.getElementById('tab-vouchers'); } catch (e) { return false; }
+  // Inside a Premium group's portal (its group switcher reads "Premium")
+  try {
+    if (window.parent === window) return false;
+    var subs = window.parent.document.querySelectorAll('.drawer-group-sub, .gsw-sub');
+    for (var i = 0; i < subs.length; i++) if (/premium/i.test(subs[i].textContent)) return true;
+    return false;
+  } catch (e) { return false; }
 })();
 function applyPremium() {
   var t = document.getElementById('dev-premium-toggle');
