@@ -35,6 +35,11 @@ html, body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
 .ref { display:inline-block; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:16px; font-weight:700; background:var(--sand); border-radius:8px; padding:6px 12px; margin:10px 0 2px; }
 .clock { font-size:30px; font-weight:800; font-variant-numeric:tabular-nums; margin-top:6px; color:var(--teal-dark); }
 .foot { text-align:center; font-size:11px; color:var(--mid); margin-top:8px; line-height:1.5; }
+  .step { display:flex; align-items:center; justify-content:center; gap:18px; margin:10px 0 4px; }
+  .step button { width:44px; height:44px; border-radius:50%; border:1px solid var(--border); background:white; font-size:22px; color:var(--teal-dark); cursor:pointer; font-family:inherit; }
+  .step button:disabled { opacity:.35; cursor:default; }
+  .step b { font-size:28px; min-width:40px; text-align:center; }
+  .many li { font-family:ui-monospace,Menlo,monospace; font-size:13px; padding:2px 0; }
 </style>
 </head>
 <body>
@@ -208,27 +213,41 @@ var VS_MODES = {
 };
 // The 4 "How it works" steps for an event (plain text; {merchant} filled in)
 function vsHowSteps(ev) {
-  var m = vsMode(ev), who = (ev && ev.merchant) || 'the shop';
+  var who = (ev && ev.merchant) || 'the shop';
   return ['Select your vouchers and pay.',
-          'Once payment is confirmed, your e-vouchers will be in My Purchase and a copy sent to your email.' + (m === 'self' ? '' : ' Each voucher has its own QR code.')]
-    .concat(VS_MODES[m].steps.map(function (s) { return s.replace('{merchant}', who); }));
+          'Once payment is confirmed, your e-vouchers will be in My Purchase and a copy sent to your email. Each voucher has its own QR code.',
+          'At ' + who + ', show the voucher\'s QR code to the staff. They scan it and your voucher is redeemed.',
+          'If the QR won\'t scan, tap Redeem on my phone and slide to redeem in front of the staff.'];
 }
-function vsMode(ev) { return VS_MODES[ev && ev.redeemMode] ? ev.redeemMode : 'passcode'; }
+function vsMode(ev) { var m = ev && ev.redeemMode; return m === 'scan' || m === 'passcode' ? m : (m === 'self' ? 'scan' : 'passcode'); }
 function vsSecretFrom(text) {   // a scanned link (or an older COBEE1. code) → the secret
   text = String(text || '').trim();
   var m = /[?&#]c=([A-Z0-9]{6,16})(?![A-Za-z0-9])/.exec(text); if (m) return m[1];
   return text.indexOf('COBEE1.') === 0 ? text.slice(7) : null;
 }
 // Mark one voucher redeemed and email the buyer their balance. Production: one atomic server call.
-function vsRedeem(s, f, by) {
-  var v = f.voucher, o = f.order, ref = 'RDM-' + vsRand(4) + '-' + vsRand(4);
-  v.status = 'redeemed';
-  v.redemption = { ref: ref, at: Date.now(), staff: by, eventId: f.event.id };
-  var remaining = o.vouchers.filter(function (x) { return vsStatus(f.event, x) === 'active'; }).map(function (x) { return x.no; });
-  o.emails.push({ type: 'redeemed', at: Date.now(), nos: [v.no], ref: ref, left: remaining.length, remaining: remaining });
-  vsLog(s, 'redeem', 'Redeemed ' + v.no + ' (' + vsPkg(f.event, v.pkgId).name + ') by ' + by + ' — ref ' + ref + ', ' + remaining.length + ' left; buyer emailed');
-  return ref;
+// Unused vouchers of the same kind in the scanned voucher's order (the scanned one first)
+function vsSameUnused(f) {
+  var list = [f.voucher].filter(function (x) { return vsStatus(f.event, x) === 'active'; });
+  f.order.vouchers.forEach(function (x) { if (x !== f.voucher && x.pkgId === f.voucher.pkgId && vsStatus(f.event, x) === 'active') list.push(x); });
+  return list;
 }
+// Redeem the scanned voucher plus (count - 1) more unused ones of the same kind from its order.
+// Never more than are unused; each voucher gets its own reference; one email to the buyer.
+function vsRedeemMany(s, f, count, by) {
+  var pool = vsSameUnused(f), n = Math.max(1, Math.min(count || 1, pool.length)), at = Date.now(), batch = 'B' + vsRand(6), refs = [], nos = [];
+  pool.slice(0, n).forEach(function (x) {
+    var ref = 'RDM-' + vsRand(4) + '-' + vsRand(4);
+    x.status = 'redeemed';
+    x.redemption = { ref: ref, at: at, staff: by, eventId: f.event.id, batch: batch, batchSize: n };
+    refs.push(ref); nos.push(x.no);
+  });
+  var o = f.order, remaining = o.vouchers.filter(function (x) { return vsStatus(f.event, x) === 'active'; }).map(function (x) { return x.no; });
+  o.emails.push({ type: 'redeemed', at: at, nos: nos, ref: refs[0], refs: refs, left: remaining.length, remaining: remaining });
+  vsLog(s, 'redeem', 'Redeemed ' + n + ' × ' + vsPkg(f.event, f.voucher.pkgId).name + ' (' + nos.join(', ') + ') by ' + by + ' — ' + remaining.length + ' left; buyer emailed');
+  return { batch: batch, refs: refs, nos: nos, count: n, left: remaining.length };
+}
+function vsRedeem(s, f, by) { return vsRedeemMany(s, f, 1, by).refs[0]; }
 // Issue one voucher per unit bought. Production: only after the payment is verified server-side.
 // Voucher number: 8 random digits (shown as 1234-5678), never in sequence, unique in the store
 function vsNewNo(s) {
@@ -288,7 +307,7 @@ function vsLeft(ev, o) { return o.vouchers.filter(function (v) { return vsStatus
    server looks the secret up and checks the passcode.
    ============================================================ */
 var MAX_TRIES = 5, LOCK_MS = 30000;
-var UI = { fails: 0, lockedUntil: 0, err: '', done: null, clock: null, sec: null, manual: false, findErr: '', typed: false };
+var UI = { fails: 0, lockedUntil: 0, err: '', done: null, clock: null, sec: null, manual: false, findErr: '', typed: false, count: 1, countFor: null, confirmMany: false };
 var IC = {
   ok: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
   warn: '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
@@ -312,9 +331,30 @@ function details(f) {
 function result(cls, icon, title, body) {
   return '<div class="card result ' + cls + '"><div class="ric">' + icon + '</div><h1>' + title + '</h1>' + body + '</div>';
 }
+function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+function stepper(f) {
+  var n = vsSameUnused(f).length;
+  if (n <= 1) return '';
+  UI.count = Math.max(1, Math.min(UI.count, n));
+  return '<div class="card"><span class="label" style="margin:0">This order has ' + plural(n, 'unused voucher') + ' of this kind</span>'
+    + '<div style="font-weight:700;margin-top:4px">How many to redeem now?</div>'
+    + '<div class="step"><button aria-label="One fewer" onclick="setCount(-1)" ' + (UI.count <= 1 ? 'disabled' : '') + '>−</button><b>' + UI.count + '</b>'
+    + '<button aria-label="One more" onclick="setCount(1)" ' + (UI.count >= n ? 'disabled' : '') + '>+</button></div>'
+    + '<div class="foot" style="margin-top:2px">Starts at 1. Up to ' + n + ', the number unused. Ask the customer.</div></div>';
+}
+function setCount(d) {
+  var pi = document.getElementById('pass'), keep = pi ? pi.value : '';
+  UI.count += d; UI.confirmMany = false; render();
+  var p2 = document.getElementById('pass'); if (p2) p2.value = keep;
+}
+function confirmNote() { return UI.confirmMany ? '<div class="notice n-warn">Redeem ' + plural(UI.count, 'voucher') + '? This can\'t be undone. Tap again to confirm.</div>' : ''; }
+function goLabel(base) { return UI.confirmMany ? 'Yes, redeem ' + plural(UI.count, 'voucher') : (UI.count > 1 ? 'Redeem ' + plural(UI.count, 'voucher') : base); }
+// More than 3 at once asks once more before redeeming
+function needsConfirm() { if (UI.count > 3 && !UI.confirmMany) { UI.confirmMany = true; return true; } return false; }
 function render() {
   if (UI.clock) { clearInterval(UI.clock); UI.clock = null; }
   var view = document.getElementById('view'), sec = secret(), s = vsLoad(), f = sec ? vsFindSecret(s, sec) : null, h;
+  if (UI.countFor !== sec) { UI.countFor = sec; UI.count = 1; UI.confirmMany = false; }
   if (!f && (!sec || UI.manual)) {
     // No QR link (or staff chose to type): find the voucher by the number printed under its QR
     h = '<div class="card"><div class="title" style="margin-top:0">Redeem a voucher</div>'
@@ -328,11 +368,22 @@ function render() {
     h = result('bad', IC.x, 'Voucher not found', '<div class="muted">This link doesn\'t match a co·bee voucher. Ask the customer to open the voucher again from their email or My Purchase.</div>'
       + '<div class="notice n-warn" style="text-align:left">Demo: vouchers are kept in the browser they were bought in, so open this page on the same device.</div>'
       + '<button class="btn" style="background:white;color:var(--teal-dark);border:1px solid var(--border)" onclick="UI.manual=true;render()">Type the voucher number instead</button>');
-  } else if (UI.done && f.voucher.status === 'redeemed' && f.voucher.redemption.ref === UI.done) {
-    var r = f.voucher.redemption;
-    h = result('ok', IC.ok, 'Voucher redeemed', '<div class="muted">Provide the item or service now. The customer has been emailed.</div><div class="ref">' + esc(r.ref) + '</div>'
-      + '<div class="foot">Redeemed ' + fmt(r.at) + '</div>')
-      + '<div class="card"><div class="label">' + esc(vsPkg(f.event, f.voucher.pkgId).name) + '</div>' + details(f) + '</div>' + (isDemo(f) ? DEMO_NOTE : '');
+  } else if (UI.done && f.voucher.status === 'redeemed' && f.voucher.redemption.batch === UI.done) {
+    var r = f.voucher.redemption, pn = vsPkg(f.event, f.voucher.pkgId).name;
+    var batch = f.order.vouchers.filter(function (x) { return x.redemption && x.redemption.batch === UI.done; });
+    var leftN = f.order.vouchers.filter(function (x) { return vsStatus(f.event, x) === 'active'; }).length;
+    if (batch.length === 1) {
+      h = result('ok', IC.ok, 'Voucher redeemed', '<div class="muted">Provide the item or service now. The customer has been emailed.</div><div class="ref">' + esc(r.ref) + '</div>'
+        + '<div class="foot">Redeemed ' + fmt(r.at) + '</div>');
+    } else {
+      var shown = UI.showAll ? batch : batch.slice(0, 3);
+      h = result('ok', IC.ok, plural(batch.length, 'voucher') + ' redeemed', '<div class="muted">Provide ' + batch.length + ' × ' + esc(pn) + ' now. The customer has been emailed.</div>'
+        + '<ul class="many" style="list-style:none;padding:0;margin:10px 0 0;text-align:left">' + shown.map(function (x) { return '<li>' + esc(vsMaskNo(x.no)) + ' · ' + esc(x.redemption.ref) + '</li>'; }).join('') + '</ul>'
+        + (batch.length > 3 && !UI.showAll ? '<button class="link" style="background:none;border:none;color:var(--teal-dark);font-weight:600;cursor:pointer;padding:4px 0" onclick="UI.showAll=true;render()">+ ' + (batch.length - 3) + ' more</button>' : '')
+        + '<div class="foot">Redeemed ' + fmt(r.at) + '</div>');
+    }
+    if (leftN) h += '<div class="notice n-info">' + esc(f.order.buyer || 'The customer') + ' has <b>' + plural(leftN, 'more unused voucher') + '</b> in this order.</div>';
+    h += '<div class="card"><div class="label">' + esc(pn) + '</div>' + details(f) + '</div>' + (isDemo(f) ? DEMO_NOTE : '');
   } else if (f.voucher.status === 'redeemed') {
     var r2 = f.voucher.redemption;
     h = result('warn', IC.warn, 'Already redeemed', '<div class="muted">This voucher was used on ' + fmt(r2.at) + '. Do not provide the item again.</div><div class="ref">' + esc(r2.ref) + '</div>')
@@ -350,17 +401,19 @@ function render() {
     var pc = vsPkg(f.event, f.voucher.pkgId);
     h = '<div class="card"><div class="between"><span class="label" style="margin:0">' + esc(f.event.title) + '</span><span class="pill p-ok">Unused</span></div>'
       + '<div class="title">' + esc(pc.name) + '</div>' + details(f) + '</div>'
-      + '<div class="card"><button class="btn" style="margin-top:0;" onclick="confirmScan()">Confirm redeem</button>'
+      + stepper(f) + confirmNote()
+      + '<div class="card"><button class="btn" style="margin-top:0;" onclick="confirmScan()">' + goLabel('Confirm redeem') + '</button>'
       + '<div class="foot">Tap only at the counter, after checking the voucher.<br/>Each voucher can be redeemed once.</div></div>';
   } else {
     var locked = UI.lockedUntil > Date.now(), p = vsPkg(f.event, f.voucher.pkgId);
     h = '<div class="card"><div class="between"><span class="label" style="margin:0">' + esc(f.event.title) + '</span><span class="pill p-ok">Unused</span></div>'
       + '<div class="title">' + esc(p.name) + '</div>' + details(f) + '</div>'
       + (UI.typed && vsMode(f.event) === 'scan' ? '<div class="notice n-info" style="margin-bottom:10px">Typed voucher numbers need the manager passcode.</div>' : '')
+      + stepper(f) + confirmNote()
       + '<div class="card"><label class="label" for="pass">' + IC.lock + (vsMode(f.event) === 'scan' ? 'Manager passcode' : 'Staff passcode') + '</label>'
       + '<input class="pass" id="pass" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" ' + (locked ? 'disabled' : '') + ' onkeydown="if(event.key===\'Enter\')redeem()"/>'
       + (UI.err ? '<div class="notice n-err">' + UI.err + '</div>' : '')
-      + '<button class="btn" onclick="redeem()" ' + (locked ? 'disabled' : '') + '>Redeem voucher</button>'
+      + '<button class="btn" onclick="redeem()" ' + (locked ? 'disabled' : '') + '>' + goLabel('Redeem voucher') + '</button>'
       + '<div class="foot">Only ' + esc(f.event.merchant) + (vsMode(f.event) === 'scan' ? '\'s manager has' : ' staff have') + ' the passcode.<br/>Each voucher can be redeemed once.</div></div>';
   }
   if (f && isDemo(f) && f.voucher.status !== 'redeemed') h += DEMO_NOTE;
@@ -382,7 +435,8 @@ function confirmScan() {
   var s = vsLoad(), f = vsFindSecret(s, secret());
   if (!f || vsMode(f.event) !== 'scan') { render(); return; }
   if (f.voucher.status === 'redeemed') { UI.done = null; render(); return; }
-  UI.done = vsRedeem(s, f, 'Staff at ' + f.event.merchant + ' (scanned QR)');
+  if (needsConfirm()) { render(); return; }
+  UI.done = vsRedeemMany(s, f, UI.count, 'Staff at ' + f.event.merchant + ' (scanned QR)').batch; UI.showAll = false;
   vsSave(s); render(); window.scrollTo(0, 0);
 }
 function redeem() {
@@ -407,7 +461,8 @@ function redeem() {
     }
     vsSave(s); render(); return;
   }
-  UI.done = vsRedeem(s, f, 'Staff at ' + f.event.merchant + ' (scanned QR)');
+  if (needsConfirm()) { render(); var p2 = document.getElementById('pass'); if (p2) p2.value = code; return; }
+  UI.done = vsRedeemMany(s, f, UI.count, 'Staff at ' + f.event.merchant + (UI.typed ? ' (typed number)' : ' (scanned QR)')).batch; UI.showAll = false;
   vsSave(s); render(); window.scrollTo(0, 0);
 }
 window.addEventListener('storage', function (e) { if (e.key === VSTORE_KEY) render(); });
