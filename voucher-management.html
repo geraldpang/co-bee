@@ -1068,6 +1068,11 @@ window.addEventListener('storage', function (e) { if (e.key === VSTORE_KEY) rend
 buildFilters();
 // Arriving from Order Management: voucher-management.html?order=35 shows that order's vouchers
 (function () { var m = /[?&]order=(\d+)/.exec(location.search); if (m) document.getElementById('search-input').value = '#' + m[1]; })();
+// Arriving from Hosted Events: voucher-management.html?event=ve1 shows that event's vouchers
+(function () {
+  var m = /[?&]event=([\w-]+)/.exec(location.search), i = m && document.querySelector('#ms-event .ms-panel input[value="' + m[1] + '"]');
+  if (i) { i.checked = true; msLabel('ms-event'); buildVoucherFilter(); }
+})();
 render();
 </script>
 </body>
