@@ -16,7 +16,7 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 .avatar{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,0.25);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:white;cursor:pointer;}
 .menu-btn{cursor:pointer;display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;background:rgba(255,255,255,0.15);}
 
-/* ── NAV TABS — Products + Events + My Purchase ── */
+/* ── NAV TABS — Products + Events + Vouchers + My Purchase ── */
 .nav-tabs{background:white;border-bottom:0.5px solid #e0e0e0;display:flex;justify-content:center;flex-shrink:0;z-index:90;}
 .nav-tab{padding:11px 18px;font-size:13px;color:#666;cursor:pointer;border-bottom:2px solid transparent;transition:color 0.15s,border-color 0.15s;white-space:nowrap;}
 .nav-tab.active{font-weight:500;}
@@ -108,6 +108,7 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
     <div class="nav-tabs">
       <div class="nav-tab" id="tab-products" onclick="switchGroupTab('products', this)">Products</div>
       <div class="nav-tab active" id="tab-events" onclick="switchGroupTab('all', this)">Events</div>
+      <div class="nav-tab" id="tab-vouchers" onclick="switchGroupTab('vouchers', this)">Vouchers</div>
       <div class="nav-tab" id="tab-purchase" onclick="switchGroupTab('purchase', this)">My Purchase</div>
     </div>
 
@@ -168,6 +169,10 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
     <a class="drawer-item" onclick="navigate('order-management.html')">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
       Order Management
+    </a>
+    <a class="drawer-item" onclick="navigate('voucher-management.html')">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4z"/><path d="M13 5v2M13 11v2M13 17v2"/></svg>
+      Voucher Management
     </a>
     <a class="drawer-item" onclick="navigate('products-items.html')">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
@@ -310,6 +315,15 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
       frame.contentWindow.postMessage({ type: 'switchTab', tab: tab }, '*');
     }
   }
+
+  // member.html reports tab changes it makes itself (e.g. "Go to My Purchase"
+  // after paying for vouchers), so the underline follows.
+  window.addEventListener('message', function (e) {
+    if (!e.data || e.data.type !== 'cobee-tab') return;
+    var map = { products: 'tab-products', all: 'tab-events', vouchers: 'tab-vouchers', purchase: 'tab-purchase' };
+    if (!map[e.data.tab]) return;
+    document.querySelectorAll('.nav-tab').forEach(function (t) { t.classList.toggle('active', t.id === map[e.data.tab]); });
+  });
 
   var drawerOpen = false;
   function toggleDrawer() { drawerOpen ? closeDrawer() : openDrawer(); }
