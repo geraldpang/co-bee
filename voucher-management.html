@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Voucher Management — co·bee</title>
+
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { height: 100%; }
+body { min-height: 100%; overflow-y: auto; background: #F4F6F8; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 13px; color: #1a1a18; }
+
+.page { padding: 20px 20px 40px; }
+
+/* ── PAGE HEADER ── */
+.page-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 18px; flex-wrap: wrap; gap: 12px; }
+.page-title { font-size: 22px; font-weight: 700; color: #009A97; }
+.page-subtitle { font-size: 12px; color: #888780; margin-top: 3px; }
+.header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn-outline { height: 34px; padding: 0 14px; border: 1px solid #009A97; border-radius: 8px; background: white; font-size: 12px; font-weight: 600; color: #009A97; cursor: pointer; font-family: inherit; display: flex; align-items: center; gap: 6px; transition: background 0.12s; white-space: nowrap; }
+.btn-outline:hover { background: #E0F5F5; }
+
+/* ── SEARCH ── */
+.search-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 12px; }
+.search-wrap { width: 300px; flex-shrink: 0; position: relative; }
+.search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #888780; }
+.search-input { width: 100%; height: 36px; border: 0.5px solid #D3D1C7; border-radius: 20px; padding: 0 12px 0 34px; font-size: 12px; font-family: inherit; color: #1a1a18; background: white; outline: none; }
+.search-input:focus { border-color: #009A97; }
+.search-input::placeholder { color: #B4B2A9; }
+.loading-info { font-size: 11px; color: #888780; white-space: nowrap; }
+.loading-info span { color: #009A97; font-weight: 600; }
+
+/* ── FILTERS ── */
+.filters-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.filter-select { height: 34px; border: 0.5px solid #D3D1C7; border-radius: 8px; background: white; padding: 0 28px 0 10px; font-size: 12px; font-family: inherit; color: #1a1a18; outline: none; cursor: pointer; appearance: none; background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%23888780' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; min-width: 140px; }
+.filter-select.wide { flex: 1; min-width: 200px; }
+.ms { position: relative; min-width: 150px; }
+.ms.wide { flex: 1; min-width: 200px; }
+.ms-btn { width: 100%; height: 34px; border: 0.5px solid #D3D1C7; border-radius: 8px; background: white; padding: 0 28px 0 10px; font-size: 12px; font-family: inherit; color: #1a1a18; cursor: pointer; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%23888780' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
+.ms.has-sel .ms-btn { border-color: #009A97; color: #007A77; font-weight: 600; background-color: #F3FAFA; }
+.ms-panel { display: none; position: absolute; top: 38px; left: 0; min-width: 100%; width: max-content; max-width: 340px; background: white; border: 0.5px solid #D3D1C7; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.1); padding: 6px 0 0; z-index: 50; }
+.ms.open .ms-panel { display: block; }
+.ms-opt { display: flex; align-items: center; gap: 8px; padding: 7px 14px; font-size: 12px; color: #1a1a18; cursor: pointer; }
+.ms-opt:hover { background: #F3FAFA; }
+.ms-opt input { accent-color: #009A97; margin: 0; }
+.ms-foot { display: flex; justify-content: space-between; border-top: 0.5px solid #E0DFD8; margin-top: 4px; padding: 6px 8px; }
+.ms-foot button { background: none; border: none; font-size: 11.5px; font-weight: 600; color: #009A97; cursor: pointer; font-family: inherit; padding: 4px 6px; }
+.btn-clear { height: 34px; padding: 0 12px; border: 0.5px solid #D3D1C7; border-radius: 8px; background: white; font-size: 12px; color: #888780; cursor: pointer; font-family: inherit; white-space: nowrap; }
+.btn-clear:hover { background: #FCEBEB; color: #E24B4A; border-color: #F09595; }
+
+/* ── INFO BAR ── */
+.info-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.info-hint { font-size: 11px; color: #888780; }
+.info-hint svg { vertical-align: middle; }
+.total-orders { font-size: 12px; font-weight: 600; color: #009A97; }
+
+/* ── TABS ── */
+.tabs-row { display: flex; align-items: center; gap: 20px; border-bottom: 0.5px solid #e0dfd8; margin-bottom: 14px; }
+.tab { padding: 8px 0; font-size: 12px; color: #888780; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tab.active { color: #009A97; border-bottom-color: #009A97; font-weight: 600; }
+.tab-check { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #888780; cursor: pointer; margin-left: auto; }
+.tab-check input { accent-color: #009A97; }
+
+/* ── TABLE ── */
+.table-wrap { background: white; border-radius: 10px; border: 0.5px solid #e0dfd8; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+thead { background: #FAFAF8; }
+thead tr:first-child th:first-child { border-radius: 10px 0 0 0; }
+thead tr:first-child th:last-child { border-radius: 0 10px 0 0; }
+th { padding: 10px 14px; text-align: left; font-size: 11px; font-weight: 600; color: #888780; letter-spacing: 0.04em; text-transform: uppercase; border-bottom: 0.5px solid #e0dfd8; white-space: nowrap; cursor: pointer; user-select: none; }
+.col-event { max-width: 140px; }
+.event-text { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+th:hover { color: #009A97; }
+th .sort-icon { opacity: 0.3; margin-left: 3px; }
+td { padding: 10px 14px; border-bottom: 0.5px solid #f0f0f0; vertical-align: top; font-size: 12px; }
+.price-bold { font-weight: 600; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: #FAFAF8; }
+
+/* ── BADGES ── */
+.badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; border-radius: 99px; padding: 2px 8px; white-space: nowrap; }
+/* Event status */
+.badge.open    { background: #E0F5F5; color: #007A77; }
+.badge.closed  { background: #f0f0f0; color: #888780; }
+.badge.draft   { background: #f0f0f0; color: #888780; }
+/* Payment status */
+.badge.not-paid   { background: #FCEBEB; color: #A32D2D; }
+.badge.refunded   { background: #FEF2DC; color: #BA7517; }
+.badge.pay-verified { background: #E0F5F5; color: #007A77; }
+.badge.collected  { background: #e8f5e9; color: #2e7d32; }
+.badge.gateway-paid { background: #E0F5F5; color: #007A77; cursor:pointer; transition:background 0.12s; }
+.badge.gateway-paid:hover { background: #c9ecec; }
+/* Paid (member side) — paper-clip = screenshot proof; gateway symbol = paid through the payment gateway */
+.badge.pay-paid { background: #E0F5F5; color: #007A77; cursor: pointer; transition: background 0.12s; }
+.badge.pay-paid:hover { background: #c9ecec; }
+.badge.pay-paid.via-gateway { background: #EFEBFF; color: #5B3FD6; }
+.badge.pay-paid.via-gateway:hover { background: #E2DBFF; }
+.om-net-cell { font-weight: 600; color: #007A77; white-space: nowrap; }
+.om-net-na { color: #B4B2A9; font-weight: 400; }
+/* Totals summary (same as Hosted Events) */
+.om-totals { background: #E0F5F5; border-radius: 12px; padding: 16px 20px; margin-top: 14px; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; font-size: 14px; color: #1a1a18; }
+.om-totals strong { font-weight: 700; }
+.om-totals .om-receive { padding-top: 6px; margin-top: 2px; border-top: 0.5px solid #80CCCB; }
+.om-totals .om-receive strong { color: #007A77; font-size: 16px; }
+.om-totals-note { font-size: 11px; color: #888780; }
+/* Purchase breakdown + buyer card pop-ups */
+.om-modal { background: white; border-radius: 14px; width: 420px; max-width: calc(100vw - 32px); max-height: 86vh; display: flex; flex-direction: column; box-shadow: 0 8px 32px rgba(0,0,0,0.15); overflow: hidden; }
+.om-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 20px; border-bottom: 0.5px solid #e0dfd8; font-size: 15px; font-weight: 600; color: #009A97; }
+.om-modal-head span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.om-modal-head button { background: none; border: none; cursor: pointer; color: #888780; font-size: 20px; line-height: 1; }
+.om-modal-body { padding: 16px 20px 20px; overflow-y: auto; }
+.pd-card { background: #FAFAF8; border: 0.5px solid #E0DFD8; border-radius: 12px; padding: 14px 14px 4px; }
+.pd-head { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #4a4a45; margin-bottom: 8px; }
+.pd-item { display: grid; grid-template-columns: 1fr auto 64px; gap: 10px; align-items: start; padding: 10px 0; border-top: 0.5px dashed #E0DFD8; font-size: 12.5px; }
+.pd-item:first-of-type { border-top: none; }
+.pd-name { font-weight: 600; color: #1a1a18; line-height: 1.4; }
+.pd-qty { color: #888780; font-weight: 600; font-size: 11.5px; white-space: nowrap; padding-top: 1px; }
+.pd-price { text-align: right; font-weight: 700; color: #1a1a18; }
+.pd-lbl { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #E8971A; margin: 16px 0 6px; }
+.pd-note { width: 100%; min-height: 64px; border: 0.5px solid #D3D1C7; border-radius: 10px; padding: 9px 11px; font-size: 13px; font-family: inherit; resize: vertical; outline: none; box-sizing: border-box; }
+.pd-note:focus { border-color: #009A97; }
+.pd-foot { margin-top: 14px; padding: 12px 14px; background: #FAFAF8; border-radius: 10px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; font-size: 13px; }
+.pd-foot > div { display: flex; align-items: center; gap: 10px; }
+.pd-total-lbl, .pd-total { color: #E8971A; font-weight: 700; }
+.pd-made-lbl { color: #888780; font-weight: 600; }
+.pd-pill { display: inline-block; font-size: 11px; font-weight: 600; border-radius: 99px; padding: 2px 10px; }
+.pd-pill.paid { background: #E3F6EA; color: #1c7a41; }
+.pd-pill.unpaid { background: #FCEBEB; color: #A32D2D; }
+.pd-pill.refunded { background: #FEF2DC; color: #BA7517; }
+.bd-top { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.bd-av { width: 44px; height: 44px; border-radius: 50%; background: #E8971A; color: white; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.bd-name { font-size: 16px; font-weight: 700; color: #1a1a18; }
+.bd-sub { font-size: 12px; color: #888780; }
+.bd-sec { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #888780; margin: 16px 0 4px; }
+.bd-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 0.5px solid #f0f0ee; font-size: 13px; }
+.bd-row span { color: #888780; }
+.bd-row a { color: #007A77; font-weight: 600; text-decoration: none; overflow: hidden; text-overflow: ellipsis; }
+.bd-actions { display: flex; gap: 8px; margin-top: 10px; }
+.bd-btn { flex: 1; text-align: center; height: 34px; line-height: 34px; border: 0.5px solid #80CCCB; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: #007A77; text-decoration: none; }
+.bd-btn:hover { background: #F3FAFA; }
+.bd-order { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 0.5px solid #f0f0ee; }
+.bd-ev { font-size: 13px; font-weight: 600; color: #1a1a18; }
+.bd-meta { font-size: 11.5px; color: #888780; margin-top: 2px; }
+.bd-right { text-align: right; flex-shrink: 0; }
+.bd-amt { font-size: 13px; font-weight: 700; color: #1a1a18; margin-bottom: 3px; }
+.bd-total { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding: 12px 14px; background: #E0F5F5; border-radius: 10px; font-size: 13px; color: #007A77; font-weight: 600; }
+.bd-total strong { font-size: 17px; }
+.bd-note { font-size: 11px; color: #888780; margin-top: 6px; text-align: right; }
+.bd-owed { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding: 10px 12px; background: #FCEBEB; border-radius: 10px; }
+.bd-owed-amt { font-size: 13.5px; font-weight: 700; color: #A32D2D; }
+.bd-owed-sub { font-size: 11px; color: #A32D2D; opacity: 0.8; margin-top: 1px; }
+.bd-right .remind-btn { margin-top: 6px; }
+/* Remind button — same as the dashboard's Payment Reminders */
+.remind-btn { height: 26px; padding: 0 10px; border-radius: 99px; border: 0.5px solid #80CCCB; background: #FFFFFF; color: #007A77; font-size: 11px; font-weight: 600; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; flex-shrink: 0; transition: background 0.12s; }
+.remind-btn:hover { background: #E0F5F5; }
+.remind-btn.sent { border-color: #D3D1C7; color: #B4B2A9; cursor: default; background: #FAFAF8; }
+.remind-btn svg { width: 11px; height: 11px; }
+.reminder-sent-note { font-size: 10px; color: #007A77; margin-top: 4px; display: flex; align-items: center; justify-content: flex-end; gap: 3px; }
+.reminder-sent-note svg { width: 10px; height: 10px; flex-shrink: 0; }
+
+/* Payment details card (same as Hosted Events) */
+.pp-name { font-size: 17px; font-weight: 700; color: #007A77; text-align: center; }
+.pp-amount { font-size: 14px; color: #007A77; margin-top: 2px; margin-bottom: 16px; text-align: center; }
+.pp-receipt { background: #F3FAFA; border: 0.5px solid #80CCCB; border-radius: 12px; padding: 18px 16px 16px; color: #1a1a18; text-align: left; }
+.pp-receipt-brand { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.02em; margin-bottom: 14px; color: #007A77; }
+.pp-receipt-check { width: 38px; height: 38px; border-radius: 50%; background: #009A97; display: flex; align-items: center; justify-content: center; margin: 0 auto 10px; box-shadow: 0 0 0 6px #E0F5F5; }
+.pp-receipt-status { text-align: center; font-size: 12px; color: #888780; margin-bottom: 2px; }
+.pp-receipt-amount { text-align: center; font-size: 26px; font-weight: 700; margin-bottom: 14px; color: #007A77; }
+.pp-receipt-row { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; padding: 7px 0; border-top: 0.5px solid #E0DFD8; }
+.pp-receipt-row span:first-child { color: #888780; white-space: nowrap; padding-right: 10px; }
+.pp-receipt-row > span:last-child { font-weight: 600; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 62%; }
+.pp-receipt-sub { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #888780; padding: 12px 0 4px; border-top: 0.5px solid #E0DFD8; }
+.pp-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+.pp-ok-btn { width: 100%; height: 44px; margin-top: 16px; border: none; border-radius: 999px; background: #009A97; color: white; font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer; }
+.pp-ok-btn:hover { background: #007A77; }
+.pp-invalid-link { display: block; margin: 12px auto 0; background: none; border: none; font-size: 12px; color: #888780; text-decoration: underline; cursor: pointer; font-family: inherit; }
+.pp-recon-link { display: block; width: 100%; margin-top: 10px; background: white; border: 0.5px solid #80CCCB; color: #007A77; border-radius: 999px; height: 38px; font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; }
+/* Reconciliation statuses */
+.badge.settled { background: #e8f5e9; color: #2e7d32; }
+.badge.pending-settle { background: #FEF2DC; color: #BA7517; }
+.badge.txn-failed { background: #FCEBEB; color: #A32D2D; }
+.badge.reconciled { background: #e8f5e9; color: #2e7d32; }
+.badge.unreconciled { background: #f0f0f0; color: #888780; }
+/* Fulfilment */
+/* Fulfilment select */
+.ful-select { height: 30px; border: 0.5px solid #D3D1C7; border-radius: 6px; font-size: 11px; font-family: inherit; color: #1a1a18; background: white; padding: 0 22px 0 8px; cursor: pointer; outline: none; appearance: none; background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%23888780' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 6px center; width: 170px; }
+.ful-select:focus { border-color: #009A97; }
+.ful-select option { font-size: 12px; }
+
+.name-link { color: #009A97; cursor: pointer; font-weight: 600; }
+.name-link:hover { text-decoration: underline; }
+/* Mobile is no longer a table column: it shows on the buyer card (click the name) */
+#orders-table th[data-col="1"], #orders-body > tr > td:nth-child(2) { display: none; }
+.purchase-inline.clickable { cursor: pointer; border-radius: 4px; }
+.purchase-inline.clickable:hover { color: #007A77; text-decoration: underline; }
+
+.purchase-cell { max-width: 200px; }
+
+.purchase-inline { font-size: 12px; color: #1a1a18; line-height: 1.5; }
+.purchase-more { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 500; color: #888780; background: #f0f0f0; border: none; border-radius: 99px; padding: 1px 7px; cursor: pointer; font-family: inherit; margin-top: 2px; align-self: flex-start; }
+.purchase-more:hover { background: #e0e0e0; color: #1a1a18; }
+.purchase-extra { display: none; font-size: 12px; color: #1a1a18; margin-top: 2px; padding-top: 2px; }
+
+
+
+.date-row { font-size: 11px; color: #888780; margin-top: 1px; }
+.pay-icon { vertical-align: middle; margin-right: 2px; }
+
+/* Pagination */
+.pagination { display: flex; align-items: center; justify-content: space-between; padding: 14px 4px 4px; margin-top: 4px; }
+.pagination-info { font-size: 12px; color: #888780; }
+.pagination-btns { display: flex; align-items: center; gap: 4px; }
+.page-btn { height: 30px; min-width: 30px; padding: 0 6px; border: 0.5px solid #D3D1C7; border-radius: 6px; background: white; font-size: 12px; color: #1a1a18; cursor: pointer; font-family: inherit; transition: all 0.12s; }
+.page-btn:hover { border-color: #009A97; color: #009A97; }
+.page-btn.active { background: #009A97; color: white; border-color: #009A97; font-weight: 600; }
+.page-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.rows-select { height: 30px; border: 0.5px solid #D3D1C7; border-radius: 6px; font-size: 12px; font-family: inherit; padding: 0 24px 0 8px; color: #1a1a18; background: white; cursor: pointer; outline: none; appearance: none; background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%23888780' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 6px center; }
+
+/* Date picker modal */
+.packing-rename-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.35); z-index:2000; align-items:center; justify-content:center; }
+.packing-rename-backdrop.open { display:flex; }
+.modal-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.3); z-index:1000; align-items:center; justify-content:center; }
+.modal-backdrop.open { display:flex; }
+.date-modal { background:white; border-radius:14px; padding:20px; width:360px; box-shadow:0 8px 32px rgba(0,0,0,0.15); }
+.date-inputs { display:flex; gap:8px; margin-bottom:16px; }
+.date-input-wrap { flex:1; border:1px solid #D3D1C7; border-radius:8px; padding:8px 12px; font-size:13px; color:#1a1a18; cursor:pointer; text-align:center; transition:border-color 0.15s; }
+.date-input-wrap.active { border-color:#009A97; }
+.cal-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+.cal-nav { background:none; border:none; cursor:pointer; color:#888780; font-size:16px; padding:4px 8px; border-radius:6px; }
+.cal-nav:hover { background:#f0f0f0; }
+.cal-month-year { display:flex; gap:6px; }
+.cal-select { border:none; font-size:13px; font-weight:600; color:#1a1a18; cursor:pointer; background:none; outline:none; }
+.cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; }
+.cal-day-hd { text-align:center; font-size:11px; color:#888780; font-weight:600; padding:4px 0; }
+.cal-day { text-align:center; font-size:12px; padding:6px 2px; border-radius:6px; cursor:pointer; transition:background 0.1s; }
+.cal-day:hover { background:#E0F5F5; color:#009A97; }
+.cal-day.other { color:#D3D1C7; }
+.cal-day.selected { background:#009A97; color:white; font-weight:600; }
+.cal-day.in-range { background:#E0F5F5; color:#007A77; border-radius:0; }
+.cal-day.range-start { border-radius:6px 0 0 6px; }
+.cal-day.range-end { border-radius:0 6px 6px 0; }
+.modal-footer { display:flex; align-items:center; justify-content:flex-end; gap:10px; margin-top:16px; }
+.btn-ok { height:36px; padding:0 24px; background:#009A97; color:white; border:none; border-radius:20px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; }
+.btn-cancel-link { font-size:13px; color:#888780; cursor:pointer; background:none; border:none; font-family:inherit; }
+
+/* Consolidated lists */
+.consolidate-section { margin-top:20px; }
+.consolidate-section-title { font-size:11px; font-weight:600; color:#888780; letter-spacing:0.06em; text-transform:uppercase; margin-bottom:8px; }
+.list-item { background:white; border:0.5px solid #e0dfd8; border-radius:8px; padding:10px 14px; display:flex; align-items:center; gap:10px; margin-bottom:6px; cursor:pointer; transition:border-color 0.12s; }
+.list-item:hover { border-color:#009A97; }
+.list-item-name { flex:1; font-size:13px; color:#009A97; font-weight:500; }
+.list-item-actions { display:flex; gap:6px; }
+.list-action-btn { background:none; border:none; cursor:pointer; color:#B4B2A9; padding:3px; border-radius:4px; }
+.list-action-btn:hover { color:#009A97; background:#E0F5F5; }
+.list-action-btn.del:hover { color:#E24B4A; background:#FCEBEB; }
+
+/* Consolidated view modal */
+.consol-modal { background:white; border-radius:14px; padding:20px; width:560px; max-height:80vh; overflow-y:auto; box-shadow:0 8px 32px rgba(0,0,0,0.15); }
+.consol-row { padding:10px 0; border-bottom:0.5px solid #f0f0f0; }
+.consol-row:last-child { border-bottom:none; }
+.consol-name { font-size:13px; font-weight:600; color:#1a1a18; margin-bottom:4px; }
+.consol-events { font-size:12px; color:#888780; margin-bottom:2px; }
+.consol-total { font-size:13px; font-weight:600; color:#009A97; }
+
+/* ── PAYMENT RECONCILIATION TAB ── */
+.recon-banner { display:flex; gap:12px; align-items:flex-start; background:#E0F5F5; border:0.5px solid #80CCCB; border-radius:10px; padding:14px 16px; margin-bottom:18px; }
+.recon-banner svg { flex-shrink:0; margin-top:1px; color:#007A77; }
+.recon-banner-title { font-size:13px; font-weight:700; color:#007A77; margin-bottom:3px; }
+.recon-banner-text { font-size:12px; color:#1a1a18; line-height:1.5; }
+.recon-banner-close { margin-left:auto; background:none; border:none; color:#007A77; cursor:pointer; font-size:16px; line-height:1; flex-shrink:0; padding:0; }
+
+.recon-subtabs { display:flex; gap:18px; border-bottom:0.5px solid #e0dfd8; margin-bottom:14px; padding-left:6px; }
+.recon-subtab { padding:8px 0; font-size:12px; color:#888780; cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px; }
+.recon-subtab.active { color:#009A97; border-bottom-color:#009A97; font-weight:600; }
+.recon-section-hint { font-size:11px; color:#888780; }
+
+.match-ok { display:inline-flex; align-items:center; gap:4px; color:#2e7d32; font-size:11px; font-weight:600; white-space:nowrap; }
+.match-warn { display:inline-flex; align-items:center; gap:4px; color:#A32D2D; font-size:11px; font-weight:600; white-space:nowrap; }
+
+.mono-id { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px; color:#888780; }
+
+/* ── Voucher Management additions ── */
+.vm-mono { font-family: ui-monospace,SFMono-Regular,Menlo,monospace; font-weight:700; }
+.vm-sub { font-size: 11.5px; color: #888780; margin-top: 2px; }
+.vm-muted { color: #B4B2A9; font-size: 12px; }
+.vm-tag { display:inline-block; font-size:10px; font-weight:600; color:#854F0B; background:#FEF2DC; border-radius:6px; padding:1px 5px; margin-left:4px; }
+.vm-sort { font-size: 9px; color: #B4B2A9; } th.sorted .vm-sort { color: #009A97; }
+#vm-table th { cursor: pointer; user-select: none; }
+tr.vm-dim td { color: #888780; background: #FAFAF8; }
+.vm-link { background:none; border:none; padding:0; color:#007A77; font-weight:600; font-size:12px; cursor:pointer; font-family:inherit; text-decoration:none; }
+.vm-link:hover { text-decoration: underline; }
+.vm-bulk { display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:#E0F5F5; border:0.5px solid #80CCCB; border-radius:10px; padding:8px 12px; margin:10px 0; font-size:12.5px; color:#005f5d; font-weight:600; }
+.vm-bulk button { height:30px; border:0.5px solid #80CCCB; background:white; color:#007A77; border-radius:6px; padding:0 10px; font-size:12px; font-weight:600; cursor:pointer; font-family:inherit; }
+.vm-bulk .vm-bulk-x { margin-left:auto; background:none; border:none; color:#5F5E5A; }
+.vm-colopt { display:flex; align-items:center; gap:8px; padding:6px 14px; font-size:13px; cursor:pointer; }
+.vm-colopt:hover { background:#F5FAFA; }
+.vm-field { margin-top:12px; } .vm-field label { display:block; font-size:12px; font-weight:600; color:#5F5E5A; margin-bottom:5px; }
+.vm-field input { width:100%; box-sizing:border-box; height:38px; border:0.5px solid #D3D1C7; border-radius:8px; padding:0 10px; font-size:14px; font-family:inherit; }
+.vm-field input:focus { outline:none; border-color:#009A97; box-shadow:0 0 0 3px #E0F5F5; }
+.vm-quick { display:flex; gap:6px; margin-top:12px; } .vm-quick button { flex:1; height:30px; border:0.5px solid #D3D1C7; background:white; border-radius:6px; font-size:12px; cursor:pointer; font-family:inherit; }
+.vm-primary { height:36px; border:none; background:#007A77; color:white; border-radius:8px; padding:0 16px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; }
+.vm-primary.danger { background:#A32D2D; }
+.vm-sec { height:34px; border:0.5px solid #80CCCB; background:white; color:#007A77; border-radius:8px; padding:0 12px; font-size:12.5px; font-weight:600; cursor:pointer; font-family:inherit; }
+.vm-note { background:#F5FAFA; border-radius:8px; padding:10px 12px; font-size:12.5px; color:#3d3d3a; line-height:1.5; margin-top:10px; }
+.vm-note.warn { background:#FEF2DC; color:#633806; }
+.vm-err { color:#A32D2D; font-size:12px; margin-top:8px; min-height:1px; }
+.vm-actv { border:0.5px solid #E0DFD8; border-radius:10px; padding:10px 12px; font-size:13px; }
+.vm-mcard { border:0.5px solid #E0DFD8; border-radius:10px; padding:12px; margin-top:10px; }
+.vm-tl { display:flex; flex-direction:column; gap:10px; margin-top:6px; }
+.vm-tli { display:grid; grid-template-columns:118px 1fr; gap:10px; font-size:12.5px; }
+.vm-tlt { color:#888780; font-size:11.5px; }
+.vm-toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(20px); background:#1a1a18; color:white; padding:10px 16px; border-radius:10px; font-size:13px; opacity:0; transition:all .2s; z-index:2000; pointer-events:none; }
+.vm-toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- PAGE HEADER -->
+  <div class="page-header">
+    <div>
+      <div class="page-title">Voucher Management</div>
+      <div class="page-subtitle">Every e-voucher sold: who has it, what's redeemed, what's expiring</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-outline" onclick="exportCsv()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export List
+      </button>
+      <button class="btn-outline" onclick="openModal('date-modal')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Date
+      </button>
+      <button class="btn-outline" onclick="openMerchant()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Merchant Access
+      </button>
+      <div style="position:relative;">
+        <button class="btn-outline" onclick="toggleColMenu(event)" id="col-btn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          Columns
+        </button>
+        <div id="col-menu" style="display:none;position:absolute;top:calc(100% + 4px);right:0;background:white;border:0.5px solid #e0dfd8;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.1);z-index:100;min-width:190px;padding:8px 0;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEARCH -->
+  <div class="search-row">
+    <div class="search-wrap">
+      <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input class="search-input" type="text" placeholder="Search Name / Email / Voucher No. / Order No." oninput="VM.page=1;render()" id="search-input" />
+    </div>
+    <div class="loading-info" id="date-info">Showing vouchers purchased <span>any time</span></div>
+  </div>
+
+  <!-- FILTERS -->
+  <div class="filters-row">
+    <div class="ms" id="ms-event" data-label="Event"></div>
+    <div class="ms" id="ms-voucher" data-label="Voucher"></div>
+    <div class="ms" id="ms-status" data-label="Status"></div>
+    <div class="ms" id="ms-via" data-label="Redeemed Via"></div>
+    <button class="btn-clear" onclick="clearFilters()">Clear Filter</button>
+  </div>
+
+  <!-- INFO BAR -->
+  <div class="info-bar">
+    <div class="info-hint">Click on a voucher number for its history, and on a name for the buyer's vouchers. Use the Action menu on a row, or tick rows for bulk actions.</div>
+    <div class="total-orders">Total vouchers: <span id="total-count">0</span></div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs-row" id="tabs-row">
+    <div class="tab active" data-tab="all" onclick="setTab('all')">All</div>
+    <div class="tab" data-tab="active" onclick="setTab('active')">Unused</div>
+    <div class="tab" data-tab="redeemed" onclick="setTab('redeemed')">Redeemed</div>
+    <div class="tab" data-tab="soon" onclick="setTab('soon')">Expiring Soon</div>
+    <div class="tab" data-tab="expired" onclick="setTab('expired')">Expired</div>
+    <div class="tab" data-tab="pending" onclick="setTab('pending')">Pending Payment</div>
+    <label class="tab-check"><input type="checkbox" checked onchange="VM.page=1;render()" id="excl-void" /> Exclude cancelled vouchers</label>
+  </div>
+
+  <!-- BULK BAR -->
+  <div class="vm-bulk" id="vm-bulk" style="display:none;">
+    <span id="vm-bulk-n">0 selected</span>
+    <button onclick="bulk('resend')">Resend voucher email</button>
+    <button onclick="bulk('remind')">Remind to use</button>
+    <button onclick="bulk('extend')">Extend validity</button>
+    <button onclick="bulk('export')">Export selected</button>
+    <button class="vm-bulk-x" onclick="clearSel()">Clear</button>
+  </div>
+
+  <!-- TABLE -->
+  <div class="table-wrap">
+    <table id="vm-table">
+      <thead><tr id="vm-head"></tr></thead>
+      <tbody id="vm-body"></tbody>
+    </table>
+  </div>
+
+  <div class="om-totals" id="vm-totals"></div>
+
+  <div class="pagination">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span class="pagination-info">Rows per page:</span>
+      <select class="rows-select" onchange="VM.per=+this.value;VM.page=1;render()">
+        <option value="10" selected>10</option><option value="25">25</option><option value="50">50</option>
+      </select>
+      <span class="pagination-info" id="page-info">0 of 0</span>
+    </div>
+    <div class="pagination-btns" id="page-btns"></div>
+  </div>
+</div>
+
+<!-- Voucher history -->
+<div class="modal-backdrop" id="voucher-modal" onclick="closeModal('voucher-modal')">
+  <div class="om-modal" onclick="event.stopPropagation()">
+    <div class="om-modal-head"><span id="voucher-modal-title">Voucher</span><button onclick="closeModal('voucher-modal')">×</button></div>
+    <div class="om-modal-body" id="voucher-modal-body"></div>
+  </div>
+</div>
+
+<!-- Buyer details -->
+<div class="modal-backdrop" id="buyer-modal" onclick="closeModal('buyer-modal')">
+  <div class="om-modal" onclick="event.stopPropagation()">
+    <div class="om-modal-head"><span>Buyer Details</span><button onclick="closeModal('buyer-modal')">×</button></div>
+    <div class="om-modal-body" id="buyer-modal-body"></div>
+  </div>
+</div>
+
+<!-- Action (mark redeemed / cancel / extend / remind) -->
+<div class="modal-backdrop" id="act-modal" onclick="closeModal('act-modal')">
+  <div class="om-modal" onclick="event.stopPropagation()">
+    <div class="om-modal-head"><span id="act-title">Action</span><button onclick="closeModal('act-modal')">×</button></div>
+    <div class="om-modal-body" id="act-body"></div>
+  </div>
+</div>
+
+<!-- Merchant access -->
+<div class="modal-backdrop" id="merchant-modal" onclick="closeModal('merchant-modal')">
+  <div class="om-modal" style="width:480px;" onclick="event.stopPropagation()">
+    <div class="om-modal-head"><span>Merchant Access</span><button onclick="closeModal('merchant-modal')">×</button></div>
+    <div class="om-modal-body" id="merchant-body"></div>
+  </div>
+</div>
+
+<!-- Date range -->
+<div class="modal-backdrop" id="date-modal" onclick="closeModal('date-modal')">
+  <div class="om-modal" style="width:360px;" onclick="event.stopPropagation()">
+    <div class="om-modal-head"><span>Purchase Date</span><button onclick="closeModal('date-modal')">×</button></div>
+    <div class="om-modal-body">
+      <div class="vm-field"><label for="date-from">From</label><input type="date" id="date-from"/></div>
+      <div class="vm-field"><label for="date-to">To</label><input type="date" id="date-to"/></div>
+      <div class="vm-quick"><button onclick="quickDate(7)">Last 7 days</button><button onclick="quickDate(30)">Last 30 days</button><button onclick="quickDate(0)">Any time</button></div>
+      <div class="modal-footer"><button class="btn-clear" onclick="closeModal('date-modal')">Cancel</button><button class="vm-primary" onclick="applyDate()">Apply</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="vm-toast" id="vm-toast"></div>
+
+<script>
+/* ═══ co·bee VOUCHER STORE — shared by member.html, hosting.html and vouchers.html.
+   Keep this block identical in all three files. Demo only: it lives in this
+   browser's localStorage. In production this is the server's database
+   (events → event_voucher_packages → orders → vouchers → redemptions). ═══ */
+var VSTORE_KEY = 'cobee_vouchers_v2';
+function vsPad(n, w) { n = String(n); while (n.length < w) n = '0' + n; return n; }
+function vsRand(n) {
+  var A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', out = '', buf = null;
+  try { buf = new Uint32Array(n); crypto.getRandomValues(buf); } catch (e) { buf = null; }
+  for (var i = 0; i < n; i++) out += A.charAt((buf ? buf[i] : Math.floor(Math.random() * 1e9)) % A.length);
+  return out;
+}
+function vsIsoDays(d) { var t = new Date(Date.now() + d * 864e5 + 8 * 3600e3); return t.toISOString().slice(0, 10); }
+function vsSeed() {
+  return {
+    v: 2, nextOrderNo: 31, orders: [], log: [{ t: Date.now(), type: 'setup', text: 'Demo loaded with 3 voucher events' }], demo3: true, demo4: true,
+    events: [
+      { id: 've1', code: 'MLV', title: 'Meal of Hope — Chicken Rice Voucher',
+        desc: 'A simple meal, a meaningful gift. Buy meal vouchers for yourself or someone you care about, and redeem them at Sunrise Café & Bistro.\n\nEach voucher is one meal. Use them one at a time — on the same visit or on different days.',
+        merchant: 'Sunrise Café & Bistro', redeemAt: '1 Punggol Drive #01-06, One Punggol', host: 'Minh Cong', group: 'M6 group',
+        salesOpen: vsIsoDays(-21), salesClose: vsIsoDays(40), validTill: '2027-03-31', pin: '4826', mgrPin: '246810', buys: 18, color: 'pink', redeemMode: 'passcode',
+        tnc: ['Valid for in-store dining only', 'Show the voucher (a screenshot is fine) at the counter', 'Not exchangeable for cash or other items', 'Each voucher can be redeemed once', 'Takeaway: S$0.30 per container, charged at redemption'],
+        packages: [
+          { id: 'k1', name: 'Chicken Rice + Drink', desc: '1 plate of chicken rice and 1 drink', price: 5.8, orig: 7.5, qty: 300, sold: 46, tnc: '' },
+          { id: 'k2', name: 'Laksa + Drink', desc: '1 bowl of laksa and 1 drink', price: 6.8, orig: 8.5, qty: 150, sold: 12, tnc: 'Available from 11AM daily' }
+        ] },
+      { id: 've2', code: 'SPP', title: 'Sunrise Pilates in the Park',
+        desc: 'Prepay for an outdoor mat Pilates class led by a certified instructor. Mats provided — just bring water.',
+        merchant: 'Sunrise Pilates', redeemAt: 'Fort Canning Green', host: 'Minh Cong', group: 'M6 group',
+        salesOpen: vsIsoDays(-7), salesClose: vsIsoDays(20), validTill: vsIsoDays(60), pin: '4826', mgrPin: '246810', buys: 7, color: 'amber', redeemMode: 'scan',
+        tnc: ['Show your voucher to the instructor before class', 'Not exchangeable for cash', 'Each voucher can be redeemed once'],
+        packages: [
+          { id: 'k1', name: 'Mat Pilates Class (60 min)', desc: 'Beginner-friendly, all levels', price: 28, orig: 35, qty: 20, sold: 7, tnc: '' },
+          { id: 'k2', name: 'Cold-pressed Juice', desc: 'One 350ml bottle after class', price: 6.5, orig: 0, qty: 50, sold: 12, tnc: '' }
+        ] },
+      VS_SEED_VE3()
+    ]
+  };
+}
+// Third sample event: the buyer slides to redeem (no QR)
+function VS_SEED_VE3() {
+  return { id: 've3', code: 'KKT', title: 'Kopi & Kaya Toast Breakfast Set',
+    desc: 'Start the day right: a breakfast set of kaya toast, two soft-boiled eggs and kopi or teh. Buy a few and use them one morning at a time.',
+    merchant: 'Ah Seng Kopitiam', redeemAt: '681 Punggol Drive #01-02, Oasis Terraces', host: 'Minh Cong', group: 'M6 group',
+    salesOpen: vsIsoDays(-5), salesClose: vsIsoDays(30), validTill: vsIsoDays(90), pin: '4826', mgrPin: '246810', buys: 11, color: 'white', redeemMode: 'self',
+    tnc: ['Valid 7AM–11AM daily', 'Slide to redeem only at the counter, in front of staff', 'Not exchangeable for cash', 'Each voucher can be redeemed once'],
+    packages: [
+      { id: 'k1', name: 'Kaya Toast Set', desc: 'Kaya toast, 2 soft-boiled eggs, kopi or teh', price: 4.2, orig: 5.6, qty: 200, sold: 23, tnc: '' }
+    ] };
+}
+// One paid sample order per sample event, so all three ways to redeem can be tried straight away
+function vsSeedOne(s, eventId, price) {
+  var o = { id: 'vo' + vsRand(8), orderNo: s.nextOrderNo++, eventId: eventId, buyer: 'Minh Cong', email: 'minhcong@email.com', items: { k1: 1 },
+    amount: price, paidVia: 'PayNow', paidOn: '', ref: 'sp-no' + (s.nextOrderNo - 1), status: 'pending', vouchers: [], emails: [], createdAt: Date.now() - 2 * 864e5 };
+  s.orders.push(o); vsIssue(s, o); o.emails[0].at = o.createdAt + 3600e3;
+}
+function vsSeedOrders(s) { vsSeedOne(s, 've1', 5.8); vsSeedOne(s, 've2', 28); vsSeedOne(s, 've3', 4.2); return s; }
+// Older demo data: random 8-digit voucher numbers in place of the sequential ones, and a manager passcode for the sample events
+function vsUpgrade4(s) {
+  s.orders.forEach(function (o) {
+    var map = {};
+    o.vouchers.forEach(function (x) { if (!/^\d{4}-\d{4}$/.test(x.no)) { var nn = vsNewNo(s); map[x.no] = nn; x.no = nn; } });
+    (o.emails || []).forEach(function (e) { ['nos', 'remaining'].forEach(function (k) { if (e[k]) e[k] = e[k].map(function (n) { return map[n] || n; }); }); });
+  });
+  ['ve1', 've2', 've3'].forEach(function (id) { var e = vsEvent(s, id); if (e && !e.mgrPin) e.mgrPin = '246810'; });
+  s.demo4 = true; vsSave(s); return s;
+}
+// Older demo data (2 sample events): give each sample event its own way to redeem and add the third
+function vsUpgrade3(s) {
+  var e1 = vsEvent(s, 've1'), e2 = vsEvent(s, 've2');
+  if (e1 && !e1.redeemMode) e1.redeemMode = 'passcode';
+  if (e2 && (!e2.redeemMode || e2.redeemMode === 'passcode')) e2.redeemMode = 'scan';
+  if (!vsEvent(s, 've3')) s.events.push(VS_SEED_VE3()); else if (!vsEvent(s, 've3').pin) vsEvent(s, 've3').pin = '4826';
+  ['ve1', 've3'].forEach(function (id) { if (vsEvent(s, id) && !s.orders.some(function (o) { return o.eventId === id && o.status === 'paid'; })) vsSeedOne(s, id, id === 've1' ? 5.8 : 4.2); });
+  s.demo3 = true; vsSave(s); return s;
+}
+// Voucher event card colours — the host picks one in event creation (Voucher settings)
+var VS_COLORS = {
+  amber: { name: 'Amber', bg: '#FEF2DC', bd: '#F3D39C', bn: '#FBE3B8', fg: '#B86E0A', tx: '#854F0B' },
+  pink:  { name: 'Blush', bg: '#FBEAF0', bd: '#F4C0D1', bn: '#F6D3DF', fg: '#993556', tx: '#993556' },
+  lilac: { name: 'Lilac', bg: '#F3E9FA', bd: '#D9BEEA', bn: '#E7D3F3', fg: '#8E44AD', tx: '#8E44AD' },
+  blue:  { name: 'Sky',   bg: '#E6F1FB', bd: '#B5D4F4', bn: '#CFE3F7', fg: '#185FA5', tx: '#0C447C' },
+  sage:  { name: 'Sage',  bg: '#EAF3DE', bd: '#C0DD97', bn: '#D8EAC2', fg: '#3B6D11', tx: '#27500A' },
+  white: { name: 'White', bg: '#FFFFFF', bd: '#E0DFD8', bn: '#E0F5F5', fg: '#009A97', tx: '#007A77' }
+};
+function vsColor(ev) { return VS_COLORS[ev && ev.color] || VS_COLORS.amber; }
+function vsColorVars(ev) { var c = vsColor(ev); return '--vbg:' + c.bg + ';--vbd:' + c.bd + ';--vbn:' + c.bn + ';--vfg:' + c.fg + ';--vtx:' + c.tx; }
+function vsSave(s) { try { localStorage.setItem(VSTORE_KEY, JSON.stringify(s)); } catch (e) {} }
+// Sample purchases by other members (o.other: not shown in this demo user's My Purchase)
+function vsSeedOthers(s) {
+  var day = 864e5, now = Date.now();
+  var iso = function (d) { var t = new Date(now + d * day); return t.getFullYear() + '-' + vsPad(t.getMonth() + 1, 2) + '-' + vsPad(t.getDate(), 2); };
+  var add = function (evId, buyer, email, items, daysAgo, paid) {
+    var ev = vsEvent(s, evId); if (!ev) return null;
+    var amt = 0; Object.keys(items).forEach(function (k) { var p = vsPkg(ev, k); if (p) amt += p.price * items[k]; });
+    var o = { id: 'vo' + vsRand(8), orderNo: s.nextOrderNo++, eventId: evId, buyer: buyer, email: email, items: items, amount: Math.round(amt * 100) / 100,
+      paidVia: 'PayNow', paidOn: '', ref: '', status: 'pending', vouchers: [], emails: [], createdAt: now - daysAgo * day, other: true };
+    s.orders.push(o); if (paid !== false) { vsIssue(s, o); o.emails[0].at = o.createdAt + 3600e3; }
+    return o;
+  };
+  var red = function (o, i, by, daysAgo) { var v = o.vouchers[i]; v.status = 'redeemed'; v.redemption = { ref: 'RDM-' + vsRand(4) + '-' + vsRand(4), at: now - daysAgo * day, staff: by, eventId: o.eventId, batch: 'B' + vsRand(6), batchSize: 1 }; };
+  var a = add('ve1', 'Priya Nair', 'priya.nair@example.com', { k1: 3 }, 9); if (a) { red(a, 0, 'Staff at Sunrise Café & Bistro (scanned QR)', 6); red(a, 1, 'Buyer, in front of staff (slide to redeem)', 2); }
+  var b = add('ve1', 'Alex Tan', 'alex.tan@example.com', { k1: 1, k2: 2 }, 7); if (b) { red(b, 1, 'Staff at Sunrise Café & Bistro (typed number)', 1); }
+  var c = add('ve2', 'Sarah Wong', 'sarah.wong@example.com', { k1: 2 }, 20); if (c) { c.vouchers[0].validTill = iso(5); c.vouchers[1].validTill = iso(5); }
+  var d = add('ve2', 'David Tan', 'david.tan@example.com', { k1: 1, k2: 1 }, 40); if (d) { d.vouchers.forEach(function (v) { v.validTill = iso(-3); }); }
+  var e = add('ve3', 'Janet Lee', 'janet.lee@example.com', { k1: 4 }, 5); if (e) { red(e, 0, 'Host (manual): staff forgot to scan', 3); e.vouchers[3].status = 'void'; e.vouchers[3].voidReason = 'Refunded one set'; e.vouchers[3].log = [{ at: now - 2 * day, what: 'Voided', by: 'Minh Cong (host)', why: 'Refunded one set' }]; }
+  add('ve3', 'Tom Nguyen', 'tom.nguyen@example.com', { k1: 2 }, 0.2, false);
+  s.demo5 = true; return s;
+}
+function vsLoad() {
+  try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) { if (!s.demo3) s = vsUpgrade3(s); if (!s.demo4) s = vsUpgrade4(s); if (!s.demo5) { vsSeedOthers(s); vsSave(s); } return s; } } } catch (e) {}
+  var n = vsSeedOthers(vsSeedOrders(vsSeed())); vsSave(n); return n;
+}
+function vsEvent(s, id) { for (var i = 0; i < s.events.length; i++) if (s.events[i].id === id) return s.events[i]; return null; }
+function vsPkg(ev, id) { for (var i = 0; i < ev.packages.length; i++) if (ev.packages[i].id === id) return ev.packages[i]; return null; }
+function vsOrder(s, id) { for (var i = 0; i < s.orders.length; i++) if (s.orders[i].id === id) return s.orders[i]; return null; }
+function vsLog(s, type, text) { s.log.push({ t: Date.now(), type: type, text: text }); if (s.log.length > 300) s.log.shift(); }
+function vsDate(iso) { if (!iso) return '—'; var p = iso.split('-'); return p[2] + '-' + p[1] + '-' + p[0]; }   // DD-MM-YYYY
+function vsDaysLeft(iso) { var end = Date.parse(iso + 'T23:59:59+08:00'); return Math.max(0, Math.ceil((end - Date.now()) / 864e5)); }
+function vsValidTill(ev, v) { return (v && v.validTill) || ev.validTill; }   // a host can extend one voucher
+function vsExpired(ev, v) { return Date.now() > Date.parse(vsValidTill(ev, v) + 'T23:59:59+08:00'); }
+function vsStatus(ev, v) { return v.status === 'active' && vsExpired(ev, v) ? 'expired' : v.status; }   // active | redeemed | expired | void
+function vsExpiringSoon(ev, v) { return vsStatus(ev, v) === 'active' && vsDaysLeft(vsValidTill(ev, v)) <= 14; }
+// The voucher QR is a web link to redeem.html: staff scan it with their phone's own camera,
+// the redeem page opens, and they confirm with the deal's passcode. The link carries only the
+// random secret — never the serial, price or passcode.
+// The redeem page in the same folder as this page (used by the in-page staff demo)
+function vsRedeemUrl(secret) {
+  var base = String(location.href).split('#')[0].split('?')[0];
+  return base.slice(0, base.lastIndexOf('/') + 1) + 'redeem.html?c=' + secret;
+}
+// Where a phone camera can open the redeem page. The private demo's own address only opens
+// in the owner's browser, so outside co-bee.pages.dev (or a local test server) the QR points there.
+var VS_PUBLIC_BASE = 'https://co-bee.pages.dev/';
+function vsPublicRedeemUrl(secret) {
+  var h = location.hostname || '';
+  if (/^https?:$/.test(location.protocol) && /(^|\.)co-bee\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(h)) return vsRedeemUrl(secret);
+  return VS_PUBLIC_BASE + 'redeem.html?c=' + secret;
+}
+// Redemption report for one event (merchant opens it with the staff passcode)
+function vsReportUrl(eventId) {
+  var r = vsPublicRedeemUrl('X');
+  return r.slice(0, r.lastIndexOf('/') + 1) + 'report.html?e=' + encodeURIComponent(eventId);
+}
+// Demo without a server: the link also carries the voucher's details (never the passcode),
+// so a phone that didn't buy the voucher can still show and redeem it.
+function vsB64e(str) { return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function vsB64d(str) { str = String(str).replace(/-/g, '+').replace(/_/g, '/'); while (str.length % 4) str += '='; return decodeURIComponent(escape(atob(str))); }
+function vsSnapshot(f) {
+  var p = vsPkg(f.event, f.voucher.pkgId) || {};
+  return vsB64e(JSON.stringify({ e: f.event.id, t: f.event.title, m: f.event.merchant, a: f.event.redeemAt || '', r: vsMode(f.event), v: f.event.validTill,
+    k: f.voucher.pkgId, p: p.name || '', x: p.desc || '', n: f.voucher.no, b: f.order.buyer }));
+}
+function vsQrPayload(v) {
+  var url = vsPublicRedeemUrl(v.secret), f = vsFindSecret(vsLoad(), v.secret);
+  return f ? url + '&d=' + vsSnapshot(f) : url;
+}
+// On a phone that doesn't have the voucher: add it to this phone's store from the link's details
+function vsImportFromLink(s, href) {
+  var sec = vsSecretFrom(href), m = /[?&]d=([A-Za-z0-9_-]+)/.exec(String(href)), d;
+  if (!sec || !m || vsFindSecret(s, sec)) return false;
+  try { d = JSON.parse(vsB64d(m[1])); } catch (e) { return false; }
+  if (!d || !d.n || !d.k) return false;
+  var ev = vsEvent(s, d.e);
+  if (!ev) {
+    ev = { id: d.e || ('vx' + sec), code: '', title: d.t || 'Voucher', merchant: d.m || '', redeemAt: d.a || '', redeemMode: VS_MODES[d.r] ? d.r : 'passcode',
+      validTill: d.v || '', host: '', group: '', pin: '', tnc: [], packages: [], demoLink: true, buys: 0 };
+    s.events.push(ev);
+  }
+  if (!vsPkg(ev, d.k)) ev.packages.push({ id: d.k, name: d.p || 'Voucher', desc: d.x || '', price: 0, orig: 0, qty: 0, sold: 0, tnc: '' });
+  s.orders.push({ id: 'ox' + sec, eventId: ev.id, orderNo: 0, buyer: d.b || 'Customer', items: {}, amount: 0, paidVia: '', status: 'paid', emails: [], demoLink: true,
+    vouchers: [{ id: 'vx' + sec, no: d.n, pkgId: d.k, secret: sec, status: 'active', redemption: null }] });
+  vsLog(s, 'scan', 'Voucher ' + d.n + ' opened from its QR link on this phone (demo)');
+  return true;
+}
+// How the host chose to redeem this event's vouchers:
+//   scan     — merchant scans the QR and taps Confirm
+//   passcode — merchant scans the QR and types the staff passcode (default)
+//   self     — buyer slides Redeem on their own voucher in front of staff
+var VS_MODES = {
+  scan:     { name: 'Merchant scans and confirms',
+              steps: ['At {merchant}, show the voucher\'s QR code to the staff.', 'Staff will scan it and your voucher will be redeemed and marked as used.'] },
+  passcode: { name: 'Merchant scans and enters a passcode',
+              steps: ['At {merchant}, show the voucher\'s QR code to the staff.', 'Staff will scan it and your voucher will be redeemed and marked as used.'] },
+  self:     { name: 'Buyer redeems from the voucher',
+              steps: ['At {merchant}, open the voucher in My Purchase when you\'re at the counter.', 'In front of the staff, slide to redeem, then show them the green Redeemed screen.'] }
+};
+// The 4 "How it works" steps for an event (plain text; {merchant} filled in)
+function vsHowSteps(ev) {
+  var who = (ev && ev.merchant) || 'the shop';
+  return ['Select your vouchers and pay.',
+          'Once payment is confirmed, your e-vouchers will be in My Purchase and a copy sent to your email. Each voucher has its own QR code.',
+          'At ' + who + ', show the voucher\'s QR code to the staff. They scan it and your voucher is redeemed.',
+          'If the QR won\'t scan, tap Redeem on my phone and slide to redeem in front of the staff.'];
+}
+function vsMode(ev) { var m = ev && ev.redeemMode; return m === 'scan' || m === 'passcode' ? m : (m === 'self' ? 'scan' : 'passcode'); }
+function vsSecretFrom(text) {   // a scanned link (or an older COBEE1. code) → the secret
+  text = String(text || '').trim();
+  var m = /[?&#]c=([A-Z0-9]{6,16})(?![A-Za-z0-9])/.exec(text); if (m) return m[1];
+  return text.indexOf('COBEE1.') === 0 ? text.slice(7) : null;
+}
+// Mark one voucher redeemed and email the buyer their balance. Production: one atomic server call.
+// Unused vouchers of the same kind in the scanned voucher's order (the scanned one first)
+function vsSameUnused(f) {
+  var list = [f.voucher].filter(function (x) { return vsStatus(f.event, x) === 'active'; });
+  f.order.vouchers.forEach(function (x) { if (x !== f.voucher && x.pkgId === f.voucher.pkgId && vsStatus(f.event, x) === 'active') list.push(x); });
+  return list;
+}
+// Redeem the scanned voucher plus (count - 1) more unused ones of the same kind from its order.
+// Never more than are unused; each voucher gets its own reference; one email to the buyer.
+function vsRedeemMany(s, f, count, by) {
+  var pool = vsSameUnused(f), n = Math.max(1, Math.min(count || 1, pool.length)), at = Date.now(), batch = 'B' + vsRand(6), refs = [], nos = [];
+  pool.slice(0, n).forEach(function (x) {
+    var ref = 'RDM-' + vsRand(4) + '-' + vsRand(4);
+    x.status = 'redeemed';
+    x.redemption = { ref: ref, at: at, staff: by, eventId: f.event.id, batch: batch, batchSize: n };
+    refs.push(ref); nos.push(x.no);
+  });
+  var o = f.order, remaining = o.vouchers.filter(function (x) { return vsStatus(f.event, x) === 'active'; }).map(function (x) { return x.no; });
+  o.emails.push({ type: 'redeemed', at: at, nos: nos, ref: refs[0], refs: refs, left: remaining.length, remaining: remaining });
+  vsLog(s, 'redeem', 'Redeemed ' + n + ' × ' + vsPkg(f.event, f.voucher.pkgId).name + ' (' + nos.join(', ') + ') by ' + by + ' — ' + remaining.length + ' left; buyer emailed');
+  return { batch: batch, refs: refs, nos: nos, count: n, left: remaining.length };
+}
+function vsRedeem(s, f, by) { return vsRedeemMany(s, f, 1, by).refs[0]; }
+// Issue one voucher per unit bought. Production: only after the payment is verified server-side.
+// Voucher number: 8 random digits (shown as 1234-5678), never in sequence, unique in the store
+function vsNewNo(s) {
+  var used = {}; s.orders.forEach(function (o) { o.vouchers.forEach(function (x) { used[x.no] = 1; }); });
+  for (var t = 0; t < 50; t++) {
+    var d = '', b = new Uint32Array(8);
+    try { crypto.getRandomValues(b); } catch (e) { for (var i = 0; i < 8; i++) b[i] = Math.floor(Math.random() * 1e9); }
+    for (var j = 0; j < 8; j++) d += String(b[j] % 10);
+    if (d.charAt(0) === '0') d = String(1 + (b[0] % 9)) + d.slice(1);
+    var no = d.slice(0, 4) + '-' + d.slice(4);
+    if (!used[no]) return no;
+  }
+  return no;
+}
+// Report and anywhere a list is shown: hide all but the last 4 digits
+function vsMaskNo(no) { var d = String(no || ''); return '••••-' + d.slice(-4); }
+function vsIssue(s, order) {
+  var ev = vsEvent(s, order.eventId), n = 0;
+  order.vouchers = [];
+  Object.keys(order.items).forEach(function (pid) {
+    for (var i = 0; i < order.items[pid]; i++) {
+      n++;
+      order.vouchers.push({ id: 'vc' + vsRand(10), no: vsNewNo(s), secret: vsRand(8), pkgId: pid, status: 'active', redemption: null });
+    }
+  });
+  order.status = 'paid';
+  order.emails.push({ type: 'issued', at: Date.now() });
+  vsLog(s, 'issue', n + ' voucher' + (n === 1 ? '' : 's') + ' issued for order #' + order.orderNo + ' (' + ev.title + ') — emailed to ' + order.buyer);
+}
+// QR won't scan: staff type the voucher number printed under it (spaces and case ignored)
+function vsFindNo(s, text) {
+  var t = String(text || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (t.length < 6) return null;
+  for (var i = 0; i < s.orders.length; i++) {
+    var o = s.orders[i];
+    for (var j = 0; j < o.vouchers.length; j++) if (String(o.vouchers[j].no).toUpperCase().replace(/[^A-Z0-9]/g, '') === t) return { order: o, voucher: o.vouchers[j], event: vsEvent(s, o.eventId) };
+  }
+  return null;
+}
+function vsFindSecret(s, secret) {
+  for (var i = 0; i < s.orders.length; i++) {
+    var o = s.orders[i];
+    for (var j = 0; j < o.vouchers.length; j++) if (o.vouchers[j].secret === secret) return { order: o, voucher: o.vouchers[j], event: vsEvent(s, o.eventId) };
+  }
+  return null;
+}
+function vsLeft(ev, o) { return o.vouchers.filter(function (v) { return vsStatus(ev, v) === 'active'; }).length; }
+/* ═══ end co·bee VOUCHER STORE ═══ */
+
+/* ============================================================
+   voucher-management.html — the host's list of every e-voucher,
+   laid out like Order Management: search, multi-select filters,
+   status tabs, sortable table with show/hide columns, per-row
+   actions, bulk actions, totals, pagination and detail modals.
+   Data: the shared co·bee voucher store (demo: this browser).
+   ============================================================ */
+var HOST = 'Minh Cong (host)';
+var VM = { tab: 'all', page: 1, per: 10, sort: { col: 'purchased', dir: -1 }, sel: {}, from: '', to: '', hidden: { email: true } };
+var COLS = [
+  { k: 'cb', t: '', fixed: true },
+  { k: 'no', t: 'Voucher No.' }, { k: 'voucher', t: 'Voucher' }, { k: 'buyer', t: 'Buyer' }, { k: 'email', t: 'Email' },
+  { k: 'order', t: 'Order' }, { k: 'purchased', t: 'Purchased' }, { k: 'valid', t: 'Valid Till' }, { k: 'status', t: 'Status' },
+  { k: 'redeemed', t: 'Redeemed' }, { k: 'value', t: 'Value' }, { k: 'action', t: 'Action', fixed: true }
+];
+var ST = { active: ['Unused', 'open'], redeemed: ['Redeemed', 'collected'], soon: ['Expiring soon', 'refunded'], expired: ['Expired', 'not-paid'], pending: ['Pending payment', 'closed'], void: ['Cancelled', 'closed'] };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function money(n) { return '$' + (Math.round(n * 100) / 100).toFixed(2); }
+function fmt(ts) { try { return new Intl.DateTimeFormat('en-SG', { timeZone: 'Asia/Singapore', day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(ts); } catch (e) { return new Date(ts).toLocaleString(); } }
+function fmtD(ts) { try { return new Intl.DateTimeFormat('en-SG', { timeZone: 'Asia/Singapore', day: '2-digit', month: '2-digit', year: 'numeric' }).format(ts); } catch (e) { return new Date(ts).toLocaleDateString(); } }
+function isoToday(d) { var t = new Date(Date.now() + (d || 0) * 864e5); return t.getFullYear() + '-' + vsPad(t.getMonth() + 1, 2) + '-' + vsPad(t.getDate(), 2); }
+function via(r) { var s = (r && r.staff) || ''; return /^Buyer/.test(s) ? "Buyer's phone" : /typed/i.test(s) ? 'Typed number' : /^Host/.test(s) ? 'Host (manual)' : 'Staff scan'; }
+function toast(t) { var el = document.getElementById('vm-toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove('show'); }, 2600); }
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+/* ── Rows: one per voucher; unpaid orders show one greyed row per unit ── */
+function allRows() {
+  var s = vsLoad(), rows = [];
+  s.orders.forEach(function (o) {
+    var ev = vsEvent(s, o.eventId); if (!ev) return;
+    if (o.status !== 'paid') {
+      Object.keys(o.items).forEach(function (pid) { for (var i = 0; i < o.items[pid]; i++) {
+        var p = vsPkg(ev, pid) || { name: 'Voucher', price: 0 };
+        rows.push({ key: 'p' + o.id + pid + i, o: o, ev: ev, p: p, v: null, st: 'pending', no: '', valid: ev.validTill });
+      } });
+      return;
+    }
+    o.vouchers.forEach(function (v) {
+      var p = vsPkg(ev, v.pkgId) || { name: 'Voucher', price: 0 }, st = vsStatus(ev, v);
+      rows.push({ key: v.id, o: o, ev: ev, p: p, v: v, st: st === 'active' && vsExpiringSoon(ev, v) ? 'soon' : st, no: v.no, valid: vsValidTill(ev, v) });
+    });
+  });
+  return rows;
+}
+function inTab(r, tab) { return tab === 'all' || (tab === 'active' ? (r.st === 'active' || r.st === 'soon') : r.st === tab); }
+
+/* ── Multi-select filters (same pattern as Order Management) ── */
+function msBuild(id, options) {
+  var el = document.getElementById(id), keep = msSelected(id);
+  el.innerHTML = '<button type="button" class="ms-btn" onclick="msToggle(\'' + id + '\', event)"><span class="ms-text">' + el.dataset.label + '</span></button>'
+    + '<div class="ms-panel">' + options.map(function (o) { return '<label class="ms-opt"><input type="checkbox" value="' + esc(o.v) + '"' + (keep.indexOf(o.v) >= 0 ? ' checked' : '') + ' onchange="msChanged(\'' + id + '\')"><span>' + esc(o.t) + '</span></label>'; }).join('')
+    + '<div class="ms-foot"><button type="button" onclick="msAll(\'' + id + '\')">Select all</button><button type="button" onclick="msClear(\'' + id + '\');msChanged(\'' + id + '\')">Clear</button></div></div>';
+  msLabel(id);
+}
+function msSelected(id) { return Array.prototype.map.call(document.querySelectorAll('#' + id + ' .ms-panel input:checked'), function (i) { return i.value; }); }
+function msLabel(id) {
+  var el = document.getElementById(id), sel = msSelected(id), txt = el.querySelector('.ms-text'); if (!txt) return;
+  var names = sel.map(function (v) { var i = el.querySelector('input[value="' + v.replace(/"/g, '\\"') + '"]'); return i ? i.nextElementSibling.textContent : v; });
+  txt.textContent = !sel.length ? el.dataset.label : (sel.length === 1 ? names[0] : el.dataset.label + ' · ' + sel.length + ' selected');
+  el.classList.toggle('has-sel', sel.length > 0);
+}
+function msChanged(id) { msLabel(id); if (id === 'ms-event') buildVoucherFilter(); VM.page = 1; render(); }
+function msAll(id) { document.querySelectorAll('#' + id + ' .ms-panel input').forEach(function (i) { i.checked = true; }); msChanged(id); }
+function msClear(id) { document.querySelectorAll('#' + id + ' .ms-panel input').forEach(function (i) { i.checked = false; }); msLabel(id); }
+function msToggle(id, e) { e.stopPropagation(); document.querySelectorAll('.ms.open').forEach(function (m) { if (m.id !== id) m.classList.remove('open'); }); document.getElementById(id).classList.toggle('open'); }
+document.addEventListener('click', function (e) {
+  if (!e.target.closest('.ms')) document.querySelectorAll('.ms.open').forEach(function (m) { m.classList.remove('open'); });
+  if (!e.target.closest('#col-menu') && !e.target.closest('#col-btn')) document.getElementById('col-menu').style.display = 'none';
+});
+function buildFilters() {
+  var s = vsLoad();
+  msBuild('ms-event', s.events.map(function (e) { return { v: e.id, t: e.title }; }));
+  buildVoucherFilter();
+  msBuild('ms-status', [{ v: 'active', t: 'Unused' }, { v: 'redeemed', t: 'Redeemed' }, { v: 'soon', t: 'Expiring soon' }, { v: 'expired', t: 'Expired' }, { v: 'pending', t: 'Pending payment' }, { v: 'void', t: 'Cancelled' }]);
+  msBuild('ms-via', [{ v: 'Staff scan', t: 'Staff scan' }, { v: 'Typed number', t: 'Typed number' }, { v: "Buyer's phone", t: "Buyer's phone" }, { v: 'Host (manual)', t: 'Host (manual)' }]);
+}
+// Voucher filter lists only the vouchers of the chosen events
+function buildVoucherFilter() {
+  var s = vsLoad(), evs = msSelected('ms-event'), opts = [];
+  s.events.forEach(function (e) {
+    if (evs.length && evs.indexOf(e.id) < 0) return;
+    e.packages.forEach(function (p) { opts.push({ v: e.id + '|' + p.id, t: p.name + (evs.length === 1 ? '' : ' · ' + e.title) }); });
+  });
+  msBuild('ms-voucher', opts);
+}
+function clearFilters() {
+  ['ms-event', 'ms-voucher', 'ms-status', 'ms-via'].forEach(msClear); buildVoucherFilter();
+  document.getElementById('search-input').value = ''; VM.from = VM.to = ''; dateInfo(); VM.page = 1; render();
+}
+
+/* ── Filtering, sorting ── */
+function filtered(ignoreTab) {
+  var q = document.getElementById('search-input').value.trim().toLowerCase(), qn = q.replace(/[^0-9]/g, '');
+  var evs = msSelected('ms-event'), vch = msSelected('ms-voucher'), sts = msSelected('ms-status'), vias = msSelected('ms-via');
+  var exclVoid = document.getElementById('excl-void').checked;
+  var from = VM.from ? Date.parse(VM.from + 'T00:00:00+08:00') : 0, to = VM.to ? Date.parse(VM.to + 'T23:59:59+08:00') : Infinity;
+  return allRows().filter(function (r) {
+    if (exclVoid && r.st === 'void' && sts.indexOf('void') < 0) return false;
+    if (!ignoreTab && !inTab(r, VM.tab)) return false;
+    if (evs.length && evs.indexOf(r.ev.id) < 0) return false;
+    if (vch.length && vch.indexOf(r.ev.id + '|' + r.p.id) < 0) return false;
+    if (sts.length && sts.indexOf(r.st) < 0 && !(sts.indexOf('active') >= 0 && r.st === 'soon')) return false;
+    if (vias.length && !(r.v && r.v.redemption && vias.indexOf(via(r.v.redemption)) >= 0)) return false;
+    if (r.o.createdAt < from || r.o.createdAt > to) return false;
+    if (q) {
+      var hay = (r.o.buyer + ' ' + (r.o.email || '') + ' #' + r.o.orderNo + ' ' + r.p.name + ' ' + r.ev.title).toLowerCase();
+      if (hay.indexOf(q) < 0 && !(qn.length >= 4 && r.no.replace(/\D/g, '').indexOf(qn) >= 0) && String(r.o.orderNo) !== qn) return false;
+    }
+    return true;
+  });
+}
+function sortVal(r, k) {
+  return { no: r.no, voucher: r.ev.title + ' ' + r.p.name, buyer: r.o.buyer, email: r.o.email || '', order: r.o.orderNo, purchased: r.o.createdAt, valid: r.valid,
+    status: r.st, redeemed: r.v && r.v.redemption ? r.v.redemption.at : 0, value: r.p.price }[k];
+}
+function sortBy(k) { if (VM.sort.col === k) VM.sort.dir *= -1; else { VM.sort.col = k; VM.sort.dir = 1; } render(); }
+function setTab(t) { VM.tab = t; VM.page = 1; document.querySelectorAll('#tabs-row .tab').forEach(function (el) { el.classList.toggle('active', el.dataset.tab === t); }); render(); }
+
+/* ── Columns menu ── */
+function toggleColMenu(e) {
+  e.stopPropagation();
+  var m = document.getElementById('col-menu');
+  if (m.style.display === 'none') {
+    m.innerHTML = '<div style="font-size:10px;font-weight:600;color:#888780;letter-spacing:0.06em;text-transform:uppercase;padding:4px 14px 8px;">Show / Hide Columns</div>'
+      + COLS.filter(function (c) { return !c.fixed; }).map(function (c) { return '<label class="vm-colopt"><input type="checkbox"' + (VM.hidden[c.k] ? '' : ' checked') + ' onchange="VM.hidden[\'' + c.k + '\']=!this.checked;render()"/> ' + c.t + '</label>'; }).join('');
+    m.style.display = 'block';
+  } else m.style.display = 'none';
+}
+
+/* ── Render ── */
+function render() {
+  var rows = filtered(false), all = filtered(true), oneEvent = msSelected('ms-event').length === 1;
+  var k = VM.sort.col, d = VM.sort.dir;
+  rows.sort(function (a, b) { var x = sortVal(a, k), y = sortVal(b, k); return (x > y ? 1 : x < y ? -1 : 0) * d; });
+  var cols = COLS.filter(function (c) { return !VM.hidden[c.k]; });
+  document.getElementById('vm-head').innerHTML = cols.map(function (c) {
+    if (c.k === 'cb') return '<th style="width:34px;"><input type="checkbox" aria-label="Select all on this page" onchange="selPage(this.checked)"/></th>';
+    if (c.k === 'action') return '<th>' + c.t + '</th>';
+    return '<th onclick="sortBy(\'' + c.k + '\')" class="' + (VM.sort.col === c.k ? 'sorted' : '') + '">' + c.t + ' <span class="vm-sort">' + (VM.sort.col === c.k ? (d > 0 ? '▲' : '▼') : '↕') + '</span></th>';
+  }).join('');
+  // tab counts
+  var counts = { all: all.length, active: 0, redeemed: 0, soon: 0, expired: 0, pending: 0 };
+  all.forEach(function (r) { if (r.st === 'active' || r.st === 'soon') counts.active++; if (counts[r.st] !== undefined && r.st !== 'active') counts[r.st]++; });
+  document.querySelectorAll('#tabs-row .tab').forEach(function (el) {
+    var t = el.dataset.tab, base = el.textContent.replace(/\s*\(\d+\)$/, '');
+    el.textContent = base + (counts[t] ? ' (' + counts[t] + ')' : '');
+  });
+  var start = (VM.page - 1) * VM.per, page = rows.slice(start, start + VM.per);
+  document.getElementById('vm-body').innerHTML = page.length ? page.map(function (r) {
+    var red = r.v && r.v.redemption, cells = {
+      cb: '<td>' + (r.v ? '<input type="checkbox" aria-label="Select voucher ' + r.no + '"' + (VM.sel[r.key] ? ' checked' : '') + ' onchange="selOne(\'' + r.key + '\',this.checked)"/>' : '') + '</td>',
+      no: '<td>' + (r.v ? '<span class="name-link vm-mono" onclick="showVoucher(\'' + r.key + '\')">' + r.no + '</span>' : '<span class="vm-muted">Not issued yet</span>') + '</td>',
+      voucher: '<td><div style="font-weight:600;">' + esc(r.p.name) + '</div>' + (oneEvent ? '' : '<div class="vm-sub">' + esc(r.ev.title) + '</div>') + '</td>',
+      buyer: '<td><span class="name-link" onclick="showBuyer(\'' + esc(r.o.email || r.o.buyer).replace(/'/g, '&#39;') + '\')">' + esc(r.o.buyer) + '</span></td>',
+      email: '<td class="vm-sub">' + esc(r.o.email || '') + '</td>',
+      order: '<td><a class="vm-link" title="Open this order in Order Management" onclick="goOrders(' + r.o.orderNo + ')">#' + r.o.orderNo + ' ›</a></td>',
+      purchased: '<td>' + fmtD(r.o.createdAt) + '</td>',
+      valid: '<td>' + vsDate(r.valid) + (r.v && r.v.validTill ? ' <span class="vm-tag">extended</span>' : '') + '</td>',
+      status: '<td><span class="badge ' + ST[r.st][1] + '">' + ST[r.st][0] + (r.st === 'soon' ? ' · ' + vsDaysLeft(r.valid) + 'd' : '') + '</span></td>',
+      redeemed: '<td>' + (red ? '<div>' + fmt(red.at) + '</div><div class="vm-sub">' + via(red) + ' · ' + esc(red.ref) + '</div>' : '<span class="vm-muted">—</span>') + '</td>',
+      value: '<td><span class="price-bold">' + money(r.p.price) + '</span></td>',
+      action: '<td>' + actionSelect(r) + '</td>'
+    };
+    return '<tr class="' + (r.st === 'pending' || r.st === 'void' ? 'vm-dim' : '') + '">' + cols.map(function (c) { return cells[c.k]; }).join('') + '</tr>';
+  }).join('') : '<tr><td colspan="' + cols.length + '" style="text-align:center;padding:28px;color:#888780;">No vouchers match these filters.</td></tr>';
+  document.getElementById('total-count').textContent = rows.length;
+  // totals for the current filter (all tabs)
+  var sum = function (f) { return all.filter(f).reduce(function (t, r) { return t + r.p.price; }, 0); };
+  var issued = all.filter(function (r) { return r.v; });
+  document.getElementById('vm-totals').innerHTML = '<div>Vouchers sold: <strong>' + issued.length + ' · ' + money(sum(function (r) { return r.v && r.st !== 'void'; })) + '</strong></div>'
+    + '<div>Redeemed: <strong>' + money(sum(function (r) { return r.st === 'redeemed'; })) + '</strong></div>'
+    + '<div>Expired unused: <strong>' + money(sum(function (r) { return r.st === 'expired'; })) + '</strong></div>'
+    + '<div class="om-receive">Still to be redeemed: <strong>' + money(sum(function (r) { return r.st === 'active' || r.st === 'soon'; })) + '</strong></div>'
+    + '<div class="om-totals-note">Values are voucher prices; payments and refunds stay in Order Management.</div>';
+  // pagination
+  var pages = Math.max(1, Math.ceil(rows.length / VM.per)); if (VM.page > pages) { VM.page = pages; return render(); }
+  document.getElementById('page-info').textContent = rows.length ? (start + 1) + '–' + Math.min(start + VM.per, rows.length) + ' of ' + rows.length : '0 of 0';
+  var b = '<button class="page-btn" ' + (VM.page <= 1 ? 'disabled' : '') + ' onclick="VM.page--;render()">‹</button>';
+  for (var i = 1; i <= pages; i++) b += '<button class="page-btn' + (i === VM.page ? ' active' : '') + '" onclick="VM.page=' + i + ';render()">' + i + '</button>';
+  document.getElementById('page-btns').innerHTML = b + '<button class="page-btn" ' + (VM.page >= pages ? 'disabled' : '') + ' onclick="VM.page++;render()">›</button>';
+  bulkBar();
+}
+function actionSelect(r) {
+  if (!r.v) return '<a class="vm-link" onclick="goOrders(' + r.o.orderNo + ')" title="Confirm the payment in Order Management">Confirm payment ›</a>';
+  var o = '<option value="">Action…</option><option value="resend">Resend voucher email</option>';
+  if (r.st === 'active' || r.st === 'soon') o += '<option value="remind">Remind to use</option><option value="redeem">Mark redeemed…</option><option value="extend">Extend validity…</option><option value="void">Cancel voucher…</option>';
+  if (r.st === 'expired') o += '<option value="extend">Extend validity…</option>';
+  if (r.st === 'void') o = '<option value="">Action…</option><option value="restore">Restore voucher</option>';
+  o += '<option value="history">View history</option>';
+  return '<select class="ful-select" onchange="doAction(\'' + r.key + '\', this.value); this.value=\'\'">' + o + '</select>';
+}
+
+/* ── Selection & bulk ── */
+function selOne(k, on) { if (on) VM.sel[k] = 1; else delete VM.sel[k]; bulkBar(); }
+function selPage(on) { var rows = filtered(false), k = VM.sort.col, d = VM.sort.dir; rows.sort(function (a, b) { var x = sortVal(a, k), y = sortVal(b, k); return (x > y ? 1 : x < y ? -1 : 0) * d; });
+  rows.slice((VM.page - 1) * VM.per, VM.page * VM.per).forEach(function (r) { if (r.v) { if (on) VM.sel[r.key] = 1; else delete VM.sel[r.key]; } }); render(); }
+function clearSel() { VM.sel = {}; render(); }
+function bulkBar() { var n = Object.keys(VM.sel).length; document.getElementById('vm-bulk').style.display = n ? 'flex' : 'none'; document.getElementById('vm-bulk-n').textContent = n + ' selected'; }
+function selRows() { return allRows().filter(function (r) { return VM.sel[r.key]; }); }
+function bulk(what) {
+  var rows = selRows(); if (!rows.length) return;
+  if (what === 'export') return exportCsv(rows);
+  if (what === 'extend') return openAct('extend', rows);
+  var s = vsLoad(), n = 0;
+  rows.forEach(function (r) { var f = vsFindSecret(s, r.v.secret); if (!f) return;
+    if (what === 'remind' && !(r.st === 'active' || r.st === 'soon')) return;
+    logV(f.voucher, what === 'remind' ? 'Reminder to use sent' : 'Voucher email resent', ''); f.order.emails.push({ type: what === 'remind' ? 'reminder' : 'issued', at: Date.now(), resent: true }); n++; });
+  vsLog(s, 'email', HOST + ': ' + (what === 'remind' ? 'reminders' : 'voucher emails') + ' sent for ' + n + ' vouchers'); vsSave(s);
+  toast((what === 'remind' ? 'Reminder' : 'Voucher email') + ' sent for ' + n + ' voucher' + (n === 1 ? '' : 's') + (what === 'remind' && n < rows.length ? ' (unused ones only)' : ''));
+  VM.sel = {}; render();
+}
+
+/* ── Row actions ── */
+function rowByKey(k) { var r = allRows(); for (var i = 0; i < r.length; i++) if (r[i].key === k) return r[i]; return null; }
+function logV(v, what, why) { (v.log = v.log || []).push({ at: Date.now(), what: what, by: HOST, why: why || '' }); }
+function doAction(k, a) {
+  var r = rowByKey(k); if (!r || !a) return;
+  if (a === 'history') return showVoucher(k);
+  if (a === 'resend' || a === 'remind') { VM.sel = {}; VM.sel[k] = 1; return bulk(a); }
+  if (a === 'restore') { var s0 = vsLoad(), f0 = vsFindSecret(s0, r.v.secret); f0.voucher.status = 'active'; delete f0.voucher.voidReason; logV(f0.voucher, 'Restored', ''); vsSave(s0); toast('Voucher ' + r.no + ' restored'); return render(); }
+  openAct(a, [r]);
+}
+function openAct(a, rows) {
+  VM.act = { a: a, keys: rows.map(function (r) { return r.key; }) };
+  var r = rows[0], who = rows.length === 1 ? '<div class="vm-actv"><b class="vm-mono">' + r.no + '</b> · ' + esc(r.p.name) + '<div class="vm-sub">' + esc(r.o.buyer) + ' · ' + esc(r.ev.title) + '</div></div>' : '<div class="vm-actv"><b>' + rows.length + ' vouchers</b></div>';
+  var t = { redeem: 'Mark Redeemed', void: 'Cancel Voucher', extend: 'Extend Validity' }[a], h = who;
+  if (a === 'redeem') h += '<div class="vm-note">Use this when the voucher was used but not scanned, e.g. staff forgot. It\'s recorded as <b>Host (manual)</b> with your reason, and the buyer is emailed.</div>'
+    + '<div class="vm-field"><label for="act-why">Reason *</label><input id="act-why" placeholder="e.g. Staff forgot to scan at the counter"/></div>';
+  if (a === 'void') h += '<div class="vm-note warn">The voucher can no longer be redeemed, and staff see "Voucher cancelled" if it\'s scanned. To give the money back, <a class="vm-link" onclick="goOrders(' + r.o.orderNo + ')">refund order #' + r.o.orderNo + ' in Order Management ›</a></div>'
+    + '<div class="vm-field"><label for="act-why">Reason *</label><input id="act-why" placeholder="e.g. Refunded at buyer\'s request"/></div>';
+  if (a === 'extend') h += '<div class="vm-note">The new date applies to ' + (rows.length === 1 ? 'this voucher' : 'these vouchers') + ' only, and the buyer is emailed.</div>'
+    + '<div class="vm-field"><label for="act-date">New valid till *</label><input type="date" id="act-date" min="' + isoToday(1) + '" value="' + isoToday(30) + '"/></div>'
+    + '<div class="vm-field"><label for="act-why">Reason</label><input id="act-why" placeholder="e.g. Shop closed for renovation"/></div>';
+  h += '<div class="vm-err" id="act-err"></div><div class="modal-footer"><button class="btn-clear" onclick="closeModal(\'act-modal\')">Back</button><button class="vm-primary' + (a === 'void' ? ' danger' : '') + '" onclick="confirmAct()">' + t + '</button></div>';
+  document.getElementById('act-title').textContent = t; document.getElementById('act-body').innerHTML = h; openModal('act-modal');
+  setTimeout(function () { var i = document.getElementById('act-why'); if (i && a !== 'extend') i.focus(); }, 50);
+}
+function confirmAct() {
+  var A = VM.act, why = (document.getElementById('act-why') || {}).value || '', err = document.getElementById('act-err');
+  if ((A.a === 'redeem' || A.a === 'void') && !why.trim()) { err.textContent = 'Enter a reason. It\'s kept with the voucher and shown in the merchant report.'; return; }
+  var date = A.a === 'extend' ? document.getElementById('act-date').value : '';
+  if (A.a === 'extend' && (!date || date <= isoToday(0))) { err.textContent = 'Pick a date after today.'; return; }
+  var s = vsLoad(), n = 0;
+  allRows().filter(function (r) { return A.keys.indexOf(r.key) >= 0; }).forEach(function (r) {
+    var f = vsFindSecret(s, r.v.secret); if (!f) return;
+    if (A.a === 'redeem' && vsStatus(f.event, f.voucher) === 'active') { vsRedeemMany(s, f, 1, 'Host (manual): ' + why.trim()); logV(f.voucher, 'Marked redeemed', why.trim()); n++; }
+    if (A.a === 'void' && f.voucher.status === 'active') { f.voucher.status = 'void'; f.voucher.voidReason = why.trim(); logV(f.voucher, 'Cancelled', why.trim()); n++; }
+    if (A.a === 'extend' && f.voucher.status === 'active') { var old = vsValidTill(f.event, f.voucher); f.voucher.validTill = date; logV(f.voucher, 'Validity extended ' + vsDate(old) + ' → ' + vsDate(date), why.trim()); f.order.emails.push({ type: 'extended', at: Date.now() }); n++; }
+  });
+  vsLog(s, 'host', HOST + ': ' + A.a + ' on ' + n + ' voucher(s)' + (why ? ' — ' + why : '')); vsSave(s);
+  closeModal('act-modal'); VM.sel = {};
+  toast({ redeem: 'Marked redeemed', void: 'Voucher cancelled', extend: 'Validity extended' }[A.a] + (n > 1 ? ' for ' + n + ' vouchers' : ''));
+  render();
+}
+
+/* ── Detail modals ── */
+function showVoucher(k) {
+  var r = rowByKey(k); if (!r || !r.v) return;
+  var v = r.v, ev = r.ev, items = [{ at: r.o.createdAt, what: 'Purchased', by: r.o.buyer, why: 'Order #' + r.o.orderNo + ' · ' + money(r.o.amount) + ' via ' + (r.o.paidVia || '—') }];
+  (r.o.emails || []).forEach(function (e) { if (e.type === 'issued') items.push({ at: e.at, what: e.resent ? 'Voucher email resent' : 'Issued and emailed', by: 'co·bee', why: r.o.email || '' }); });
+  if (v.redemption) items.push({ at: v.redemption.at, what: 'Redeemed · ' + via(v.redemption), by: v.redemption.staff, why: v.redemption.ref });
+  (v.log || []).forEach(function (l) { items.push(l); });
+  items.sort(function (a, b) { return a.at - b.at; });
+  document.getElementById('voucher-modal-title').textContent = 'Voucher ' + v.no;
+  document.getElementById('voucher-modal-body').innerHTML =
+    '<div class="bd-row"><span>Voucher</span><b>' + esc(r.p.name) + '</b></div><div class="bd-row"><span>Event</span><b>' + esc(ev.title) + '</b></div>'
+    + '<div class="bd-row"><span>Order</span><a class="vm-link" onclick="goOrders(' + r.o.orderNo + ')">#' + r.o.orderNo + ' in Order Management ›</a></div>'
+    + '<div class="bd-row"><span>Buyer</span><b>' + esc(r.o.buyer) + '</b></div><div class="bd-row"><span>Status</span><span class="badge ' + ST[r.st][1] + '">' + ST[r.st][0] + '</span></div>'
+    + '<div class="bd-row"><span>Valid till</span><b>' + vsDate(r.valid) + '</b></div><div class="bd-row"><span>Value</span><b>' + money(r.p.price) + '</b></div>'
+    + '<div class="bd-sec">History</div><div class="vm-tl">' + items.map(function (i) { return '<div class="vm-tli"><div class="vm-tlt">' + fmt(i.at) + '</div><div><b>' + esc(i.what) + '</b>' + (i.by ? '<div class="vm-sub">' + esc(i.by) + (i.why ? ' · ' + esc(i.why) : '') + '</div>' : '') + '</div></div>'; }).join('') + '</div>'
+    + '<div class="bd-actions">' + (r.st === 'active' || r.st === 'soon' ? '<button class="vm-sec" onclick="closeModal(\'voucher-modal\');doAction(\'' + k + '\',\'resend\')">Resend email</button><button class="vm-sec" onclick="closeModal(\'voucher-modal\');doAction(\'' + k + '\',\'redeem\')">Mark redeemed</button>' : '') + '</div>';
+  openModal('voucher-modal');
+}
+function showBuyer(id) {
+  var rows = allRows().filter(function (r) { return (r.o.email || r.o.buyer) === id; }); if (!rows.length) return;
+  var o = rows[0].o, ini = o.buyer.split(/\s+/).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase();
+  var c = function (st) { return rows.filter(function (r) { return st === 'active' ? (r.st === 'active' || r.st === 'soon') : r.st === st; }).length; };
+  document.getElementById('buyer-modal-body').innerHTML = '<div class="bd-top"><div class="bd-av">' + ini + '</div><div><div class="bd-name">' + esc(o.buyer) + '</div><div class="bd-sub">' + rows.length + ' voucher' + (rows.length === 1 ? '' : 's') + '</div></div></div>'
+    + '<div class="bd-sec">Contact</div><div class="bd-row"><span>Email</span><a href="mailto:' + esc(o.email || '') + '">' + esc(o.email || '—') + '</a></div>'
+    + '<div class="bd-sec">Vouchers</div><div class="bd-row"><span>Unused</span><b>' + c('active') + '</b></div><div class="bd-row"><span>Redeemed</span><b>' + c('redeemed') + '</b></div><div class="bd-row"><span>Expired</span><b>' + c('expired') + '</b></div>'
+    + rows.map(function (r) { return '<div class="bd-row"><span class="vm-mono">' + (r.no || 'Pending') + '</span><span>' + esc(r.p.name) + ' · <span class="badge ' + ST[r.st][1] + '">' + ST[r.st][0] + '</span></span></div>'; }).join('')
+    + '<div class="bd-actions"><button class="vm-sec" onclick="buyerBulk(\'' + esc(id).replace(/'/g, '&#39;') + '\',\'resend\')">Resend all vouchers</button><button class="vm-sec" onclick="buyerBulk(\'' + esc(id).replace(/'/g, '&#39;') + '\',\'remind\')">Remind to use</button></div>';
+  openModal('buyer-modal');
+}
+function buyerBulk(id, what) { VM.sel = {}; allRows().forEach(function (r) { if (r.v && (r.o.email || r.o.buyer) === id) VM.sel[r.key] = 1; }); closeModal('buyer-modal'); bulk(what); }
+
+/* ── Merchant access (per event) ── */
+function openMerchant() {
+  var s = vsLoad(), evs = msSelected('ms-event'), list = s.events.filter(function (e) { return !evs.length || evs.indexOf(e.id) >= 0; });
+  document.getElementById('merchant-body').innerHTML = '<div class="vm-note">Merchants need no co·bee account. Share the report link and the passcodes with the merchant only.</div>'
+    + list.map(function (e) {
+      var url = vsReportUrl(e.id), pass = vsMode(e) === 'passcode';
+      return '<div class="vm-mcard"><div style="font-weight:700;">' + esc(e.merchant) + '</div><div class="vm-sub">' + esc(e.title) + ' · ' + esc(VS_MODES[vsMode(e)].name) + '</div>'
+        + '<div class="bd-row"><span>Redemption report</span><button class="vm-link" onclick="copyText(\'' + url + '\')">Copy link</button></div>'
+        + (pass ? '<div class="bd-row"><span>Staff passcode</span><span><b class="vm-mono" id="pin-' + e.id + '">••••</b> <button class="vm-link" onclick="peek(\'' + e.id + '\',\'pin\')">Show</button> · <button class="vm-link" onclick="changePin(\'' + e.id + '\',\'pin\')">Change</button></span></div>' : '')
+        + '<div class="bd-row"><span>Manager passcode</span><span><b class="vm-mono" id="mgr-' + e.id + '">••••••</b> <button class="vm-link" onclick="peek(\'' + e.id + '\',\'mgr\')">Show</button> · <button class="vm-link" onclick="changePin(\'' + e.id + '\',\'mgr\')">Change</button></span></div>'
+        + '<div id="chg-' + e.id + '"></div></div>';
+    }).join('');
+  openModal('merchant-modal');
+}
+function peek(id, which) { var e = vsEvent(vsLoad(), id), el = document.getElementById(which + '-' + id); el.textContent = el.textContent.indexOf('•') >= 0 ? (which === 'pin' ? e.pin : (e.mgrPin || e.pin)) || '—' : (which === 'pin' ? '••••' : '••••••'); }
+function changePin(id, which) {
+  document.getElementById('chg-' + id).innerHTML = '<div class="vm-field" style="margin-top:8px;"><label for="np-' + id + '">New ' + (which === 'pin' ? 'staff passcode (4–6 digits)' : 'manager passcode (6 digits)') + '</label>'
+    + '<div style="display:flex;gap:8px;"><input id="np-' + id + '" inputmode="numeric" maxlength="6" style="flex:1"/><button class="vm-primary" onclick="savePin(\'' + id + '\',\'' + which + '\')">Save</button></div><div class="vm-err" id="np-err-' + id + '"></div></div>';
+}
+function savePin(id, which) {
+  var val = document.getElementById('np-' + id).value.trim(), s = vsLoad(), e = vsEvent(s, id), err = document.getElementById('np-err-' + id);
+  if (which === 'pin' ? !/^\d{4,6}$/.test(val) : !/^\d{6}$/.test(val)) { err.textContent = which === 'pin' ? 'Use 4–6 digits.' : 'Use 6 digits.'; return; }
+  if ((which === 'pin' && val === e.mgrPin) || (which === 'mgr' && val === e.pin && vsMode(e) === 'passcode')) { err.textContent = 'Staff and manager passcodes must be different.'; return; }
+  if (which === 'pin') e.pin = val; else e.mgrPin = val;
+  vsLog(s, 'host', HOST + ' changed the ' + (which === 'pin' ? 'staff' : 'manager') + ' passcode for ' + e.title); vsSave(s);
+  document.getElementById('chg-' + id).innerHTML = '<div class="vm-note" style="margin-top:8px;">Saved. Tell the merchant the new passcode; the old one stops working now.</div>';
+}
+function copyText(t) { try { navigator.clipboard.writeText(t).then(function () { toast('Link copied'); }, function () { prompt('Copy this link', t); }); } catch (e) { toast(t); } }
+
+/* ── Date, export, navigation ── */
+function quickDate(d) { document.getElementById('date-from').value = d ? isoToday(-d) : ''; document.getElementById('date-to').value = d ? isoToday(0) : ''; }
+function applyDate() { VM.from = document.getElementById('date-from').value; VM.to = document.getElementById('date-to').value; dateInfo(); closeModal('date-modal'); VM.page = 1; render(); }
+function dateInfo() { document.getElementById('date-info').innerHTML = 'Showing vouchers purchased <span>' + (VM.from || VM.to ? (VM.from ? vsDate(VM.from) : '…') + ' to ' + (VM.to ? vsDate(VM.to) : 'today') : 'any time') + '</span>'; }
+function exportCsv(rows) {
+  rows = rows || filtered(false);
+  var q = function (x) { x = String(x == null ? '' : x); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+  var lines = [['Voucher No.', 'Voucher', 'Event', 'Buyer', 'Email', 'Order', 'Purchased', 'Valid Till', 'Status', 'Redeemed At', 'Redeemed Via', 'Reference', 'Value'].join(',')];
+  rows.forEach(function (r) { var red = r.v && r.v.redemption; lines.push([r.no, r.p.name, r.ev.title, r.o.buyer, r.o.email, '#' + r.o.orderNo, fmtD(r.o.createdAt), vsDate(r.valid), ST[r.st][0], red ? fmt(red.at) : '', red ? via(red) : '', red ? red.ref : '', r.p.price.toFixed(2)].map(q).join(',')); });
+  var csv = lines.join('\n');
+  try { var a = document.createElement('a'); a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv); a.download = 'vouchers.csv'; document.body.appendChild(a); a.click(); a.remove(); toast('Exported ' + rows.length + ' vouchers'); } catch (e) { toast('Export blocked here'); }
+}
+function nav(src) { if (window.parent && window.parent !== window && window.parent.navigate) window.parent.navigate(src); else location.href = src; }
+function goRedeem() { nav('vouchers.html'); }
+function goOrders(no) { nav('order-management.html' + (no ? '?order=' + no : '')); }
+window.addEventListener('storage', function (e) { if (e.key === VSTORE_KEY) render(); });
+buildFilters();
+// Arriving from Order Management: voucher-management.html?order=35 shows that order's vouchers
+(function () { var m = /[?&]order=(\d+)/.exec(location.search); if (m) document.getElementById('search-input').value = '#' + m[1]; })();
+render();
+</script>
+</body>
+</html>
