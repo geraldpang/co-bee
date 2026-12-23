@@ -4345,7 +4345,6 @@ function vhRenderModes() {
     return '<button type="button" role="radio" aria-checked="' + (k === VH_MODE) + '" class="vh-mode' + (k === VH_MODE ? ' on' : '') + '" onclick="vhPickMode(\'' + k + '\')"><i></i><div><b>' + (i + 1) + '. ' + VS_MODES[k].name + '</b><span>' + VH_MODE_SUB[k] + '</span></div></button>';
   }).join('');
   // Staff passcode: only for "merchant scans and enters a passcode". The manager passcode (report) is always set.
-  el.insertAdjacentHTML('beforeend', '<div class="vh-note" style="margin-top:2px">Every voucher also has <b>Redeem on my phone</b>: if the QR won\'t scan, the buyer slides to redeem in front of staff.</div>');
   var needPin = VH_MODE === 'passcode';
   document.getElementById('vh-pin-wrap').style.display = needPin ? '' : 'none';
   document.getElementById('vh-pin-note').style.display = 'none';
