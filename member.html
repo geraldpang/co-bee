@@ -8390,7 +8390,7 @@ switchTab = function (tab) {
   // co·bee shell (cobee.html: Events | My Purchase | My Group) — keep its underline in step
   try {
     var pd = window.parent !== window ? window.parent.document : null;
-    if (pd && !pd.getElementById('tab-vouchers') && typeof window.parent.iframeTab === 'function') {
+    if (pd && !pd.getElementById('tab-products') && typeof window.parent.iframeTab === 'function') {
       var order = ['all', 'purchase', 'group'];
       if (order.indexOf(tab) >= 0) pd.querySelectorAll('.nav-tab').forEach(function (t, i) { t.classList.toggle('active', order[i] === tab); });
     }
