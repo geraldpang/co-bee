@@ -1399,8 +1399,8 @@ select:focus { border-color: #009A97; }
   /* ── Vouchers (voucher events, My Purchase voucher cards, voucher picture, email copy) ── */
   /* Bold e-voucher (voucher page) */
   .vb { position:relative; background:white; border-radius:16px; overflow:hidden; border:0.5px solid #e0dfd8; box-shadow:0 2px 12px rgba(0,0,0,0.08); }
-  .vb-hd { background:#009A97; color:white; padding:14px; display:flex; align-items:center; gap:12px; }
-  .vb-logo { width:44px; height:44px; border-radius:10px; background:white; color:#009A97; display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:800; flex-shrink:0; overflow:hidden; }
+  .vb-hd { background:#007A77; color:white; padding:14px; display:flex; align-items:center; gap:12px; }
+  .vb-logo { width:44px; height:44px; border-radius:10px; background:white; color:#007A77; display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:800; flex-shrink:0; overflow:hidden; }
   .vb-mer { font-size:17px; font-weight:800; line-height:1.2; }
   .vb-evt { font-size:12px; opacity:.85; margin-top:2px; }
   .vb-pill { margin-left:auto; align-self:flex-start; font-size:11px; font-weight:700; border-radius:20px; padding:3px 10px; background:#E0F5F5; color:#007A77; white-space:nowrap; }
@@ -1452,6 +1452,12 @@ select:focus { border-color: #009A97; }
   .vb-dots .dot.on { background:#009A97; width:18px; border-radius:4px; }
   .vb-dots .dot.used { background:#B4B2A9; opacity:.5; }
   .vb-dots .arr { font-size:20px; color:#009A97; line-height:1; padding:2px 10px; }
+  /* My Purchase: a ready voucher reads like the Make payment card — light status row, dark teal Show voucher bar */
+  .vch-card.ps-ready .pcard-status { background:#F5FAFA; }
+  .vch-card.ps-ready .pcard-sdot { display:none; }
+  .vch-card.ps-ready .pcard-stxt { color:#007A77; font-weight:600; font-size:12px; }
+  .vch-card.ps-ready .pcard-cta { background:#007A77; color:white; border-top-color:#007A77; }
+  .vch-card.ps-ready .pcard-cta:hover { background:#00635F; }
   /* My Purchase: a redeemed or expired voucher is greyed out */
   .pcard.vch-done { background:#F4F4F2; }
   .pcard.vch-done .pcard-head, .pcard.vch-done .pcard-summary { filter:grayscale(1); opacity:.6; }
@@ -8055,7 +8061,7 @@ function renderVoucherPurchases() {
       } else {
         status = '<span class="pcard-stxt">Expired on ' + vsDate(ev.validTill) + '</span>';
       }
-      h += '<div class="pcard ' + cls + (st === 'redeemed' || st === 'expired' ? ' vch-done' : '') + '" id="pcard-box-' + k + '" data-order="' + o.id + '">'
+      h += '<div class="pcard vch-card ' + cls + (st === 'redeemed' || st === 'expired' ? ' vch-done' : '') + '" id="pcard-box-' + k + '" data-order="' + o.id + '">'
         + '<div class="pcard-head"><div class="pcard-host"><div class="avatar lg" style="background:#009A97;font-size:12px;">M6</div><div><div class="pcard-hname">' + vEsc(ev.merchant) + '</div><div class="pcard-hgrp">' + vEsc(ev.group) + ' · ' + vEsc(ev.host) + '</div></div></div>'
         + '<div class="pcard-meta">Valid till<br/>' + vsDate(ev.validTill) + '</div></div>'
         + '<div class="pcard-summary" onclick="togglePcard(\'pcard-' + k + '\')"><div style="min-width:0;"><div class="pcard-title">' + vBadge().replace('class="vch-badge"', 'class="vch-badge" style="margin-right:6px;vertical-align:1px;"') + vEsc(p.name) + '</div>'
