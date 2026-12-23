@@ -1472,6 +1472,18 @@ select:focus { border-color: #009A97; }
   .vb-arr:disabled { opacity:.3; cursor:default; } .vb-arr.none { visibility:hidden; }
   .vb-stub-tk { width:200px; padding:18px 0 14px; margin:8px 0 6px; background:white; border-radius:10px; color:#009A97; }
   .vb-stub.used .vb-stub-tk { opacity:.25; }
+  .vb-self { display:block; margin:10px auto 0; background:none; border:none; padding:6px; font-size:12.5px; color:#007A77; cursor:pointer; font-family:inherit; }
+  .vb-self u { font-weight:600; }
+  .vself { background:white; padding:10px 16px 22px; }
+  .vself-grip { width:40px; height:4px; border-radius:2px; background:#D3D1C7; margin:0 auto 12px; }
+  .vself h3 { font-size:18px; font-weight:800; margin:0 0 12px; color:#1a1a18; }
+  .vself-v { display:flex; align-items:center; gap:10px; border:0.5px solid #E0DFD8; border-radius:12px; padding:10px; }
+  .vself-v .vb-logo { background:#009A97; color:white; }
+  .vself-no { font-family:ui-monospace,Menlo,monospace; font-weight:700; font-size:13px; }
+  .vself-warn { display:flex; gap:8px; background:#FEF2DC; color:#633806; border-radius:10px; padding:10px 12px; font-size:13px; line-height:1.45; margin:12px 0 4px; }
+  .vself .vb-count { text-align:center; }
+  .vself .vslide { margin-top:12px; }
+  .vself-not { display:block; width:100%; margin-top:10px; background:none; border:none; padding:10px; font-size:14px; color:#5F5E5A; cursor:pointer; font-family:inherit; }
   .vb-acts { display:flex; gap:10px; margin-top:12px; }
   .vb-acts button { flex:1; display:flex; align-items:center; justify-content:center; gap:7px; height:46px; border:0.5px solid #D3D1C7; border-radius:10px; background:white; font-size:14px; font-weight:600; color:#1a1a18; cursor:pointer; font-family:inherit; }
   .vb-acts button:active { background:#F1EFE8; }
@@ -7598,12 +7610,13 @@ var VS_MODES = {
 };
 // The 4 "How it works" steps for an event (plain text; {merchant} filled in)
 function vsHowSteps(ev) {
-  var m = vsMode(ev), who = (ev && ev.merchant) || 'the shop';
+  var who = (ev && ev.merchant) || 'the shop';
   return ['Select your vouchers and pay.',
-          'Once payment is confirmed, your e-vouchers will be in My Purchase and a copy sent to your email.' + (m === 'self' ? '' : ' Each voucher has its own QR code.')]
-    .concat(VS_MODES[m].steps.map(function (s) { return s.replace('{merchant}', who); }));
+          'Once payment is confirmed, your e-vouchers will be in My Purchase and a copy sent to your email. Each voucher has its own QR code.',
+          'At ' + who + ', show the voucher\'s QR code to the staff. They scan it and your voucher is redeemed.',
+          'If the QR won\'t scan, tap Redeem on my phone and slide to redeem in front of the staff.'];
 }
-function vsMode(ev) { return VS_MODES[ev && ev.redeemMode] ? ev.redeemMode : 'passcode'; }
+function vsMode(ev) { var m = ev && ev.redeemMode; return m === 'scan' || m === 'passcode' ? m : (m === 'self' ? 'scan' : 'passcode'); }
 function vsSecretFrom(text) {   // a scanned link (or an older COBEE1. code) → the secret
   text = String(text || '').trim();
   var m = /[?&#]c=([A-Z0-9]{6,16})(?![A-Za-z0-9])/.exec(text); if (m) return m[1];
@@ -8169,8 +8182,23 @@ function vStaffView(typed) {
   ov.style.display = 'flex';
 }
 // Buyer self-redeem (host picked option 3)
+// Redeem on my phone: a sheet that asks the buyer to confirm, in front of staff, with a slider
+function vOpenSelfRedeem() {
+  var P = VCH.page, s = vsLoad(), o = vsOrder(s, P.orderId), v = o && o.vouchers[P.idx], ev = o && vsEvent(s, o.eventId);
+  if (!v || vsStatus(ev, v) !== 'active') { vRenderVoucherPage(); return; }
+  var p = vsPkg(ev, v.pkgId), ini = String(ev.merchant || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('');
+  var ov = document.getElementById('vch-overlay'); if (ov.parentElement !== document.body) document.body.appendChild(ov);
+  VCH.view = { kind: 'self' };
+  ov.innerHTML = '<div class="vov-sheet vself" role="dialog" aria-label="Redeem this voucher"><div class="vself-grip"></div><h3>Redeem this voucher?</h3>'
+    + '<div class="vself-v"><div class="vb-logo" style="width:40px;height:40px;font-size:13px;">' + vEsc(ini) + '</div><div style="min-width:0;flex:1;"><div style="font-weight:700;">' + vEsc(p.name) + '</div><div style="font-size:12px;color:#888780;">' + vEsc(ev.merchant) + '</div></div><div class="vself-no">' + v.no + '</div></div>'
+    + '<div class="vself-warn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#854F0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px;"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
+    +   '<div>Only do this <b>at the counter, in front of staff</b>.<br/>Once redeemed, this voucher can\'t be used again.</div></div>'
+    + vSlideHtml(ev, v)
+    + '<button class="vself-not" onclick="vCloseOverlay()">Not now</button></div>';
+  ov.style.display = 'flex';
+}
 function vSlideHtml(ev, v) {
-  if (vsMode(ev) !== 'self' || vsStatus(ev, v) !== 'active') return '';
+  if (vsStatus(ev, v) !== 'active') return '';
   var s = vsLoad(), o = vsOrder(s, VCH.page.orderId), n = o ? vsSameUnused({ order: o, voucher: o.vouchers[VCH.page.idx], event: ev }).length : 1;
   if (VCH.slideFor !== v.id) { VCH.slideFor = v.id; VCH.slideCount = 1; }
   VCH.slideCount = Math.max(1, Math.min(VCH.slideCount || 1, n));
@@ -8179,21 +8207,22 @@ function vSlideHtml(ev, v) {
       + '<div class="vb-count-step"><button aria-label="One fewer" onclick="vSlideStep(-1)" ' + (c <= 1 ? 'disabled' : '') + '>−</button><b>' + c + '</b><button aria-label="One more" onclick="vSlideStep(1)" ' + (c >= n ? 'disabled' : '') + '>+</button></div></div>' : '')
     + '<div class="vslide"><div class="vslide-track"><input type="range" min="0" max="100" value="0" step="1" aria-label="Slide to redeem this voucher" oninput="vSlideMove(this)" onchange="vSlideEnd(this)" onmouseup="vSlideEnd(this)" ontouchend="vSlideEnd(this)"/>'
     + '<span class="vslide-lbl" id="vslide-lbl">Slide to redeem' + (c > 1 ? ' ' + c : '') + ' →</span></div>'
-    + '<div class="vslide-note">Only at the counter, in front of staff.</div></div>';
+    + '</div>';
 }
-function vSlideStep(d) { VCH.slideCount = (VCH.slideCount || 1) + d; vRenderVoucherPage(); }
+function vSlideStep(d) { VCH.slideCount = (VCH.slideCount || 1) + d; vOpenSelfRedeem(); }
 function vSlideMove(r) { var l = document.getElementById('vslide-lbl'); if (l) l.style.opacity = Math.max(0, 1 - r.value / 60); }
 function vSlideEnd(r) {
   if (+r.value < 95) { r.value = 0; vSlideMove(r); return; }
   var P = VCH.page, s = vsLoad(), o = vsOrder(s, P.orderId), v = o && o.vouchers[P.idx], ev = o && vsEvent(s, o.eventId);
-  if (!v || vsStatus(ev, v) !== 'active') { vRenderVoucherPage(); return; }
+  if (!v || vsStatus(ev, v) !== 'active') { vCloseOverlay(); vRenderVoucherPage(); return; }
+  vCloseOverlay();
   vsRedeemMany(s, { order: o, voucher: v, event: ev }, VCH.slideCount || 1, 'Buyer, in front of staff (slide to redeem)'); VCH.slideCount = 1;
   vsSave(s); vRenderVoucherPage(); renderVoucherPurchases(); window.scrollTo(0, 0);
 }
 // Live Redeemed screen: a moving ring, so staff can tell it from a screenshot
 function vLivePanel(ev, o, v) {
   if (VCH.liveTimer) { clearInterval(VCH.liveTimer); VCH.liveTimer = null; }
-  if (vsMode(ev) !== 'self' || v.status !== 'redeemed' || !v.redemption || Date.now() - v.redemption.at > 15 * 60e3) return '';
+  if (v.status !== 'redeemed' || !v.redemption || !/^Buyer/.test(v.redemption.staff || '') || Date.now() - v.redemption.at > 15 * 60e3) return '';
   var p = vsPkg(ev, v.pkgId), n = o.vouchers.filter(function (x) { return x.redemption && v.redemption.batch && x.redemption.batch === v.redemption.batch; }).length || 1;
   var left = o.vouchers.filter(function (x) { return vsStatus(ev, x) === 'active'; }).length;
   return '<div class="vlive" role="status"><div class="vlive-ring">' + VCH_TICKET.replace(/22/g, '34') + '</div><h2>REDEEMED' + (n > 1 ? ' ×' + n : '') + '</h2>'
@@ -8237,15 +8266,14 @@ function vVoucherHtml(ev, o, v) {
     + '<div class="vb-addr"><span>' + pin + vEsc(ev.redeemAt || ev.merchant) + '</span>' + dir + '</div>'
     // Tear-off stub: what staff need
     + '<div class="vb-perf"></div>'
-    + '<div class="vb-stub' + (used ? ' used' : '') + '"><div class="vb-stub-lbl">' + (mode === 'self' ? 'Redeem at the counter' : 'Show at the counter') + '</div>'
+    + '<div class="vb-stub' + (used ? ' used' : '') + '"><div class="vb-stub-lbl">Show at the counter</div>'
     +   '<div class="vb-of">Voucher ' + (idx + 1) + ' of ' + total + '</div>'
     +   '<div class="vb-nav">' + arrow(-1)
-    +     (mode === 'self' ? '<div class="vb-stub-tk">' + VCH_TICKET.replace(/22/g, '34') + '<div class="vb-no" style="font-size:18px;margin:6px 0 0;">' + v.no + '</div></div>'
-                           : '<div class="vb-stub-qr"><img alt="Voucher QR code" src="' + vQrImg(vsQrPayload(v)) + '"/></div>')
+    +     '<div class="vb-stub-qr"><img alt="Voucher QR code" src="' + vQrImg(vsQrPayload(v)) + '"/></div>'
     +   arrow(1) + '</div>'
-    +   (mode === 'self' ? '' : '<div class="vb-no">' + v.no + '</div>')
+    +   '<div class="vb-no">' + v.no + '</div>'
     +   '<div class="vb-stub-sub">Valid till ' + vsDate(ev.validTill) + ' · One-time use</div>'
-    +   (mode === 'self' ? vSlideHtml(ev, v) : '')
+    +   (st === 'active' ? '<button class="vb-self" onclick="vOpenSelfRedeem()">QR won\'t scan? <u>Redeem on my phone</u></button>' : '')
     +   (used ? '<div class="vpic-stamp ' + (st === 'redeemed' ? 'red' : 'exp') + '"><div>' + (st === 'redeemed' ? 'REDEEMED' : 'EXPIRED') + '</div>' + (v.redemption ? '<small>' + vFmtTs(v.redemption.at) + ' · ' + v.redemption.ref + '</small>' : '') + '</div>' : '')
     + '</div>'
     // Fine print at the end of the voucher
