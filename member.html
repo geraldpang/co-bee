@@ -7539,9 +7539,30 @@ var VS_COLORS = {
 function vsColor(ev) { return VS_COLORS[ev && ev.color] || VS_COLORS.amber; }
 function vsColorVars(ev) { var c = vsColor(ev); return '--vbg:' + c.bg + ';--vbd:' + c.bd + ';--vbn:' + c.bn + ';--vfg:' + c.fg + ';--vtx:' + c.tx; }
 function vsSave(s) { try { localStorage.setItem(VSTORE_KEY, JSON.stringify(s)); } catch (e) {} }
+// Sample purchases by other members (o.other: not shown in this demo user's My Purchase)
+function vsSeedOthers(s) {
+  var day = 864e5, now = Date.now();
+  var iso = function (d) { var t = new Date(now + d * day); return t.getFullYear() + '-' + vsPad(t.getMonth() + 1, 2) + '-' + vsPad(t.getDate(), 2); };
+  var add = function (evId, buyer, email, items, daysAgo, paid) {
+    var ev = vsEvent(s, evId); if (!ev) return null;
+    var amt = 0; Object.keys(items).forEach(function (k) { var p = vsPkg(ev, k); if (p) amt += p.price * items[k]; });
+    var o = { id: 'vo' + vsRand(8), orderNo: s.nextOrderNo++, eventId: evId, buyer: buyer, email: email, items: items, amount: Math.round(amt * 100) / 100,
+      paidVia: 'PayNow', paidOn: '', ref: '', status: 'pending', vouchers: [], emails: [], createdAt: now - daysAgo * day, other: true };
+    s.orders.push(o); if (paid !== false) { vsIssue(s, o); o.emails[0].at = o.createdAt + 3600e3; }
+    return o;
+  };
+  var red = function (o, i, by, daysAgo) { var v = o.vouchers[i]; v.status = 'redeemed'; v.redemption = { ref: 'RDM-' + vsRand(4) + '-' + vsRand(4), at: now - daysAgo * day, staff: by, eventId: o.eventId, batch: 'B' + vsRand(6), batchSize: 1 }; };
+  var a = add('ve1', 'Priya Nair', 'priya.nair@example.com', { k1: 3 }, 9); if (a) { red(a, 0, 'Staff at Sunrise Café & Bistro (scanned QR)', 6); red(a, 1, 'Buyer, in front of staff (slide to redeem)', 2); }
+  var b = add('ve1', 'Alex Tan', 'alex.tan@example.com', { k1: 1, k2: 2 }, 7); if (b) { red(b, 1, 'Staff at Sunrise Café & Bistro (typed number)', 1); }
+  var c = add('ve2', 'Sarah Wong', 'sarah.wong@example.com', { k1: 2 }, 20); if (c) { c.vouchers[0].validTill = iso(5); c.vouchers[1].validTill = iso(5); }
+  var d = add('ve2', 'David Tan', 'david.tan@example.com', { k1: 1, k2: 1 }, 40); if (d) { d.vouchers.forEach(function (v) { v.validTill = iso(-3); }); }
+  var e = add('ve3', 'Janet Lee', 'janet.lee@example.com', { k1: 4 }, 5); if (e) { red(e, 0, 'Host (manual): staff forgot to scan', 3); e.vouchers[3].status = 'void'; e.vouchers[3].voidReason = 'Refunded one set'; e.vouchers[3].log = [{ at: now - 2 * day, what: 'Voided', by: 'Minh Cong (host)', why: 'Refunded one set' }]; }
+  add('ve3', 'Tom Nguyen', 'tom.nguyen@example.com', { k1: 2 }, 0.2, false);
+  s.demo5 = true; return s;
+}
 function vsLoad() {
-  try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) { if (!s.demo3) s = vsUpgrade3(s); return s.demo4 ? s : vsUpgrade4(s); } } } catch (e) {}
-  var n = vsSeedOrders(vsSeed()); vsSave(n); return n;
+  try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) { if (!s.demo3) s = vsUpgrade3(s); if (!s.demo4) s = vsUpgrade4(s); if (!s.demo5) { vsSeedOthers(s); vsSave(s); } return s; } } } catch (e) {}
+  var n = vsSeedOthers(vsSeedOrders(vsSeed())); vsSave(n); return n;
 }
 function vsEvent(s, id) { for (var i = 0; i < s.events.length; i++) if (s.events[i].id === id) return s.events[i]; return null; }
 function vsPkg(ev, id) { for (var i = 0; i < ev.packages.length; i++) if (ev.packages[i].id === id) return ev.packages[i]; return null; }
@@ -7549,8 +7570,10 @@ function vsOrder(s, id) { for (var i = 0; i < s.orders.length; i++) if (s.orders
 function vsLog(s, type, text) { s.log.push({ t: Date.now(), type: type, text: text }); if (s.log.length > 300) s.log.shift(); }
 function vsDate(iso) { if (!iso) return '—'; var p = iso.split('-'); return p[2] + '-' + p[1] + '-' + p[0]; }   // DD-MM-YYYY
 function vsDaysLeft(iso) { var end = Date.parse(iso + 'T23:59:59+08:00'); return Math.max(0, Math.ceil((end - Date.now()) / 864e5)); }
-function vsExpired(ev) { return Date.now() > Date.parse(ev.validTill + 'T23:59:59+08:00'); }
-function vsStatus(ev, v) { return v.status === 'active' && vsExpired(ev) ? 'expired' : v.status; }   // active | redeemed | expired
+function vsValidTill(ev, v) { return (v && v.validTill) || ev.validTill; }   // a host can extend one voucher
+function vsExpired(ev, v) { return Date.now() > Date.parse(vsValidTill(ev, v) + 'T23:59:59+08:00'); }
+function vsStatus(ev, v) { return v.status === 'active' && vsExpired(ev, v) ? 'expired' : v.status; }   // active | redeemed | expired | void
+function vsExpiringSoon(ev, v) { return vsStatus(ev, v) === 'active' && vsDaysLeft(vsValidTill(ev, v)) <= 14; }
 // The voucher QR is a web link to redeem.html: staff scan it with their phone's own camera,
 // the redeem page opens, and they confirm with the deal's passcode. The link carries only the
 // random secret — never the serial, price or passcode.
@@ -7804,7 +7827,7 @@ function vApplyFeedFilter() {
 function openVoucherEvent(id, from) {
   var s = vsLoad(), ev = vsEvent(s, id); if (!ev) return;
   vExit();
-  VCH.from = from || 'vouchers';
+  VCH.from = from || 'all';
   // External Links set on the voucher event show in the same Links button as group buys
   if (ev.links && ev.links.length) EVENT_LINKS[ev.title] = { allowCopyPreview: !!ev.linksCopy, links: ev.links };
   _vShowDetail(ev.title, ev.desc, ev.host, ev.group, String(vsDaysLeft(ev.salesClose)), String((ev.buys || 0) + vOrders(s, ev.id).length), 'false');
@@ -7990,7 +8013,7 @@ changeQty2 = function (id, delta) {
   updateTotal2();
 };
 var _vEventCancel = eventCancel;
-eventCancel = function () { if (VCH.cur && !CO_FROM_PURCHASE) { switchTab(VCH.from || 'vouchers'); return; } return _vEventCancel(); };
+eventCancel = function () { if (VCH.cur && !CO_FROM_PURCHASE) { switchTab(VCH.from || 'all'); return; } return _vEventCancel(); };
 
 /* ── Payment done → create the order; issue vouchers when payment is confirmed ── */
 var _vShowPaymentResult = showPaymentResult;
@@ -8028,6 +8051,7 @@ function vStatusPill(st) {
   if (st === 'pending') return '<span class="vch-pill vch-p-pen">Pending</span>';
   if (st === 'redeemed') return '<span class="vch-pill vch-p-red">Redeemed</span>';
   if (st === 'expired') return '<span class="vch-pill vch-p-exp">Expired</span>';
+  if (st === 'void') return '<span class="vch-pill vch-p-exp">Cancelled</span>';
   return '<span class="vch-pill vch-p-act">Active</span>';
 }
 // One card per voucher (one per unit bought). Before payment is confirmed the units
@@ -8037,7 +8061,7 @@ function renderVoucherPurchases() {
   var s = vsLoad(), h = '', chev = '<svg class="pcard-chevron" id="pcard-chev-KEY" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
   function row(l, v) { return '<div style="display:flex;justify-content:space-between;gap:10px;"><span style="color:#888780;">' + l + '</span><span style="font-weight:500;text-align:right;">' + v + '</span></div>'; }
   s.orders.slice().sort(function (a, b) { return b.createdAt - a.createdAt; }).forEach(function (o) {
-    var ev = vsEvent(s, o.eventId); if (!ev) return;
+    var ev = vsEvent(s, o.eventId); if (!ev || o.other) return;   // o.other: another member's purchase (demo data for the host)
     var units = []; Object.keys(o.items).forEach(function (pid) { for (var i = 0; i < o.items[pid]; i++) units.push(pid); });
     var n = units.length, fee = ev.adminFee || 0;
     var orderInfo = row('Event', vEsc(ev.title)) + row('Order', '#' + o.orderNo + ' · ' + n + ' voucher' + (n === 1 ? '' : 's') + ' · ' + money(o.amount))
@@ -8046,7 +8070,7 @@ function renderVoucherPurchases() {
     units.forEach(function (pid, i) {
       var p = vsPkg(ev, pid), v = o.status === 'paid' ? o.vouchers[i] : null, st = v ? vsStatus(ev, v) : 'pending';
       var k = v ? 'vv' + v.id : 'vp' + o.id + '_' + i;
-      var cls = { pending: 'ps-pending', active: 'ps-ready', redeemed: 'ps-collected', expired: 'ps-closed' }[st];
+      var cls = { pending: 'ps-pending', active: 'ps-ready', redeemed: 'ps-collected', expired: 'ps-closed', void: 'ps-closed' }[st];
       var sub = v ? '<span style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">' + v.no + '</span>' : 'Voucher ' + (i + 1) + ' of ' + n;
       var details = (v ? row('Voucher No.', '<span style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">' + v.no + '</span>') : '') + row('Includes', vEsc(p.desc)) + orderInfo
         + (v && v.redemption ? row('Redeemed', vFmtTs(v.redemption.at) + ' · ' + v.redemption.ref) : '');
@@ -8054,14 +8078,16 @@ function renderVoucherPurchases() {
       if (st === 'pending') {
         status = '<span class="pcard-stxt">Payment sent · issued once the host confirms</span>' + (i === 0 ? '<button class="vch-demo" onclick="vConfirmPayment(\'' + o.id + '\')">Host confirms (demo)</button>' : '');
       } else if (st === 'active') {
-        status = '<span class="pcard-stxt">Ready to use · valid till ' + vsDate(ev.validTill) + '</span>';
+        status = '<span class="pcard-stxt">Ready to use · valid till ' + vsDate(vsValidTill(ev, v)) + '</span>';
         cta = '<button class="pcard-cta" onclick="vOpenVoucher(\'' + o.id + '\',' + i + ')">' + VCH_TICKET.replace(/22/g, '14') + 'Show voucher</button>';
       } else if (st === 'redeemed') {
         status = '<span class="pcard-stxt">Redeemed ' + vFmtTs(v.redemption.at) + '</span><button class="vch-link" style="font-size:12px;" onclick="vOpenVoucher(\'' + o.id + '\',' + i + ')">View</button>';
+      } else if (st === 'void') {
+        status = '<span class="pcard-stxt">Cancelled by the host' + (v.voidReason ? ' · ' + vEsc(v.voidReason) : '') + '</span>';
       } else {
-        status = '<span class="pcard-stxt">Expired on ' + vsDate(ev.validTill) + '</span>';
+        status = '<span class="pcard-stxt">Expired on ' + vsDate(vsValidTill(ev, v)) + '</span>';
       }
-      h += '<div class="pcard vch-card ' + cls + (st === 'redeemed' || st === 'expired' ? ' vch-done' : '') + '" id="pcard-box-' + k + '" data-order="' + o.id + '">'
+      h += '<div class="pcard vch-card ' + cls + (st === 'redeemed' || st === 'expired' || st === 'void' ? ' vch-done' : '') + '" id="pcard-box-' + k + '" data-order="' + o.id + '">'
         + '<div class="pcard-head"><div class="pcard-host"><div class="avatar lg" style="background:#009A97;font-size:12px;">M6</div><div><div class="pcard-hname">' + vEsc(ev.merchant) + '</div><div class="pcard-hgrp">' + vEsc(ev.group) + ' · ' + vEsc(ev.host) + '</div></div></div>'
         + '<div class="pcard-meta">Valid till<br/>' + vsDate(ev.validTill) + '</div></div>'
         + '<div class="pcard-summary" onclick="togglePcard(\'pcard-' + k + '\')"><div style="min-width:0;"><div class="pcard-title">' + vBadge().replace('class="vch-badge"', 'class="vch-badge" style="margin-right:6px;vertical-align:1px;"') + vEsc(p.name) + '</div>'
@@ -8154,7 +8180,7 @@ function vSaveImage() {
     if (qr) { x.drawImage(qr, (W - 440) / 2, y, 440, 440); y += 480; }
     x.fillStyle = '#888780'; x.font = '700 20px ' + F; x.fillText('VOUCHER NO.', 40, y); x.fillText('VALID TILL', W / 2 + 40, y);
     x.fillStyle = '#1a1a18'; x.font = '800 34px ui-monospace,Menlo,monospace'; x.fillText(v.no, 40, y + 44);
-    x.font = '800 34px ' + F; x.fillText(vsDate(ev.validTill), W / 2 + 40, y + 44);
+    x.font = '800 34px ' + F; x.fillText(vsDate(vsValidTill(ev, v)), W / 2 + 40, y + 44);
     x.fillStyle = '#5F5E5A'; x.font = '500 20px ' + F;
     x.fillText(self ? 'Open this voucher in co·bee and slide to redeem in front of staff.' : 'Show this QR at the counter. One-time use.', 40, y + 96);
     var url = c.toDataURL('image/png');
@@ -8261,7 +8287,7 @@ function vStep(d) {
 }
 function vVoucherHtml(ev, o, v) {
   var p = vsPkg(ev, v.pkgId), st = vsStatus(ev, v), mode = vsMode(ev);
-  var pill = { active: ['Unused', ''], redeemed: ['Redeemed', ' used'], expired: ['Expired', ' exp'], pending: ['Pending', ' pend'] }[st] || ['Unused', ''];
+  var pill = { active: ['Unused', ''], redeemed: ['Redeemed', ' used'], expired: ['Expired', ' exp'], pending: ['Pending', ' pend'], void: ['Cancelled', ' exp'] }[st] || ['Unused', ''];
   var ini = String(ev.merchant || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('');
   var pin = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#009A97" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px;"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
   var help = { scan: 'At the shop, show this QR. Staff scan it to redeem.', passcode: 'At the shop, show this QR. Staff scan it and enter their passcode.', self: 'At the shop, slide to redeem below, in front of staff.' }[mode];
@@ -8298,18 +8324,18 @@ function vPurchasePill(ev, o) {
 }
 // The stub is the only part that changes between vouchers of the same kind: fixed layout, same height whatever the status
 function vStubInner(ev, o, v) {
-  var st = vsStatus(ev, v), used = st === 'redeemed' || st === 'expired';
+  var st = vsStatus(ev, v), used = st === 'redeemed' || st === 'expired' || st === 'void';
   var idx = o.vouchers.indexOf(v), total = o.vouchers.length;
-  var pill = { active: ['Unused', ''], redeemed: ['Redeemed', ' used'], expired: ['Expired', ' exp'], pending: ['Pending', ' pend'] }[st] || ['Unused', ''];
+  var pill = { active: ['Unused', ''], redeemed: ['Redeemed', ' used'], expired: ['Expired', ' exp'], pending: ['Pending', ' pend'], void: ['Cancelled', ' exp'] }[st] || ['Unused', ''];
   var arrow = function (d) { var off = total < 2 || (d < 0 ? idx === 0 : idx === total - 1);
     return '<button class="vb-arr' + (total < 2 ? ' none' : '') + '" aria-label="' + (d < 0 ? 'Previous' : 'Next') + ' voucher" ' + (off ? 'disabled' : '') + ' onclick="vStep(' + d + ')">' + (d < 0 ? '‹' : '›') + '</button>'; };
   return '<div class="vb-stub-lbl">Show at the counter</div>'
     + '<div class="vb-of">Voucher ' + (idx + 1) + ' of ' + total + ' <span class="vb-pill vb-pill-s' + pill[1] + '">' + pill[0] + '</span></div>'
     + '<div class="vb-nav">' + arrow(-1) + '<div class="vb-stub-qr"><img alt="Voucher QR code" src="' + vQrImg(vsQrPayload(v)) + '"/></div>' + arrow(1) + '</div>'
     + '<div class="vb-no">' + v.no + '</div>'
-    + '<div class="vb-stub-sub">Valid till ' + vsDate(ev.validTill) + ' · One-time use</div>'
+    + '<div class="vb-stub-sub">Valid till ' + vsDate(vsValidTill(ev, v)) + ' · One-time use</div>'
     + '<button class="vb-self" onclick="vOpenSelfRedeem()"' + (st === 'active' ? '' : ' style="visibility:hidden" tabindex="-1" aria-hidden="true"') + '>QR won\'t scan? <u>Redeem on my phone</u></button>'
-    + (used ? '<div class="vpic-stamp ' + (st === 'redeemed' ? 'red' : 'exp') + '"><div>' + (st === 'redeemed' ? 'REDEEMED' : 'EXPIRED') + '</div>' + (v.redemption ? '<small>' + vFmtTs(v.redemption.at) + ' · ' + v.redemption.ref + '</small>' : '') + '</div>' : '');
+    + (used ? '<div class="vpic-stamp ' + (st === 'redeemed' ? 'red' : 'exp') + '"><div>' + (st === 'redeemed' ? 'REDEEMED' : st === 'void' ? 'CANCELLED' : 'EXPIRED') + '</div>' + (v.redemption ? '<small>' + vFmtTs(v.redemption.at) + ' · ' + v.redemption.ref + '</small>' : '') + '</div>' : '');
 }
 function vEmailHtml(ev, o, e) {
   var left = o.vouchers.filter(function (v) { return vsStatus(ev, v) === 'active'; });
