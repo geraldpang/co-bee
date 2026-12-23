@@ -369,27 +369,41 @@ var VS_MODES = {
 };
 // The 4 "How it works" steps for an event (plain text; {merchant} filled in)
 function vsHowSteps(ev) {
-  var m = vsMode(ev), who = (ev && ev.merchant) || 'the shop';
+  var who = (ev && ev.merchant) || 'the shop';
   return ['Select your vouchers and pay.',
-          'Once payment is confirmed, your e-vouchers will be in My Purchase and a copy sent to your email.' + (m === 'self' ? '' : ' Each voucher has its own QR code.')]
-    .concat(VS_MODES[m].steps.map(function (s) { return s.replace('{merchant}', who); }));
+          'Once payment is confirmed, your e-vouchers will be in My Purchase and a copy sent to your email. Each voucher has its own QR code.',
+          'At ' + who + ', show the voucher\'s QR code to the staff. They scan it and your voucher is redeemed.',
+          'If the QR won\'t scan, tap Redeem on my phone and slide to redeem in front of the staff.'];
 }
-function vsMode(ev) { return VS_MODES[ev && ev.redeemMode] ? ev.redeemMode : 'passcode'; }
+function vsMode(ev) { var m = ev && ev.redeemMode; return m === 'scan' || m === 'passcode' ? m : (m === 'self' ? 'scan' : 'passcode'); }
 function vsSecretFrom(text) {   // a scanned link (or an older COBEE1. code) → the secret
   text = String(text || '').trim();
   var m = /[?&#]c=([A-Z0-9]{6,16})(?![A-Za-z0-9])/.exec(text); if (m) return m[1];
   return text.indexOf('COBEE1.') === 0 ? text.slice(7) : null;
 }
 // Mark one voucher redeemed and email the buyer their balance. Production: one atomic server call.
-function vsRedeem(s, f, by) {
-  var v = f.voucher, o = f.order, ref = 'RDM-' + vsRand(4) + '-' + vsRand(4);
-  v.status = 'redeemed';
-  v.redemption = { ref: ref, at: Date.now(), staff: by, eventId: f.event.id };
-  var remaining = o.vouchers.filter(function (x) { return vsStatus(f.event, x) === 'active'; }).map(function (x) { return x.no; });
-  o.emails.push({ type: 'redeemed', at: Date.now(), nos: [v.no], ref: ref, left: remaining.length, remaining: remaining });
-  vsLog(s, 'redeem', 'Redeemed ' + v.no + ' (' + vsPkg(f.event, v.pkgId).name + ') by ' + by + ' — ref ' + ref + ', ' + remaining.length + ' left; buyer emailed');
-  return ref;
+// Unused vouchers of the same kind in the scanned voucher's order (the scanned one first)
+function vsSameUnused(f) {
+  var list = [f.voucher].filter(function (x) { return vsStatus(f.event, x) === 'active'; });
+  f.order.vouchers.forEach(function (x) { if (x !== f.voucher && x.pkgId === f.voucher.pkgId && vsStatus(f.event, x) === 'active') list.push(x); });
+  return list;
 }
+// Redeem the scanned voucher plus (count - 1) more unused ones of the same kind from its order.
+// Never more than are unused; each voucher gets its own reference; one email to the buyer.
+function vsRedeemMany(s, f, count, by) {
+  var pool = vsSameUnused(f), n = Math.max(1, Math.min(count || 1, pool.length)), at = Date.now(), batch = 'B' + vsRand(6), refs = [], nos = [];
+  pool.slice(0, n).forEach(function (x) {
+    var ref = 'RDM-' + vsRand(4) + '-' + vsRand(4);
+    x.status = 'redeemed';
+    x.redemption = { ref: ref, at: at, staff: by, eventId: f.event.id, batch: batch, batchSize: n };
+    refs.push(ref); nos.push(x.no);
+  });
+  var o = f.order, remaining = o.vouchers.filter(function (x) { return vsStatus(f.event, x) === 'active'; }).map(function (x) { return x.no; });
+  o.emails.push({ type: 'redeemed', at: at, nos: nos, ref: refs[0], refs: refs, left: remaining.length, remaining: remaining });
+  vsLog(s, 'redeem', 'Redeemed ' + n + ' × ' + vsPkg(f.event, f.voucher.pkgId).name + ' (' + nos.join(', ') + ') by ' + by + ' — ' + remaining.length + ' left; buyer emailed');
+  return { batch: batch, refs: refs, nos: nos, count: n, left: remaining.length };
+}
+function vsRedeem(s, f, by) { return vsRedeemMany(s, f, 1, by).refs[0]; }
 // Issue one voucher per unit bought. Production: only after the payment is verified server-side.
 // Voucher number: 8 random digits (shown as 1234-5678), never in sequence, unique in the store
 function vsNewNo(s) {
