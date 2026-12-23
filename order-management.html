@@ -1192,101 +1192,64 @@ function vsFindSecret(s, secret) {
 }
 function vsLeft(ev, o) { return o.vouchers.filter(function (v) { return vsStatus(ev, v) === 'active'; }).length; }
 /* ═══ end co·bee VOUCHER STORE ═══ */
-/* ── co·bee e-voucher orders in Order Management ──────────────────────────────
-   Voucher orders from the shared voucher store appear here like any order, with an
-   E-voucher tag. Money stays here (confirm payment, refund); the vouchers themselves
-   are managed in Voucher Management, linked both ways by order number. */
-function omVEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-function omVDate(ts) { var d = new Date(ts); return vsPad(d.getDate(), 2) + '/' + vsPad(d.getMonth() + 1, 2) + '/' + d.getFullYear(); }
-function omVoucherRows() {
-  var body = document.getElementById('orders-body'); if (!body) return;
-  Array.prototype.forEach.call(body.querySelectorAll('tr[data-voucher-order]'), function (tr) { tr.remove(); });
-  var s = vsLoad(), html = '';
-  s.orders.slice().sort(function (a, b) { return b.createdAt - a.createdAt; }).forEach(function (o) {
-    var ev = vsEvent(s, o.eventId); if (!ev) return;
-    var items = Object.keys(o.items).map(function (k) { var p = vsPkg(ev, k); return omVEsc(p ? p.name : 'Voucher') + ' (qty:' + o.items[k] + ')'; });
-    var pay = o.refunded ? 'Refunded' : o.status === 'paid' ? 'Paid' : 'Unpaid';
-    var n = o.vouchers.length, red = o.vouchers.filter(function (v) { return v.status === 'redeemed'; }).length;
-    var unused = o.vouchers.filter(function (v) { return vsStatus(ev, v) === 'active'; });
-    var payCell = pay === 'Paid' ? '<span class="badge pay-verified">Paid</span>'
-      : pay === 'Refunded' ? '<span class="badge refunded">Refunded</span>'
-      : '<span class="badge not-paid">Unpaid</span> <button class="om-vbtn" onclick="omVConfirm(\'' + o.id + '\')">Confirm payment</button>';
-    var ful = o.status === 'paid'
-      ? '<a class="om-vlink" onclick="omViewVouchers(' + o.orderNo + ')">' + n + ' voucher' + (n === 1 ? '' : 's') + ' · ' + red + ' redeemed ›</a>'
-        + (!o.refunded && unused.length ? '<button class="om-vbtn ghost" onclick="omVRefund(\'' + o.id + '\')">Refund…</button>' : '')
-      : '<span style="color:#888780;font-size:12px;">Vouchers issued once paid</span>';
-    html += '<tr data-voucher-order="' + o.id + '" data-event-status="Open" data-payment="' + pay + '" data-amount="' + o.amount.toFixed(2) + '" data-fulfilment="E-voucher" data-cancelled="' + (o.refunded && !red ? 'true' : 'false') + '">'
-      + '<td><span class="name-link">' + omVEsc(o.buyer) + '</span><div class="om-vref">Order #' + o.orderNo + '</div></td>'
-      + '<td>' + omVEsc(o.email || '—') + '</td>'
-      + '<td class="col-event"><span class="event-text" title="' + omVEsc(ev.title) + '">' + omVEsc(ev.title) + '</span><div><span class="om-vtag">E-voucher</span></div></td>'
-      + '<td>' + vsDate(ev.salesClose).replace(/-/g, '/') + '</td>'
-      + '<td>' + omVDate(o.createdAt) + '</td>'
-      + '<td class="purchase-cell"><div class="purchase-inline">' + items.join(', ') + '</div></td>'
-      + '<td><span class="price-bold">$' + o.amount.toFixed(2) + '</span>' + (o.refunded ? '<div class="om-vref">Refunded $' + (o.refundAmount || 0).toFixed(2) + '</div>' : '') + '</td>'
-      + '<td class="om-net-cell">—</td>'
-      + '<td><span class="badge open">Open</span></td>'
-      + '<td>' + payCell + '</td>'
-      + '<td>' + ful + '</td></tr>';
-  });
-  body.insertAdjacentHTML('afterbegin', html);
-}
-// Order → its vouchers
+
+/* ═══ Voucher orders in Order Management ═══
+   Voucher orders are listed as ordinary orders: same columns, same badges, same
+   fulfilment dropdown. The one addition is a "Vouchers (N) ›" chip under the
+   purchase, which opens that order's vouchers in Voucher Management. */
+function omVEsc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function omVDate(ms) { var d = new Date(ms); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear(); }
 function omViewVouchers(no) {
   var src = 'voucher-management.html?order=' + no;
   if (window.parent && window.parent !== window && window.parent.navigate) window.parent.navigate(src); else location.href = src;
 }
-// Pending PayNow order: confirming the payment issues the vouchers (and emails them)
-function omVConfirm(id) {
-  var s = vsLoad(), o = vsOrder(s, id); if (!o || o.status === 'paid') return;
-  vsIssue(s, o); vsSave(s); omVRefresh();
-  omVToast('Payment confirmed — ' + o.vouchers.length + ' voucher' + (o.vouchers.length === 1 ? '' : 's') + ' issued and emailed to ' + o.buyer);
-}
-// Refund: only unused vouchers can be refunded; they are cancelled at the same time
-function omVRefund(id) {
-  var s = vsLoad(), o = vsOrder(s, id), ev = o && vsEvent(s, o.eventId); if (!o) return;
-  var unused = o.vouchers.filter(function (v) { return vsStatus(ev, v) === 'active'; }), red = o.vouchers.filter(function (v) { return v.status === 'redeemed'; }).length;
-  var amt = unused.reduce(function (t, v) { var p = vsPkg(ev, v.pkgId); return t + (p ? p.price : 0); }, 0);
-  var m = document.getElementById('om-vmodal');
-  m.querySelector('.om-modal-body').innerHTML = '<div class="bd-row"><span>Order</span><b>#' + o.orderNo + ' · ' + omVEsc(o.buyer) + '</b></div>'
-    + '<div class="bd-row"><span>Unused vouchers</span><b>' + unused.length + ' · $' + amt.toFixed(2) + '</b></div>'
-    + (red ? '<div class="bd-row"><span>Already redeemed</span><b>' + red + ' (not refundable)</b></div>' : '')
-    + '<p style="font-size:12.5px;color:#3d3d3a;line-height:1.5;background:#FEF2DC;border-radius:8px;padding:10px 12px;margin:12px 0 0;">Refunding <b>$' + amt.toFixed(2) + '</b> cancels the ' + unused.length + ' unused voucher' + (unused.length === 1 ? '' : 's') + '. Staff who scan them will see "Voucher cancelled".</p>'
-    + '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;"><button class="om-vbtn ghost" onclick="closeModal(\'om-vmodal\')">Back</button><button class="om-vbtn danger" onclick="omVDoRefund(\'' + id + '\')">Refund $' + amt.toFixed(2) + ' and cancel</button></div>';
-  openModal('om-vmodal');
-}
-function omVDoRefund(id) {
-  var s = vsLoad(), o = vsOrder(s, id), ev = vsEvent(s, o.eventId), amt = 0, n = 0;
-  o.vouchers.forEach(function (v) { if (vsStatus(ev, v) === 'active') { var p = vsPkg(ev, v.pkgId); amt += p ? p.price : 0; n++;
-    v.status = 'void'; v.voidReason = 'Refunded in Order Management'; (v.log = v.log || []).push({ at: Date.now(), what: 'Cancelled', by: 'Minh Cong (host)', why: 'Refunded in Order Management' }); } });
-  o.refunded = true; o.refundAmount = Math.round(amt * 100) / 100;
-  vsLog(s, 'host', 'Order #' + o.orderNo + ' refunded $' + amt.toFixed(2) + '; ' + n + ' unused voucher(s) cancelled'); vsSave(s);
-  closeModal('om-vmodal'); omVRefresh(); omVToast('Refunded $' + amt.toFixed(2) + ' · ' + n + ' voucher' + (n === 1 ? '' : 's') + ' cancelled');
-}
-function omVRefresh() { omVoucherRows(); omVMatchCols(); if (typeof filterTable === 'function') filterTable(); }
-// New rows follow the table's shown/hidden columns (a column with no header, or a hidden header, stays hidden)
-function omVMatchCols() {
-  var t = document.getElementById('orders-table'); if (!t) return;
-  Array.prototype.forEach.call(t.querySelectorAll('tr[data-voucher-order]'), function (tr) {
-    Array.prototype.forEach.call(tr.cells, function (td, i) { var th = t.querySelector('th[data-col="' + i + '"]'); td.style.display = !th || th.style.display === 'none' ? 'none' : ''; });
+(function omVoucherRows() {
+  var body = document.getElementById('orders-body'); if (!body) return;
+  // Use the page's own rows as the pattern, so voucher orders look exactly like the rest
+  var paidTpl = null, unpaidTpl = null;
+  Array.prototype.forEach.call(body.querySelectorAll('tr'), function (tr) {
+    var b = tr.cells[9] && tr.cells[9].querySelector('.badge');
+    if (!b) return;
+    if (!paidTpl && b.className === 'badge pay-paid') paidTpl = tr;
+    if (!unpaidTpl && /not-paid/.test(b.className)) unpaidTpl = tr;
   });
-}
-function omVToast(t) { var el = document.getElementById('om-vtoast'); el.textContent = t; el.style.opacity = '1'; clearTimeout(omVToast.t); omVToast.t = setTimeout(function () { el.style.opacity = '0'; }, 2800); }
-(function () {
-  var css = document.createElement('style');
-  css.textContent = '.om-vtag{display:inline-block;font-size:10px;font-weight:700;color:#007A77;background:#E0F5F5;border:0.5px solid #80CCCB;border-radius:6px;padding:1px 6px;margin-top:3px;}'
-    + '.om-vref{font-size:11px;color:#888780;margin-top:2px;}'
-    + '.om-vlink{color:#007A77;font-weight:600;font-size:12px;cursor:pointer;display:block;}.om-vlink:hover{text-decoration:underline;}'
-    + '.om-vbtn{height:28px;border:none;background:#007A77;color:white;border-radius:6px;padding:0 10px;font-size:11.5px;font-weight:600;cursor:pointer;font-family:inherit;margin-top:4px;}'
-    + '.om-vbtn.ghost{background:white;color:#5F5E5A;border:0.5px solid #D3D1C7;}.om-vbtn.danger{background:#A32D2D;}'
-    + '#om-vtoast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1a1a18;color:white;padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;z-index:2000;pointer-events:none;}';
-  document.head.appendChild(css);
-  document.body.insertAdjacentHTML('beforeend', '<div class="modal-backdrop" id="om-vmodal" onclick="closeModal(\'om-vmodal\')"><div class="om-modal" onclick="event.stopPropagation()"><div class="om-modal-head"><span>Refund voucher order</span><button onclick="closeModal(\'om-vmodal\')">×</button></div><div class="om-modal-body"></div></div></div><div id="om-vtoast"></div>');
-  omVoucherRows();
-  // Arriving from Voucher Management: order-management.html?order=35 shows that order
-  var m = /[?&]order=(\d+)/.exec(location.search);
-  if (m) { var si = document.getElementById('search-input'); if (si) si.value = '#' + m[1]; window.addEventListener('load', function () { if (typeof filterTable === 'function') filterTable(); }); }
-  window.addEventListener('storage', function (e) { if (e.key === VSTORE_KEY) omVRefresh(); });
+  if (!paidTpl || !unpaidTpl) return;
+  var s = vsLoad(), first = body.firstElementChild;
+  s.orders.slice().sort(function (a, b) { return b.createdAt - a.createdAt; }).forEach(function (o) {
+    var ev = vsEvent(s, o.eventId); if (!ev) return;
+    var paid = o.status === 'paid', tr = (paid ? paidTpl : unpaidTpl).cloneNode(true), c = tr.cells;
+    var items = Object.keys(o.items).map(function (k) { var p = vsPkg(ev, k); return omVEsc(p ? p.name : 'Voucher') + ' (qty:' + o.items[k] + ')'; });
+    var close = ev.salesClose ? new Date(ev.salesClose).getTime() + 86399999 : NaN, open = isNaN(close) || close >= Date.now(), n = o.vouchers.length;
+    tr.setAttribute('data-voucher-order', o.orderNo);
+    tr.setAttribute('data-event-status', open ? 'Open' : 'Closed');
+    tr.setAttribute('data-payment', paid ? 'Paid' : 'Unpaid');
+    tr.setAttribute('data-amount', o.amount.toFixed(2));
+    tr.setAttribute('data-fulfilment', paid ? 'Submitted & Paid' : 'Unpaid');
+    tr.setAttribute('data-cancelled', 'false');
+    tr.removeAttribute('data-gateway'); tr.removeAttribute('data-txn');
+    c[0].innerHTML = '<span class="name-link">' + omVEsc(o.buyer) + '</span>';
+    c[1].textContent = o.phone || '';
+    c[2].innerHTML = '<span class="event-text" title="' + omVEsc(ev.title) + '">' + omVEsc(ev.title) + '</span>';
+    c[3].textContent = vsDate(ev.salesClose).replace(/-/g, '/');
+    c[4].textContent = omVDate(o.createdAt);
+    c[5].innerHTML = '<div class="purchase-inline">' + items.join(', ') + '</div>'
+      + (paid && n ? '<button class="purchase-more" style="margin-top:3px;" title="See these vouchers in Voucher Management" onclick="omViewVouchers(' + o.orderNo + ')">Vouchers (' + n + ') ›</button>' : '');
+    c[6].innerHTML = '<span class="price-bold">$' + o.amount.toFixed(2) + '</span>';
+    c[7].innerHTML = '<span class="om-net-na">—</span>';
+    c[8].innerHTML = '<span class="badge ' + (open ? 'open">Open' : 'closed">Closed') + '</span>';
+    var sel = c[10].querySelector('select');
+    if (sel) Array.prototype.forEach.call(sel.options, function (op) { op.selected = op.text === (paid ? 'Submitted & Paid' : 'Unpaid'); });
+    body.insertBefore(tr, first);
+  });
+  // Arriving from Voucher Management: order-management.html?order=35 searches for that order's buyer
+  // (on staging, the search's Order Reference match does this exactly)
+  var m = /[?&]order=(\d+)/.exec(location.search), row = m && body.querySelector('tr[data-voucher-order="' + m[1] + '"]');
+  if (row) document.addEventListener('DOMContentLoaded', function () {
+    var si = document.getElementById('search-input'); if (si) si.value = row.cells[0].textContent;
+    if (typeof filterTable === 'function') filterTable();
+  });
 })();
+/* ═══ end voucher orders ═══ */
 
 function openModal(id) { document.getElementById(id).classList.add('open'); }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
