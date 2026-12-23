@@ -1459,6 +1459,19 @@ select:focus { border-color: #009A97; }
   .pcard.vch-done .pcard-action .pcard-sdot { background:#B4B2A9 !important; }
   .pcard.vch-done .pcard-action .pcard-stxt { color:#888780 !important; }
   .pcard.vch-done .pcard-action .vch-link { color:#5F5E5A; }
+  .vb-count { font-size:13px; color:#007A77; margin-top:10px; }
+  .vb-count-step { display:flex; align-items:center; justify-content:center; gap:16px; margin-top:6px; }
+  .vb-count-step button { width:40px; height:40px; border-radius:50%; border:1px solid #80CCCB; background:white; font-size:20px; color:#007A77; cursor:pointer; font-family:inherit; }
+  .vb-count-step button:disabled { opacity:.35; cursor:default; }
+  .vb-count-step b { font-size:24px; color:#1a1a18; min-width:32px; }
+  .vb-qty { display:inline-block; vertical-align:2px; margin-left:4px; background:#FEF2DC; color:#854F0B; border-radius:8px; padding:1px 8px; font-size:12px; font-weight:700; }
+  .vb-of { font-size:14px; font-weight:700; color:#007A77; margin-top:6px; }
+  .vb-nav { display:flex; align-items:center; justify-content:center; gap:12px; }
+  .vb-nav .vb-stub-qr { margin:8px 0 6px; }
+  .vb-arr { width:44px; height:44px; border-radius:50%; border:1px solid #80CCCB; background:white; color:#007A77; font-size:24px; line-height:1; cursor:pointer; flex-shrink:0; font-family:inherit; }
+  .vb-arr:disabled { opacity:.3; cursor:default; } .vb-arr.none { visibility:hidden; }
+  .vb-stub-tk { width:200px; padding:18px 0 14px; margin:8px 0 6px; background:white; border-radius:10px; color:#009A97; }
+  .vb-stub.used .vb-stub-tk { opacity:.25; }
   .vb-acts { display:flex; gap:10px; margin-top:12px; }
   .vb-acts button { flex:1; display:flex; align-items:center; justify-content:center; gap:7px; height:46px; border:0.5px solid #D3D1C7; border-radius:10px; background:white; font-size:14px; font-weight:600; color:#1a1a18; cursor:pointer; font-family:inherit; }
   .vb-acts button:active { background:#F1EFE8; }
@@ -7597,15 +7610,28 @@ function vsSecretFrom(text) {   // a scanned link (or an older COBEE1. code) →
   return text.indexOf('COBEE1.') === 0 ? text.slice(7) : null;
 }
 // Mark one voucher redeemed and email the buyer their balance. Production: one atomic server call.
-function vsRedeem(s, f, by) {
-  var v = f.voucher, o = f.order, ref = 'RDM-' + vsRand(4) + '-' + vsRand(4);
-  v.status = 'redeemed';
-  v.redemption = { ref: ref, at: Date.now(), staff: by, eventId: f.event.id };
-  var remaining = o.vouchers.filter(function (x) { return vsStatus(f.event, x) === 'active'; }).map(function (x) { return x.no; });
-  o.emails.push({ type: 'redeemed', at: Date.now(), nos: [v.no], ref: ref, left: remaining.length, remaining: remaining });
-  vsLog(s, 'redeem', 'Redeemed ' + v.no + ' (' + vsPkg(f.event, v.pkgId).name + ') by ' + by + ' — ref ' + ref + ', ' + remaining.length + ' left; buyer emailed');
-  return ref;
+// Unused vouchers of the same kind in the scanned voucher's order (the scanned one first)
+function vsSameUnused(f) {
+  var list = [f.voucher].filter(function (x) { return vsStatus(f.event, x) === 'active'; });
+  f.order.vouchers.forEach(function (x) { if (x !== f.voucher && x.pkgId === f.voucher.pkgId && vsStatus(f.event, x) === 'active') list.push(x); });
+  return list;
 }
+// Redeem the scanned voucher plus (count - 1) more unused ones of the same kind from its order.
+// Never more than are unused; each voucher gets its own reference; one email to the buyer.
+function vsRedeemMany(s, f, count, by) {
+  var pool = vsSameUnused(f), n = Math.max(1, Math.min(count || 1, pool.length)), at = Date.now(), batch = 'B' + vsRand(6), refs = [], nos = [];
+  pool.slice(0, n).forEach(function (x) {
+    var ref = 'RDM-' + vsRand(4) + '-' + vsRand(4);
+    x.status = 'redeemed';
+    x.redemption = { ref: ref, at: at, staff: by, eventId: f.event.id, batch: batch, batchSize: n };
+    refs.push(ref); nos.push(x.no);
+  });
+  var o = f.order, remaining = o.vouchers.filter(function (x) { return vsStatus(f.event, x) === 'active'; }).map(function (x) { return x.no; });
+  o.emails.push({ type: 'redeemed', at: at, nos: nos, ref: refs[0], refs: refs, left: remaining.length, remaining: remaining });
+  vsLog(s, 'redeem', 'Redeemed ' + n + ' × ' + vsPkg(f.event, f.voucher.pkgId).name + ' (' + nos.join(', ') + ') by ' + by + ' — ' + remaining.length + ' left; buyer emailed');
+  return { batch: batch, refs: refs, nos: nos, count: n, left: remaining.length };
+}
+function vsRedeem(s, f, by) { return vsRedeemMany(s, f, 1, by).refs[0]; }
 // Issue one voucher per unit bought. Production: only after the payment is verified server-side.
 // Voucher number: 8 random digits (shown as 1234-5678), never in sequence, unique in the store
 function vsNewNo(s) {
@@ -8073,13 +8099,10 @@ function vRenderVoucherPage() {
   }).join('') + '</div>' : '';
   el.innerHTML = '<div class="vpg">'
     + '<div class="vpg-top"><button class="vpg-back" onclick="vBackToPurchase()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>My Purchase</button>'
-    + '<span class="vpg-count">Voucher ' + (P.idx + 1) + ' of ' + n + ' · ' + left + ' left</span></div>'
+    + '</div>'
     + vLivePanel(ev, o, o.vouchers[P.idx]) + vVoucherHtml(ev, o, o.vouchers[P.idx])
     + '<div class="vb-acts"><button onclick="vSaveImage()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Save image</button>'
     +   '<button onclick="vResendEmail()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22 6 12 13 2 6"/></svg>Resend email</button></div>'
-    + (n > 1 ? '<div class="vb-dots"><button class="arr" aria-label="Previous voucher" onclick="vStep(-1)">‹</button>' + o.vouchers.map(function (vv, i) {
-        return '<button class="dot' + (i === P.idx ? ' on' : '') + (vsStatus(ev, vv) !== 'active' ? ' used' : '') + '" aria-label="Voucher ' + (i + 1) + '" onclick="VCH.page.idx=' + i + ';vRenderVoucherPage()"></button>';
-      }).join('') + '<button class="arr" aria-label="Next voucher" onclick="vStep(1)">›</button></div>' : '')
     + (vsMode(ev) !== 'self' ? '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px;"><button class="vch-demo" onclick="vStaffView()">Demo: staff scan the QR</button><button class="vch-demo" onclick="vStaffView(true)">Demo: QR won\'t scan</button></div>' : '')
     + '<div style="text-align:center;margin-top:8px;"><button class="vch-demo" onclick="vStaffView(\'report\')">Demo: merchant report</button></div>'
     + '</div>';
@@ -8148,25 +8171,33 @@ function vStaffView(typed) {
 // Buyer self-redeem (host picked option 3)
 function vSlideHtml(ev, v) {
   if (vsMode(ev) !== 'self' || vsStatus(ev, v) !== 'active') return '';
-  return '<div class="vslide"><div class="vslide-track"><input type="range" min="0" max="100" value="0" step="1" aria-label="Slide to redeem this voucher" oninput="vSlideMove(this)" onchange="vSlideEnd(this)" onmouseup="vSlideEnd(this)" ontouchend="vSlideEnd(this)"/>'
-    + '<span class="vslide-lbl" id="vslide-lbl">Slide to redeem →</span></div>'
+  var s = vsLoad(), o = vsOrder(s, VCH.page.orderId), n = o ? vsSameUnused({ order: o, voucher: o.vouchers[VCH.page.idx], event: ev }).length : 1;
+  if (VCH.slideFor !== v.id) { VCH.slideFor = v.id; VCH.slideCount = 1; }
+  VCH.slideCount = Math.max(1, Math.min(VCH.slideCount || 1, n));
+  var c = VCH.slideCount;
+  return (n > 1 ? '<div class="vb-count">You have ' + n + ' unused vouchers of this kind'
+      + '<div class="vb-count-step"><button aria-label="One fewer" onclick="vSlideStep(-1)" ' + (c <= 1 ? 'disabled' : '') + '>−</button><b>' + c + '</b><button aria-label="One more" onclick="vSlideStep(1)" ' + (c >= n ? 'disabled' : '') + '>+</button></div></div>' : '')
+    + '<div class="vslide"><div class="vslide-track"><input type="range" min="0" max="100" value="0" step="1" aria-label="Slide to redeem this voucher" oninput="vSlideMove(this)" onchange="vSlideEnd(this)" onmouseup="vSlideEnd(this)" ontouchend="vSlideEnd(this)"/>'
+    + '<span class="vslide-lbl" id="vslide-lbl">Slide to redeem' + (c > 1 ? ' ' + c : '') + ' →</span></div>'
     + '<div class="vslide-note">Only at the counter, in front of staff.</div></div>';
 }
+function vSlideStep(d) { VCH.slideCount = (VCH.slideCount || 1) + d; vRenderVoucherPage(); }
 function vSlideMove(r) { var l = document.getElementById('vslide-lbl'); if (l) l.style.opacity = Math.max(0, 1 - r.value / 60); }
 function vSlideEnd(r) {
   if (+r.value < 95) { r.value = 0; vSlideMove(r); return; }
   var P = VCH.page, s = vsLoad(), o = vsOrder(s, P.orderId), v = o && o.vouchers[P.idx], ev = o && vsEvent(s, o.eventId);
   if (!v || vsStatus(ev, v) !== 'active') { vRenderVoucherPage(); return; }
-  vsRedeem(s, { order: o, voucher: v, event: ev }, 'Buyer, in front of staff (slide to redeem)');
+  vsRedeemMany(s, { order: o, voucher: v, event: ev }, VCH.slideCount || 1, 'Buyer, in front of staff (slide to redeem)'); VCH.slideCount = 1;
   vsSave(s); vRenderVoucherPage(); renderVoucherPurchases(); window.scrollTo(0, 0);
 }
 // Live Redeemed screen: a moving ring, so staff can tell it from a screenshot
 function vLivePanel(ev, o, v) {
   if (VCH.liveTimer) { clearInterval(VCH.liveTimer); VCH.liveTimer = null; }
   if (vsMode(ev) !== 'self' || v.status !== 'redeemed' || !v.redemption || Date.now() - v.redemption.at > 15 * 60e3) return '';
-  var p = vsPkg(ev, v.pkgId);
-  return '<div class="vlive" role="status"><div class="vlive-ring">' + VCH_TICKET.replace(/22/g, '34') + '</div><h2>REDEEMED</h2>'
-    + '<div style="font-size:15px;font-weight:700;margin-top:4px;">' + vEsc(p.name) + ' · ' + v.no + '</div>'
+  var p = vsPkg(ev, v.pkgId), n = o.vouchers.filter(function (x) { return x.redemption && v.redemption.batch && x.redemption.batch === v.redemption.batch; }).length || 1;
+  var left = o.vouchers.filter(function (x) { return vsStatus(ev, x) === 'active'; }).length;
+  return '<div class="vlive" role="status"><div class="vlive-ring">' + VCH_TICKET.replace(/22/g, '34') + '</div><h2>REDEEMED' + (n > 1 ? ' ×' + n : '') + '</h2>'
+    + '<div style="font-size:15px;font-weight:700;margin-top:4px;">' + vEsc(p.name) + (n > 1 ? ' · ' + left + ' left' : ' · ' + v.no) + '</div>'
     + '<small style="margin-top:6px;">Redeemed ' + vFmtTs(v.redemption.at) + ' · ' + v.redemption.ref + '</small></div>';
 }
 function vBackToPurchase() {
@@ -8180,7 +8211,7 @@ function vOpenEmail(orderId, idx) {
   VCH.view = { kind: 'email', orderId: orderId, idx: idx == null ? o.emails.length - 1 : idx }; vRenderOverlay();
 }
 function vCloseOverlay() { VCH.view = null; var ov = document.getElementById('vch-overlay'); ov.style.display = 'none'; ov.innerHTML = ''; }
-function vStep(d) { var s = vsLoad(), o = vsOrder(s, VCH.page.orderId); VCH.page.idx = (VCH.page.idx + d + o.vouchers.length) % o.vouchers.length; vRenderVoucherPage(); window.scrollTo(0, 0); }
+function vStep(d) { var s = vsLoad(), o = vsOrder(s, VCH.page.orderId); VCH.page.idx = Math.max(0, Math.min(o.vouchers.length - 1, VCH.page.idx + d)); vRenderVoucherPage(); }
 function vVoucherHtml(ev, o, v) {
   var p = vsPkg(ev, v.pkgId), st = vsStatus(ev, v), mode = vsMode(ev);
   var pill = { active: ['Unused', ''], redeemed: ['Redeemed', ' used'], expired: ['Expired', ' exp'], pending: ['Pending', ' pend'] }[st] || ['Unused', ''];
@@ -8191,21 +8222,28 @@ function vVoucherHtml(ev, o, v) {
   var dir = '<a class="vb-dir" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(ev.redeemAt || ev.merchant) + '" target="_blank" rel="noopener">'
     + '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>Directions</a>';
   var used = st === 'redeemed' || st === 'expired';
+  var idx = o.vouchers.indexOf(v), total = o.vouchers.length, kindN = o.vouchers.filter(function (x) { return x.pkgId === v.pkgId; }).length;
+  var arrow = function (d) { var off = total < 2 || (d < 0 ? idx === 0 : idx === total - 1);
+    return '<button class="vb-arr' + (total < 2 ? ' none' : '') + '" aria-label="' + (d < 0 ? 'Previous' : 'Next') + ' voucher" ' + (off ? 'disabled' : '') + ' onclick="vStep(' + d + ')">' + (d < 0 ? '‹' : '›') + '</button>'; };
   return '<div class="vb">'
     // Top: who, what, where
     + '<div class="vb-hd"><div class="vb-logo">' + vEsc(ini) + '</div><div style="min-width:0;"><div class="vb-mer">' + vEsc(ev.merchant) + '</div><div class="vb-evt">' + vEsc(ev.title) + '</div></div>'
     +   '<span class="vb-pill' + pill[1] + '">' + pill[0] + '</span></div>'
     + '<div class="vb-body"><div class="vb-photo">' + (p.img ? '<img src="' + p.img + '" alt="' + vEsc(p.name) + '"/>' : VCH_TICKET.replace(/22/g, '30')) + '</div>'
-    +   '<div style="min-width:0;"><div class="vb-name">' + vEsc(p.name) + '</div>' + (p.desc ? '<div class="vb-desc">' + vEsc(p.desc) + '</div>' : '')
-    +   '<div class="vb-paid">Paid <b>$' + p.price.toFixed(2) + '</b>' + (p.orig > p.price ? '<s>Worth $' + p.orig.toFixed(2) + '</s>' : '') + '</div>'
+    +   '<div style="min-width:0;"><div class="vb-name">' + vEsc(p.name) + ' <span class="vb-qty">Qty ' + kindN + '</span></div>' + (p.desc ? '<div class="vb-desc">' + vEsc(p.desc) + '</div>' : '')
+    +   '<div class="vb-paid">Paid <b>$' + (p.price * kindN).toFixed(2) + '</b>' + (p.orig > p.price ? '<s>Worth $' + (p.orig * kindN).toFixed(2) + '</s>' : '') + '</div>'
     +   '<div class="vb-for">Issued to <b>' + vEsc(o.buyer) + '</b> · ' + vEsc(VCH_EMAIL) + '</div>'
     +   (v.redemption ? '<div class="vb-for">Redeemed ' + vFmtTs(v.redemption.at) + ' · ' + v.redemption.ref + '</div>' : '') + '</div></div>'
     + '<div class="vb-addr"><span>' + pin + vEsc(ev.redeemAt || ev.merchant) + '</span>' + dir + '</div>'
     // Tear-off stub: what staff need
     + '<div class="vb-perf"></div>'
     + '<div class="vb-stub' + (used ? ' used' : '') + '"><div class="vb-stub-lbl">' + (mode === 'self' ? 'Redeem at the counter' : 'Show at the counter') + '</div>'
-    +   (mode === 'self' ? '' : '<div class="vb-stub-qr"><img alt="Voucher QR code" src="' + vQrImg(vsQrPayload(v)) + '"/></div>')
-    +   '<div class="vb-no">' + v.no + '</div>'
+    +   '<div class="vb-of">Voucher ' + (idx + 1) + ' of ' + total + '</div>'
+    +   '<div class="vb-nav">' + arrow(-1)
+    +     (mode === 'self' ? '<div class="vb-stub-tk">' + VCH_TICKET.replace(/22/g, '34') + '<div class="vb-no" style="font-size:18px;margin:6px 0 0;">' + v.no + '</div></div>'
+                           : '<div class="vb-stub-qr"><img alt="Voucher QR code" src="' + vQrImg(vsQrPayload(v)) + '"/></div>')
+    +   arrow(1) + '</div>'
+    +   (mode === 'self' ? '' : '<div class="vb-no">' + v.no + '</div>')
     +   '<div class="vb-stub-sub">Valid till ' + vsDate(ev.validTill) + ' · One-time use</div>'
     +   (mode === 'self' ? vSlideHtml(ev, v) : '')
     +   (used ? '<div class="vpic-stamp ' + (st === 'redeemed' ? 'red' : 'exp') + '"><div>' + (st === 'redeemed' ? 'REDEEMED' : 'EXPIRED') + '</div>' + (v.redemption ? '<small>' + vFmtTs(v.redemption.at) + ' · ' + v.redemption.ref + '</small>' : '') + '</div>' : '')
