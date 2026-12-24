@@ -7508,7 +7508,7 @@ function vsSeedOne(s, eventId, price) {
   s.orders.push(o); vsIssue(s, o); o.emails[0].at = o.createdAt + 3600e3;
 }
 function vsSeedOrders(s) { vsSeedOne(s, 've1', 5.8); vsSeedOne(s, 've2', 28); vsSeedOne(s, 've3', 4.2); return s; }
-// Older demo data: random 8-digit voucher numbers in place of the sequential ones, and a manager passcode for the sample events
+// Older demo data: random 8-digit voucher numbers in place of the sequential ones, and a merchant passcode for the sample events
 function vsUpgrade4(s) {
   s.orders.forEach(function (o) {
     var map = {};
@@ -7561,7 +7561,7 @@ function vsSeedOthers(s) {
   s.demo5 = true; return s;
 }
 function vsLoad() {
-  try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) { if (!s.demo3) s = vsUpgrade3(s); if (!s.demo4) s = vsUpgrade4(s); if (!s.demo5) { vsSeedOthers(s); vsSave(s); } if (!s.demo6) s = vsUpgrade6(s); return s; } } } catch (e) {}
+  try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) { if (!s.demo3) s = vsUpgrade3(s); if (!s.demo4) s = vsUpgrade4(s); if (!s.demo5) { vsSeedOthers(s); vsSave(s); } if (!s.demo6) s = vsUpgrade6(s); if (!s.demo7) { var tel = { ve1: '6123 4567', ve2: '9876 5432', ve3: '6789 0123' }; s.events.forEach(function (e) { if (e.merchantPhone === undefined) e.merchantPhone = tel[e.id] || ''; }); s.demo7 = true; vsSave(s); } return s; } } } catch (e) {}
   var n = vsUpgrade6(vsSeedOthers(vsSeedOrders(vsSeed()))); return n;
 }
 function vsEvent(s, id) { for (var i = 0; i < s.events.length; i++) if (s.events[i].id === id) return s.events[i]; return null; }
@@ -7591,7 +7591,7 @@ function vsPublicRedeemUrl(secret) {
   return VS_PUBLIC_BASE + 'redeem.html?c=' + secret;
 }
 // The merchant's voucher list for one event: a private link with a random token (never the event id),
-// opened with the event's 6-digit manager passcode
+// opened with the event's 6-digit merchant passcode
 function vsMerchantUrl(ev) {
   var r = vsPublicRedeemUrl('X');
   return r.slice(0, r.lastIndexOf('/') + 1) + 'report.html?k=' + encodeURIComponent((ev && ev.mlink) || '');
@@ -7601,25 +7601,32 @@ function vsFindByLink(s, k) { for (var i = 0; i < s.events.length; i++) if (k &&
 function vsNewLink() { return vsRand(24); }
 // Reset link: the old link stops working at once
 function vsResetLink(s, ev) { ev.mlink = vsNewLink(); ev.mlog = ev.mlog || {}; ev.mlog.reset = Date.now(); vsLog(s, 'link', 'Merchant link reset for ' + ev.title); return ev.mlink; }
-// A manager passcode opens one event's list only, so no two of the host's events may share one
+// A merchant passcode opens one event's list only, so no two of the host's events may share one
 function vsMgrPinTaken(s, pin, exceptId) { return s.events.some(function (e) { return e.id !== exceptId && e.mgrPin && e.mgrPin === pin; }); }
 // When the merchant last opened or printed the list (shown to the host in Merchant Access)
 function vsMerchantSeen(ev, what) { var s = vsLoad(), e = vsEvent(s, ev.id); if (!e) return; e.mlog = e.mlog || {}; e.mlog[what] = Date.now(); vsSave(s); }
+// WhatsApp link: straight to the merchant's chat when their contact number is known (Singapore numbers get 65)
+function vsWhatsApp(phone) {
+  var d = String(phone || '').replace(/\D/g, '');
+  if (d.length === 8) d = '65' + d;
+  return 'https://wa.me/' + (d.length >= 10 ? d : '');
+}
 // The buyer's mobile: from their login, or asked at checkout when buying without logging in
 function vsPhone(o) { return (o && o.phone) || ''; }
-// Merchant link, merchant email, unique manager passcodes and buyers' mobiles for older demo data
+// Merchant link, merchant email, unique merchant passcodes and buyers' mobiles for older demo data
 function vsUpgrade6(s) {
-  var mail = { ve1: 'manager@sunrisecafe.sg', ve3: 'ahseng.kopitiam@gmail.com' }, mgr = { ve1: '246810', ve2: '357913', ve3: '135790' };
+  var mail = { ve1: 'manager@sunrisecafe.sg', ve3: 'ahseng.kopitiam@gmail.com' }, tel = { ve1: '6123 4567', ve2: '9876 5432', ve3: '6789 0123' }, mgr = { ve1: '246810', ve2: '357913', ve3: '135790' };
   s.events.forEach(function (e) {
     if (!e.mlink) e.mlink = vsNewLink();
     if (e.merchantEmail === undefined) e.merchantEmail = mail[e.id] || '';
+    if (e.merchantPhone === undefined) e.merchantPhone = tel[e.id] || '';
     if (e.ccHost === undefined) e.ccHost = true;
     if (mgr[e.id] && e.mgrPin === '246810') e.mgrPin = mgr[e.id];
     if (!e.mlog) e.mlog = e.id === 've1' ? { opened: Date.now() - 2 * 864e5, emailed: Date.now() - 21 * 864e5 } : e.id === 've3' ? { emailed: Date.now() - 5 * 864e5 } : {};
   });
   var phones = { 'Minh Cong': '9123 4567', 'Priya Nair': '9812 3344', 'Alex Tan': '8765 1209', 'Sarah Wong': '9001 7788', 'David Tan': '8234 5566', 'Janet Lee': '9456 1122', 'Tom Nguyen': '8890 4433' };
   s.orders.forEach(function (o) { if (!o.phone) o.phone = phones[o.buyer] || '9' + String(Math.floor(1e6 + Math.random() * 8999999)).replace(/(\d{3})(\d{4})$/, '$1 $2'); });
-  s.demo6 = true; vsSave(s); return s;
+  s.demo6 = true; s.demo7 = true; vsSave(s); return s;
 }
 // Demo without a server: the link also carries the voucher's details (never the passcode),
 // so a phone that didn't buy the voucher can still show and redeem it.
@@ -8245,7 +8252,7 @@ function vStaffView(typed) {
   VCH.view = { kind: 'staff' };
   ov.innerHTML = '<div class="vov-sheet" style="padding-bottom:14px;"><div class="vov-head"><span>' + (typed === 'report' ? 'Merchant · voucher list' : typed ? 'Staff phone · typing the voucher number' : 'Staff phone · after scanning the QR') + '</span><button class="vov-x" onclick="vCloseOverlay()" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>'
     + '<iframe title="Redeem page" src="' + (typed === 'report' ? vsMerchantUrl(vsEvent(vsLoad(), o.eventId)).replace(/^.*\//, vsRedeemUrl('').replace(/redeem\.html\?c=$/, '')) : typed ? vsRedeemUrl('').replace(/\?c=$/, '') : vsRedeemUrl(v.secret)) + '" style="width:100%;height:560px;border:0.5px solid #e0dfd8;border-radius:12px;background:#F4F6F8;"></iframe>'
-    + (typed === 'report' ? '<div class="vov-note">Demo: this event\'s manager passcode is <b>' + ((vsEvent(vsLoad(), o.eventId) || {}).mgrPin || '') + '</b>. The host gives it to the merchant\'s manager.</div></div>' : typed ? '<div class="vov-note">Type <b>' + v.no + '</b> into the box, as staff would read it off the voucher.</div></div>' : '<div class="vov-note">A phone camera opens: ' + vEsc(vsQrPayload(v).replace(/c=.*/, 'c=…')) + '</div></div>');
+    + (typed === 'report' ? '<div class="vov-note">Demo: this event\'s merchant passcode is <b>' + ((vsEvent(vsLoad(), o.eventId) || {}).mgrPin || '') + '</b>. The host gives it to the merchant\'s manager.</div></div>' : typed ? '<div class="vov-note">Type <b>' + v.no + '</b> into the box, as staff would read it off the voucher.</div></div>' : '<div class="vov-note">A phone camera opens: ' + vEsc(vsQrPayload(v).replace(/c=.*/, 'c=…')) + '</div></div>');
   ov.style.display = 'flex';
 }
 // Buyer self-redeem (host picked option 3)
