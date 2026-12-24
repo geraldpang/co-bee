@@ -2520,7 +2520,7 @@ function VS_SEED_VE3() {
 }
 // One paid sample order per sample event, so all three ways to redeem can be tried straight away
 function vsSeedOne(s, eventId, price) {
-  var o = { id: 'vo' + vsRand(8), orderNo: s.nextOrderNo++, eventId: eventId, buyer: 'Minh Cong', email: 'minhcong@email.com', items: { k1: 1 },
+  var o = { id: 'vo' + vsRand(8), orderNo: s.nextOrderNo++, eventId: eventId, buyer: 'Minh Cong', email: 'minhcong@email.com', phone: '9123 4567', items: { k1: 1 },
     amount: price, paidVia: 'PayNow', paidOn: '', ref: 'sp-no' + (s.nextOrderNo - 1), status: 'pending', vouchers: [], emails: [], createdAt: Date.now() - 2 * 864e5 };
   s.orders.push(o); vsIssue(s, o); o.emails[0].at = o.createdAt + 3600e3;
 }
@@ -2578,8 +2578,8 @@ function vsSeedOthers(s) {
   s.demo5 = true; return s;
 }
 function vsLoad() {
-  try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) { if (!s.demo3) s = vsUpgrade3(s); if (!s.demo4) s = vsUpgrade4(s); if (!s.demo5) { vsSeedOthers(s); vsSave(s); } return s; } } } catch (e) {}
-  var n = vsSeedOthers(vsSeedOrders(vsSeed())); vsSave(n); return n;
+  try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) { if (!s.demo3) s = vsUpgrade3(s); if (!s.demo4) s = vsUpgrade4(s); if (!s.demo5) { vsSeedOthers(s); vsSave(s); } if (!s.demo6) s = vsUpgrade6(s); return s; } } } catch (e) {}
+  var n = vsUpgrade6(vsSeedOthers(vsSeedOrders(vsSeed()))); return n;
 }
 function vsEvent(s, id) { for (var i = 0; i < s.events.length; i++) if (s.events[i].id === id) return s.events[i]; return null; }
 function vsPkg(ev, id) { for (var i = 0; i < ev.packages.length; i++) if (ev.packages[i].id === id) return ev.packages[i]; return null; }
@@ -2607,10 +2607,36 @@ function vsPublicRedeemUrl(secret) {
   if (/^https?:$/.test(location.protocol) && /(^|\.)co-bee\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(h)) return vsRedeemUrl(secret);
   return VS_PUBLIC_BASE + 'redeem.html?c=' + secret;
 }
-// Redemption report for one event (merchant opens it with the staff passcode)
-function vsReportUrl(eventId) {
+// The merchant's voucher list for one event: a private link with a random token (never the event id),
+// opened with the event's 6-digit manager passcode
+function vsMerchantUrl(ev) {
   var r = vsPublicRedeemUrl('X');
-  return r.slice(0, r.lastIndexOf('/') + 1) + 'report.html?e=' + encodeURIComponent(eventId);
+  return r.slice(0, r.lastIndexOf('/') + 1) + 'report.html?k=' + encodeURIComponent((ev && ev.mlink) || '');
+}
+function vsReportUrl(eventId) { var s = vsLoad(); return vsMerchantUrl(vsEvent(s, eventId)); }
+function vsFindByLink(s, k) { for (var i = 0; i < s.events.length; i++) if (k && s.events[i].mlink === k) return s.events[i]; return null; }
+function vsNewLink() { return vsRand(24); }
+// Reset link: the old link stops working at once
+function vsResetLink(s, ev) { ev.mlink = vsNewLink(); ev.mlog = ev.mlog || {}; ev.mlog.reset = Date.now(); vsLog(s, 'link', 'Merchant link reset for ' + ev.title); return ev.mlink; }
+// A manager passcode opens one event's list only, so no two of the host's events may share one
+function vsMgrPinTaken(s, pin, exceptId) { return s.events.some(function (e) { return e.id !== exceptId && e.mgrPin && e.mgrPin === pin; }); }
+// When the merchant last opened or printed the list (shown to the host in Merchant Access)
+function vsMerchantSeen(ev, what) { var s = vsLoad(), e = vsEvent(s, ev.id); if (!e) return; e.mlog = e.mlog || {}; e.mlog[what] = Date.now(); vsSave(s); }
+// The buyer's mobile: from their login, or asked at checkout when buying without logging in
+function vsPhone(o) { return (o && o.phone) || ''; }
+// Merchant link, merchant email, unique manager passcodes and buyers' mobiles for older demo data
+function vsUpgrade6(s) {
+  var mail = { ve1: 'manager@sunrisecafe.sg', ve3: 'ahseng.kopitiam@gmail.com' }, mgr = { ve1: '246810', ve2: '357913', ve3: '135790' };
+  s.events.forEach(function (e) {
+    if (!e.mlink) e.mlink = vsNewLink();
+    if (e.merchantEmail === undefined) e.merchantEmail = mail[e.id] || '';
+    if (e.ccHost === undefined) e.ccHost = true;
+    if (mgr[e.id] && e.mgrPin === '246810') e.mgrPin = mgr[e.id];
+    if (!e.mlog) e.mlog = e.id === 've1' ? { opened: Date.now() - 2 * 864e5, emailed: Date.now() - 21 * 864e5 } : e.id === 've3' ? { emailed: Date.now() - 5 * 864e5 } : {};
+  });
+  var phones = { 'Minh Cong': '9123 4567', 'Priya Nair': '9812 3344', 'Alex Tan': '8765 1209', 'Sarah Wong': '9001 7788', 'David Tan': '8234 5566', 'Janet Lee': '9456 1122', 'Tom Nguyen': '8890 4433' };
+  s.orders.forEach(function (o) { if (!o.phone) o.phone = phones[o.buyer] || '9' + String(Math.floor(1e6 + Math.random() * 8999999)).replace(/(\d{3})(\d{4})$/, '$1 $2'); });
+  s.demo6 = true; vsSave(s); return s;
 }
 // Demo without a server: the link also carries the voucher's details (never the passcode),
 // so a phone that didn't buy the voucher can still show and redeem it.
@@ -2813,6 +2839,15 @@ openOrderDetail = function (el) {
   }
   btn.style.display = v ? '' : 'none';
   btn.onclick = function () { heGo('voucher-management.html?event=' + d.eventId); };
+  var mbtn = document.getElementById('he-mlink-btn');
+  if (!mbtn) {
+    mbtn = document.createElement('button'); mbtn.id = 'he-mlink-btn'; mbtn.className = 'btn secondary';
+    mbtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Merchant link';
+    mbtn.title = 'Copy or send the merchant their private voucher list link';
+    btn.parentNode.insertBefore(mbtn, btn.nextSibling);
+  }
+  mbtn.style.display = v ? '' : 'none';
+  mbtn.onclick = function () { heGo('voucher-management.html?event=' + d.eventId + '&access=1'); };
   heQty();
 };
 // Qty column: redeemed / qty, "Redeemed (2/2)" once all are used
