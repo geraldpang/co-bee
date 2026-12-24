@@ -255,7 +255,7 @@ function VS_SEED_VE3() {
 }
 // One paid sample order per sample event, so all three ways to redeem can be tried straight away
 function vsSeedOne(s, eventId, price) {
-  var o = { id: 'vo' + vsRand(8), orderNo: s.nextOrderNo++, eventId: eventId, buyer: 'Minh Cong', email: 'minhcong@email.com', items: { k1: 1 },
+  var o = { id: 'vo' + vsRand(8), orderNo: s.nextOrderNo++, eventId: eventId, buyer: 'Minh Cong', email: 'minhcong@email.com', phone: '9123 4567', items: { k1: 1 },
     amount: price, paidVia: 'PayNow', paidOn: '', ref: 'sp-no' + (s.nextOrderNo - 1), status: 'pending', vouchers: [], emails: [], createdAt: Date.now() - 2 * 864e5 };
   s.orders.push(o); vsIssue(s, o); o.emails[0].at = o.createdAt + 3600e3;
 }
@@ -291,9 +291,30 @@ var VS_COLORS = {
 function vsColor(ev) { return VS_COLORS[ev && ev.color] || VS_COLORS.amber; }
 function vsColorVars(ev) { var c = vsColor(ev); return '--vbg:' + c.bg + ';--vbd:' + c.bd + ';--vbn:' + c.bn + ';--vfg:' + c.fg + ';--vtx:' + c.tx; }
 function vsSave(s) { try { localStorage.setItem(VSTORE_KEY, JSON.stringify(s)); } catch (e) {} }
+// Sample purchases by other members (o.other: not shown in this demo user's My Purchase)
+function vsSeedOthers(s) {
+  var day = 864e5, now = Date.now();
+  var iso = function (d) { var t = new Date(now + d * day); return t.getFullYear() + '-' + vsPad(t.getMonth() + 1, 2) + '-' + vsPad(t.getDate(), 2); };
+  var add = function (evId, buyer, email, items, daysAgo, paid) {
+    var ev = vsEvent(s, evId); if (!ev) return null;
+    var amt = 0; Object.keys(items).forEach(function (k) { var p = vsPkg(ev, k); if (p) amt += p.price * items[k]; });
+    var o = { id: 'vo' + vsRand(8), orderNo: s.nextOrderNo++, eventId: evId, buyer: buyer, email: email, items: items, amount: Math.round(amt * 100) / 100,
+      paidVia: 'PayNow', paidOn: '', ref: '', status: 'pending', vouchers: [], emails: [], createdAt: now - daysAgo * day, other: true };
+    s.orders.push(o); if (paid !== false) { vsIssue(s, o); o.emails[0].at = o.createdAt + 3600e3; }
+    return o;
+  };
+  var red = function (o, i, by, daysAgo) { var v = o.vouchers[i]; v.status = 'redeemed'; v.redemption = { ref: 'RDM-' + vsRand(4) + '-' + vsRand(4), at: now - daysAgo * day, staff: by, eventId: o.eventId, batch: 'B' + vsRand(6), batchSize: 1 }; };
+  var a = add('ve1', 'Priya Nair', 'priya.nair@example.com', { k1: 3 }, 9); if (a) { red(a, 0, 'Staff at Sunrise Café & Bistro (scanned QR)', 6); red(a, 1, 'Buyer, in front of staff (slide to redeem)', 2); }
+  var b = add('ve1', 'Alex Tan', 'alex.tan@example.com', { k1: 1, k2: 2 }, 7); if (b) { red(b, 1, 'Staff at Sunrise Café & Bistro (typed number)', 1); }
+  var c = add('ve2', 'Sarah Wong', 'sarah.wong@example.com', { k1: 2 }, 20); if (c) { c.vouchers[0].validTill = iso(5); c.vouchers[1].validTill = iso(5); }
+  var d = add('ve2', 'David Tan', 'david.tan@example.com', { k1: 1, k2: 1 }, 40); if (d) { d.vouchers.forEach(function (v) { v.validTill = iso(-3); }); }
+  var e = add('ve3', 'Janet Lee', 'janet.lee@example.com', { k1: 4 }, 5); if (e) { red(e, 0, 'Host (manual): staff forgot to scan', 3); e.vouchers[3].status = 'void'; e.vouchers[3].voidReason = 'Refunded one set'; e.vouchers[3].log = [{ at: now - 2 * day, what: 'Voided', by: 'Minh Cong (host)', why: 'Refunded one set' }]; }
+  add('ve3', 'Tom Nguyen', 'tom.nguyen@example.com', { k1: 2 }, 0.2, false);
+  s.demo5 = true; return s;
+}
 function vsLoad() {
-  try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) { if (!s.demo3) s = vsUpgrade3(s); return s.demo4 ? s : vsUpgrade4(s); } } } catch (e) {}
-  var n = vsSeedOrders(vsSeed()); vsSave(n); return n;
+  try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) { if (!s.demo3) s = vsUpgrade3(s); if (!s.demo4) s = vsUpgrade4(s); if (!s.demo5) { vsSeedOthers(s); vsSave(s); } if (!s.demo6) s = vsUpgrade6(s); return s; } } } catch (e) {}
+  var n = vsUpgrade6(vsSeedOthers(vsSeedOrders(vsSeed()))); return n;
 }
 function vsEvent(s, id) { for (var i = 0; i < s.events.length; i++) if (s.events[i].id === id) return s.events[i]; return null; }
 function vsPkg(ev, id) { for (var i = 0; i < ev.packages.length; i++) if (ev.packages[i].id === id) return ev.packages[i]; return null; }
@@ -301,8 +322,10 @@ function vsOrder(s, id) { for (var i = 0; i < s.orders.length; i++) if (s.orders
 function vsLog(s, type, text) { s.log.push({ t: Date.now(), type: type, text: text }); if (s.log.length > 300) s.log.shift(); }
 function vsDate(iso) { if (!iso) return '—'; var p = iso.split('-'); return p[2] + '-' + p[1] + '-' + p[0]; }   // DD-MM-YYYY
 function vsDaysLeft(iso) { var end = Date.parse(iso + 'T23:59:59+08:00'); return Math.max(0, Math.ceil((end - Date.now()) / 864e5)); }
-function vsExpired(ev) { return Date.now() > Date.parse(ev.validTill + 'T23:59:59+08:00'); }
-function vsStatus(ev, v) { return v.status === 'active' && vsExpired(ev) ? 'expired' : v.status; }   // active | redeemed | expired
+function vsValidTill(ev, v) { return (v && v.validTill) || ev.validTill; }   // a host can extend one voucher
+function vsExpired(ev, v) { return Date.now() > Date.parse(vsValidTill(ev, v) + 'T23:59:59+08:00'); }
+function vsStatus(ev, v) { return v.status === 'active' && vsExpired(ev, v) ? 'expired' : v.status; }   // active | redeemed | expired | void
+function vsExpiringSoon(ev, v) { return vsStatus(ev, v) === 'active' && vsDaysLeft(vsValidTill(ev, v)) <= 14; }
 // The voucher QR is a web link to redeem.html: staff scan it with their phone's own camera,
 // the redeem page opens, and they confirm with the deal's passcode. The link carries only the
 // random secret — never the serial, price or passcode.
@@ -319,10 +342,36 @@ function vsPublicRedeemUrl(secret) {
   if (/^https?:$/.test(location.protocol) && /(^|\.)co-bee\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(h)) return vsRedeemUrl(secret);
   return VS_PUBLIC_BASE + 'redeem.html?c=' + secret;
 }
-// Redemption report for one event (merchant opens it with the staff passcode)
-function vsReportUrl(eventId) {
+// The merchant's voucher list for one event: a private link with a random token (never the event id),
+// opened with the event's 6-digit manager passcode
+function vsMerchantUrl(ev) {
   var r = vsPublicRedeemUrl('X');
-  return r.slice(0, r.lastIndexOf('/') + 1) + 'report.html?e=' + encodeURIComponent(eventId);
+  return r.slice(0, r.lastIndexOf('/') + 1) + 'report.html?k=' + encodeURIComponent((ev && ev.mlink) || '');
+}
+function vsReportUrl(eventId) { var s = vsLoad(); return vsMerchantUrl(vsEvent(s, eventId)); }
+function vsFindByLink(s, k) { for (var i = 0; i < s.events.length; i++) if (k && s.events[i].mlink === k) return s.events[i]; return null; }
+function vsNewLink() { return vsRand(24); }
+// Reset link: the old link stops working at once
+function vsResetLink(s, ev) { ev.mlink = vsNewLink(); ev.mlog = ev.mlog || {}; ev.mlog.reset = Date.now(); vsLog(s, 'link', 'Merchant link reset for ' + ev.title); return ev.mlink; }
+// A manager passcode opens one event's list only, so no two of the host's events may share one
+function vsMgrPinTaken(s, pin, exceptId) { return s.events.some(function (e) { return e.id !== exceptId && e.mgrPin && e.mgrPin === pin; }); }
+// When the merchant last opened or printed the list (shown to the host in Merchant Access)
+function vsMerchantSeen(ev, what) { var s = vsLoad(), e = vsEvent(s, ev.id); if (!e) return; e.mlog = e.mlog || {}; e.mlog[what] = Date.now(); vsSave(s); }
+// The buyer's mobile: from their login, or asked at checkout when buying without logging in
+function vsPhone(o) { return (o && o.phone) || ''; }
+// Merchant link, merchant email, unique manager passcodes and buyers' mobiles for older demo data
+function vsUpgrade6(s) {
+  var mail = { ve1: 'manager@sunrisecafe.sg', ve3: 'ahseng.kopitiam@gmail.com' }, mgr = { ve1: '246810', ve2: '357913', ve3: '135790' };
+  s.events.forEach(function (e) {
+    if (!e.mlink) e.mlink = vsNewLink();
+    if (e.merchantEmail === undefined) e.merchantEmail = mail[e.id] || '';
+    if (e.ccHost === undefined) e.ccHost = true;
+    if (mgr[e.id] && e.mgrPin === '246810') e.mgrPin = mgr[e.id];
+    if (!e.mlog) e.mlog = e.id === 've1' ? { opened: Date.now() - 2 * 864e5, emailed: Date.now() - 21 * 864e5 } : e.id === 've3' ? { emailed: Date.now() - 5 * 864e5 } : {};
+  });
+  var phones = { 'Minh Cong': '9123 4567', 'Priya Nair': '9812 3344', 'Alex Tan': '8765 1209', 'Sarah Wong': '9001 7788', 'David Tan': '8234 5566', 'Janet Lee': '9456 1122', 'Tom Nguyen': '8890 4433' };
+  s.orders.forEach(function (o) { if (!o.phone) o.phone = phones[o.buyer] || '9' + String(Math.floor(1e6 + Math.random() * 8999999)).replace(/(\d{3})(\d{4})$/, '$1 $2'); });
+  s.demo6 = true; vsSave(s); return s;
 }
 // Demo without a server: the link also carries the voucher's details (never the passcode),
 // so a phone that didn't buy the voucher can still show and redeem it.
@@ -490,7 +539,7 @@ function render() {
     + '<div class="field" style="margin:12px 0 0;"><label class="label">Redeeming for</label><select class="input" ' + (UI.stage === 'home' ? '' : 'disabled') + ' onchange="UI.eventId=this.value;render()">'
     + s.events.map(function (e) { return '<option value="' + e.id + '"' + (e.id === UI.eventId ? ' selected' : '') + '>' + esc(e.title) + '</option>'; }).join('') + '</select>'
     + (ev ? '<div class="muted small" style="margin-top:6px">' + esc(ev.merchant) + ' · ' + esc(ev.redeemAt) + ' · valid till ' + vsDate(ev.validTill) + '</div>'
-      + '<a class="link" style="display:inline-block;margin-top:8px;font-size:13px" href="report.html?e=' + encodeURIComponent(ev.id) + '">View redemption report ›</a>' : '') + '</div></div>';
+      + '<a class="link" style="display:inline-block;margin-top:8px;font-size:13px" href="' + vsMerchantUrl(ev).replace(/^.*\//, '') + '">View voucher list ›</a>' : '') + '</div></div>';
 
   if (UI.stage === 'home') {
     h += '<div class="card scan-hero"><div class="scan-ic">' + ICON.scan + '</div><div class="title">Redeem a voucher</div><div class="muted" style="margin:6px 0 18px;line-height:1.5">Scan the QR on the buyer\'s voucher (a screenshot is fine). Scanning only shows a preview — the voucher is used when you confirm with the event PIN.</div>'
