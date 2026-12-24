@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Redemption report — co·bee</title>
+<title>Voucher list — co·bee</title>
 <style>
 :root { --teal:#009A97; --teal-dark:#007A77; --teal-light:#E0F5F5; --amber:#E8971A; --amber-light:#FEF2DC; --amber-dark:#854F0B; --red:#E24B4A; --red-light:#FDECEC; --red-dark:#A12F2E; --ink:#1a1a18; --mid:#888780; --border:#D3D1C7; --border-light:#E0DFD8; --sand:#F1EFE8; --page-bg:#F4F6F8; }
 *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
@@ -51,12 +51,33 @@ html, body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
 .vrow .it { font-size:12.5px; color:#5F5E5A; margin-top:2px; }
 .vrow .rt { text-align:right; flex-shrink:0; }
 .vrow .tm { font-size:11px; color:var(--mid); margin-top:4px; }
+.vrow .nm { font-size:14px; font-weight:700; }
+.vrow .ph { font-size:13px; font-weight:600; color:var(--teal-dark); margin-top:1px; font-variant-numeric:tabular-nums; }
+.btn-ghost { background:white !important; color:var(--teal-dark) !important; border:1px solid var(--teal-mid,#80CCCB) !important; font-size:14px; min-height:44px; padding:10px; }
+#print-sheet { display:none; }
+@media print {
+  @page { margin:12mm; }
+  body { background:white; }
+  .top, .wrap { display:none !important; }
+  #print-sheet { display:block; font-size:11px; color:#000; }
+  .ps-hd { display:flex; justify-content:space-between; gap:16px; border-bottom:1.5px solid #000; padding-bottom:8px; margin-bottom:10px; }
+  .ps-m { font-size:16px; font-weight:800; } .ps-t { font-size:13px; font-weight:600; margin-top:2px; } .ps-s { margin-top:3px; color:#444; }
+  .ps-r { text-align:right; color:#444; line-height:1.6; }
+  table.ps { width:100%; border-collapse:collapse; }
+  table.ps th { text-align:left; font-size:10px; text-transform:uppercase; letter-spacing:.04em; border-bottom:1px solid #000; padding:5px 6px; }
+  table.ps td { border-bottom:0.5px solid #bbb; padding:6px; vertical-align:top; }
+  table.ps tr { page-break-inside:avoid; }
+  .ck { width:22px; } .box { display:inline-block; width:13px; height:13px; border:1px solid #000; text-align:center; line-height:12px; font-size:11px; }
+  .nw { white-space:nowrap; }
+  .ps-f { margin-top:10px; color:#444; font-size:10px; }
+}
 .link { background:none; border:none; padding:0; color:var(--teal-dark); font-weight:600; font-size:13px; cursor:pointer; font-family:inherit; text-decoration:underline; }
 </style>
 </head>
 <body>
-<div class="top">co·bee <small>· Redemption report</small></div>
+<div class="top">co·bee <small>· Voucher list</small></div>
 <div class="wrap" id="view"></div>
+<div id="print-sheet"></div>
 
 <script>
 /* ═══ co·bee VOUCHER STORE — shared by member.html, hosting.html and vouchers.html.
@@ -111,7 +132,7 @@ function VS_SEED_VE3() {
 }
 // One paid sample order per sample event, so all three ways to redeem can be tried straight away
 function vsSeedOne(s, eventId, price) {
-  var o = { id: 'vo' + vsRand(8), orderNo: s.nextOrderNo++, eventId: eventId, buyer: 'Minh Cong', email: 'minhcong@email.com', items: { k1: 1 },
+  var o = { id: 'vo' + vsRand(8), orderNo: s.nextOrderNo++, eventId: eventId, buyer: 'Minh Cong', email: 'minhcong@email.com', phone: '9123 4567', items: { k1: 1 },
     amount: price, paidVia: 'PayNow', paidOn: '', ref: 'sp-no' + (s.nextOrderNo - 1), status: 'pending', vouchers: [], emails: [], createdAt: Date.now() - 2 * 864e5 };
   s.orders.push(o); vsIssue(s, o); o.emails[0].at = o.createdAt + 3600e3;
 }
@@ -147,9 +168,30 @@ var VS_COLORS = {
 function vsColor(ev) { return VS_COLORS[ev && ev.color] || VS_COLORS.amber; }
 function vsColorVars(ev) { var c = vsColor(ev); return '--vbg:' + c.bg + ';--vbd:' + c.bd + ';--vbn:' + c.bn + ';--vfg:' + c.fg + ';--vtx:' + c.tx; }
 function vsSave(s) { try { localStorage.setItem(VSTORE_KEY, JSON.stringify(s)); } catch (e) {} }
+// Sample purchases by other members (o.other: not shown in this demo user's My Purchase)
+function vsSeedOthers(s) {
+  var day = 864e5, now = Date.now();
+  var iso = function (d) { var t = new Date(now + d * day); return t.getFullYear() + '-' + vsPad(t.getMonth() + 1, 2) + '-' + vsPad(t.getDate(), 2); };
+  var add = function (evId, buyer, email, items, daysAgo, paid) {
+    var ev = vsEvent(s, evId); if (!ev) return null;
+    var amt = 0; Object.keys(items).forEach(function (k) { var p = vsPkg(ev, k); if (p) amt += p.price * items[k]; });
+    var o = { id: 'vo' + vsRand(8), orderNo: s.nextOrderNo++, eventId: evId, buyer: buyer, email: email, items: items, amount: Math.round(amt * 100) / 100,
+      paidVia: 'PayNow', paidOn: '', ref: '', status: 'pending', vouchers: [], emails: [], createdAt: now - daysAgo * day, other: true };
+    s.orders.push(o); if (paid !== false) { vsIssue(s, o); o.emails[0].at = o.createdAt + 3600e3; }
+    return o;
+  };
+  var red = function (o, i, by, daysAgo) { var v = o.vouchers[i]; v.status = 'redeemed'; v.redemption = { ref: 'RDM-' + vsRand(4) + '-' + vsRand(4), at: now - daysAgo * day, staff: by, eventId: o.eventId, batch: 'B' + vsRand(6), batchSize: 1 }; };
+  var a = add('ve1', 'Priya Nair', 'priya.nair@example.com', { k1: 3 }, 9); if (a) { red(a, 0, 'Staff at Sunrise Café & Bistro (scanned QR)', 6); red(a, 1, 'Buyer, in front of staff (slide to redeem)', 2); }
+  var b = add('ve1', 'Alex Tan', 'alex.tan@example.com', { k1: 1, k2: 2 }, 7); if (b) { red(b, 1, 'Staff at Sunrise Café & Bistro (typed number)', 1); }
+  var c = add('ve2', 'Sarah Wong', 'sarah.wong@example.com', { k1: 2 }, 20); if (c) { c.vouchers[0].validTill = iso(5); c.vouchers[1].validTill = iso(5); }
+  var d = add('ve2', 'David Tan', 'david.tan@example.com', { k1: 1, k2: 1 }, 40); if (d) { d.vouchers.forEach(function (v) { v.validTill = iso(-3); }); }
+  var e = add('ve3', 'Janet Lee', 'janet.lee@example.com', { k1: 4 }, 5); if (e) { red(e, 0, 'Host (manual): staff forgot to scan', 3); e.vouchers[3].status = 'void'; e.vouchers[3].voidReason = 'Refunded one set'; e.vouchers[3].log = [{ at: now - 2 * day, what: 'Voided', by: 'Minh Cong (host)', why: 'Refunded one set' }]; }
+  add('ve3', 'Tom Nguyen', 'tom.nguyen@example.com', { k1: 2 }, 0.2, false);
+  s.demo5 = true; return s;
+}
 function vsLoad() {
-  try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) { if (!s.demo3) s = vsUpgrade3(s); return s.demo4 ? s : vsUpgrade4(s); } } } catch (e) {}
-  var n = vsSeedOrders(vsSeed()); vsSave(n); return n;
+  try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) { if (!s.demo3) s = vsUpgrade3(s); if (!s.demo4) s = vsUpgrade4(s); if (!s.demo5) { vsSeedOthers(s); vsSave(s); } if (!s.demo6) s = vsUpgrade6(s); return s; } } } catch (e) {}
+  var n = vsUpgrade6(vsSeedOthers(vsSeedOrders(vsSeed()))); return n;
 }
 function vsEvent(s, id) { for (var i = 0; i < s.events.length; i++) if (s.events[i].id === id) return s.events[i]; return null; }
 function vsPkg(ev, id) { for (var i = 0; i < ev.packages.length; i++) if (ev.packages[i].id === id) return ev.packages[i]; return null; }
@@ -157,8 +199,10 @@ function vsOrder(s, id) { for (var i = 0; i < s.orders.length; i++) if (s.orders
 function vsLog(s, type, text) { s.log.push({ t: Date.now(), type: type, text: text }); if (s.log.length > 300) s.log.shift(); }
 function vsDate(iso) { if (!iso) return '—'; var p = iso.split('-'); return p[2] + '-' + p[1] + '-' + p[0]; }   // DD-MM-YYYY
 function vsDaysLeft(iso) { var end = Date.parse(iso + 'T23:59:59+08:00'); return Math.max(0, Math.ceil((end - Date.now()) / 864e5)); }
-function vsExpired(ev) { return Date.now() > Date.parse(ev.validTill + 'T23:59:59+08:00'); }
-function vsStatus(ev, v) { return v.status === 'active' && vsExpired(ev) ? 'expired' : v.status; }   // active | redeemed | expired
+function vsValidTill(ev, v) { return (v && v.validTill) || ev.validTill; }   // a host can extend one voucher
+function vsExpired(ev, v) { return Date.now() > Date.parse(vsValidTill(ev, v) + 'T23:59:59+08:00'); }
+function vsStatus(ev, v) { return v.status === 'active' && vsExpired(ev, v) ? 'expired' : v.status; }   // active | redeemed | expired | void
+function vsExpiringSoon(ev, v) { return vsStatus(ev, v) === 'active' && vsDaysLeft(vsValidTill(ev, v)) <= 14; }
 // The voucher QR is a web link to redeem.html: staff scan it with their phone's own camera,
 // the redeem page opens, and they confirm with the deal's passcode. The link carries only the
 // random secret — never the serial, price or passcode.
@@ -175,10 +219,36 @@ function vsPublicRedeemUrl(secret) {
   if (/^https?:$/.test(location.protocol) && /(^|\.)co-bee\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(h)) return vsRedeemUrl(secret);
   return VS_PUBLIC_BASE + 'redeem.html?c=' + secret;
 }
-// Redemption report for one event (merchant opens it with the staff passcode)
-function vsReportUrl(eventId) {
+// The merchant's voucher list for one event: a private link with a random token (never the event id),
+// opened with the event's 6-digit manager passcode
+function vsMerchantUrl(ev) {
   var r = vsPublicRedeemUrl('X');
-  return r.slice(0, r.lastIndexOf('/') + 1) + 'report.html?e=' + encodeURIComponent(eventId);
+  return r.slice(0, r.lastIndexOf('/') + 1) + 'report.html?k=' + encodeURIComponent((ev && ev.mlink) || '');
+}
+function vsReportUrl(eventId) { var s = vsLoad(); return vsMerchantUrl(vsEvent(s, eventId)); }
+function vsFindByLink(s, k) { for (var i = 0; i < s.events.length; i++) if (k && s.events[i].mlink === k) return s.events[i]; return null; }
+function vsNewLink() { return vsRand(24); }
+// Reset link: the old link stops working at once
+function vsResetLink(s, ev) { ev.mlink = vsNewLink(); ev.mlog = ev.mlog || {}; ev.mlog.reset = Date.now(); vsLog(s, 'link', 'Merchant link reset for ' + ev.title); return ev.mlink; }
+// A manager passcode opens one event's list only, so no two of the host's events may share one
+function vsMgrPinTaken(s, pin, exceptId) { return s.events.some(function (e) { return e.id !== exceptId && e.mgrPin && e.mgrPin === pin; }); }
+// When the merchant last opened or printed the list (shown to the host in Merchant Access)
+function vsMerchantSeen(ev, what) { var s = vsLoad(), e = vsEvent(s, ev.id); if (!e) return; e.mlog = e.mlog || {}; e.mlog[what] = Date.now(); vsSave(s); }
+// The buyer's mobile: from their login, or asked at checkout when buying without logging in
+function vsPhone(o) { return (o && o.phone) || ''; }
+// Merchant link, merchant email, unique manager passcodes and buyers' mobiles for older demo data
+function vsUpgrade6(s) {
+  var mail = { ve1: 'manager@sunrisecafe.sg', ve3: 'ahseng.kopitiam@gmail.com' }, mgr = { ve1: '246810', ve2: '357913', ve3: '135790' };
+  s.events.forEach(function (e) {
+    if (!e.mlink) e.mlink = vsNewLink();
+    if (e.merchantEmail === undefined) e.merchantEmail = mail[e.id] || '';
+    if (e.ccHost === undefined) e.ccHost = true;
+    if (mgr[e.id] && e.mgrPin === '246810') e.mgrPin = mgr[e.id];
+    if (!e.mlog) e.mlog = e.id === 've1' ? { opened: Date.now() - 2 * 864e5, emailed: Date.now() - 21 * 864e5 } : e.id === 've3' ? { emailed: Date.now() - 5 * 864e5 } : {};
+  });
+  var phones = { 'Minh Cong': '9123 4567', 'Priya Nair': '9812 3344', 'Alex Tan': '8765 1209', 'Sarah Wong': '9001 7788', 'David Tan': '8234 5566', 'Janet Lee': '9456 1122', 'Tom Nguyen': '8890 4433' };
+  s.orders.forEach(function (o) { if (!o.phone) o.phone = phones[o.buyer] || '9' + String(Math.floor(1e6 + Math.random() * 8999999)).replace(/(\d{3})(\d{4})$/, '$1 $2'); });
+  s.demo6 = true; vsSave(s); return s;
 }
 // Demo without a server: the link also carries the voucher's details (never the passcode),
 // so a phone that didn't buy the voucher can still show and redeem it.
@@ -321,67 +391,95 @@ var MAX_TRIES = 5, LOCK_MS = 30000, OPEN_MS = 30 * 60e3;
 var UI = { fails: 0, lockedUntil: 0, err: '', q: '', f: 'all' };
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function fmt(ts) { try { return new Intl.DateTimeFormat('en-SG', { timeZone: 'Asia/Singapore', day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(ts); } catch (e) { return new Date(ts).toLocaleString(); } }
-function evId() { var m = /[?&]e=([^&#]+)/.exec(location.search); return m ? decodeURIComponent(m[1]) : ''; }
-function okKey() { return 'cobee_report_open_' + evId(); }
+function linkKey() { var m = /[?&]k=([^&#]+)/.exec(location.search); return m ? decodeURIComponent(m[1]) : ''; }
+function curEv(s) { return vsFindByLink(s, linkKey()); }   // the private link's token names one event; an event id does not open anything
+function okKey() { return 'cobee_report_open_' + linkKey(); }
 function isOpen() { try { var t = +sessionStorage.getItem(okKey()); return t && Date.now() - t < OPEN_MS; } catch (e) { return !!UI.open; } }
 function setOpen(on) { UI.open = on; try { if (on) sessionStorage.setItem(okKey(), String(Date.now())); else sessionStorage.removeItem(okKey()); } catch (e) {} }
-function maskEmail(e) { var m = /^([^@]*)@(.*)$/.exec(String(e || '')); if (!m) return ''; return m[1].slice(0, 2) + '•••@' + m[2]; }
-function first(name) { return String(name || '').split(/\s+/)[0] || '—'; }
+function digits(t) { return String(t || '').replace(/\D/g, ''); }
+var STATUS = { active: 'Unused', redeemed: 'Redeemed', expired: 'Expired', void: 'Cancelled' };
+function listRows(s, ev) {
+  var rows = [];
+  s.orders.forEach(function (o) {
+    if (o.eventId !== ev.id || o.status !== 'paid') return;
+    o.vouchers.forEach(function (v) { rows.push({ o: o, v: v, st: vsStatus(ev, v), p: vsPkg(ev, v.pkgId) || { name: 'Voucher' } }); });
+  });
+  return rows;
+}
+function filtered(rows) {
+  var raw = UI.q.trim(), q = raw.toLowerCase().replace(/[^a-z0-9]/g, ''), d = digits(raw), onlyDigits = /^[\d\s-]+$/.test(raw);
+  return rows.filter(function (r) {
+    if (UI.f !== 'all' && r.st !== UI.f) return false;
+    if (!raw) return true;
+    // Digits: a mobile number (any 4+ digits of it) or a voucher number (whole, or the 4 digits shown)
+    if (onlyDigits) return (d.length >= 4 && digits(vsPhone(r.o)).indexOf(d) >= 0) || digits(r.v.no) === d || r.v.no.slice(-4) === d;
+    return (r.o.buyer + ' ' + r.p.name).toLowerCase().replace(/[^a-z0-9]/g, '').indexOf(q) >= 0;
+  }).sort(function (a, b) { return (a.o.buyer < b.o.buyer ? -1 : a.o.buyer > b.o.buyer ? 1 : 0) || (a.v.no < b.v.no ? -1 : 1); });
+}
 
 function render() {
-  var view = document.getElementById('view'), s = vsLoad(), ev = vsEvent(s, evId()), h;
+  var view = document.getElementById('view'), s = vsLoad(), ev = curEv(s), h;
+  document.getElementById('print-sheet').innerHTML = '';
   if (!ev) {
-    h = '<div class="card result bad"><h1>Report not found</h1><div class="muted">This link doesn\'t match a voucher event. Ask the host for the redemption report link.</div>'
-      + '<div class="notice n-warn" style="text-align:left">Demo: reports list vouchers stored in this browser, so open the link on the same device.</div></div>';
+    h = '<div class="card result bad"><h1>Link not working</h1><div class="muted">This voucher list link isn\'t valid. The host may have reset it. Ask the host for the current link.</div>'
+      + '<div class="notice n-warn" style="text-align:left">Demo: lists vouchers stored in this browser, so open the link on the same device.</div></div>';
   } else if (!isOpen()) {
     var locked = UI.lockedUntil > Date.now();
     h = '<div class="card"><span class="label">' + esc(ev.merchant) + '</span><div class="title" style="margin-top:2px">' + esc(ev.title) + '</div>'
-      + '<div class="muted" style="margin-top:6px">Vouchers sold for this event and whether each has been redeemed. Enter the manager passcode to open it.</div></div>'
+      + '<div class="muted" style="margin-top:6px">Your voucher list for this event: each buyer\'s name and mobile number, and whether their vouchers are redeemed. Enter the manager passcode to open it.</div></div>'
       + '<div class="card"><label class="label" for="pass">' + IC.lock + 'Manager passcode</label>'
       + '<input class="pass" id="pass" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" ' + (locked ? 'disabled' : '') + ' onkeydown="if(event.key===\'Enter\')unlock()"/>'
       + (UI.err ? '<div class="notice n-err">' + UI.err + '</div>' : '')
-      + '<button class="btn" onclick="unlock()" ' + (locked ? 'disabled' : '') + '>Open report</button>'
-      + '<div class="foot">Only ' + esc(ev.merchant) + '\'s manager has this passcode.</div></div>';
+      + '<button class="btn" onclick="unlock()" ' + (locked ? 'disabled' : '') + '>Open voucher list</button>'
+      + '<div class="foot">The host gives this passcode to ' + esc(ev.merchant) + '\'s manager. It is never sent by email.</div></div>';
   } else {
-    var rows = [];
-    s.orders.forEach(function (o) {
-      if (o.eventId !== ev.id || o.status !== 'paid') return;
-      o.vouchers.forEach(function (v) { rows.push({ o: o, v: v, st: vsStatus(ev, v), p: vsPkg(ev, v.pkgId) || { name: 'Voucher' } }); });
-    });
-    var n = { all: rows.length, active: 0, redeemed: 0, expired: 0 };
+    var rows = listRows(s, ev), n = { all: rows.length, active: 0, redeemed: 0, expired: 0 };
     rows.forEach(function (r) { n[r.st] = (n[r.st] || 0) + 1; });
-    var q = UI.q.toLowerCase().replace(/[^a-z0-9@.]/g, '');
-    var shown = rows.filter(function (r) {
-      if (UI.f !== 'all' && r.st !== UI.f) return false;
-      if (!q) return true;
-      // Numbers are matched whole (no partial-number search), names and emails by any part
-      if (/^\d+$/.test(q)) return r.v.no.replace(/\D/g, '') === q || r.v.no.slice(-4) === q;
-      return (r.o.buyer + ' ' + r.p.name).toLowerCase().replace(/[^a-z0-9@.]/g, '').indexOf(q) >= 0;
-    }).sort(function (a, b) { return (b.v.redemption ? b.v.redemption.at : 0) - (a.v.redemption ? a.v.redemption.at : 0) || (a.v.no < b.v.no ? -1 : 1); });
-    var pill = { active: '<span class="pill p-ok">Unused</span>', redeemed: '<span class="pill p-used">Redeemed</span>', expired: '<span class="pill p-bad">Expired</span>' };
+    var shown = filtered(rows);
+    var pill = { active: '<span class="pill p-ok">Unused</span>', redeemed: '<span class="pill p-used">Redeemed</span>', expired: '<span class="pill p-bad">Expired</span>', void: '<span class="pill p-used">Cancelled</span>' };
     h = '<div class="card"><div class="between"><div><span class="label" style="margin:0">' + esc(ev.merchant) + '</span><div class="title" style="margin-top:2px;font-size:17px">' + esc(ev.title) + '</div></div>'
       + '<button class="link" onclick="setOpen(false);render()">Lock</button></div>'
       + '<div class="muted" style="margin-top:4px">Valid till ' + vsDate(ev.validTill) + ' · ' + esc(VS_MODES[vsMode(ev)].name) + '</div>'
       + '<div class="stats"><div class="stat"><b>' + n.all + '</b><span>Sold</span></div><div class="stat ok"><b>' + n.redeemed + '</b><span>Redeemed</span></div><div class="stat"><b>' + (n.active || 0) + '</b><span>Unused</span></div></div>'
-      + (n.expired ? '<div class="muted" style="margin-top:8px">' + n.expired + ' expired unused.</div>' : '') + '</div>'
-      + '<div class="card"><input class="search" id="q" placeholder="Search name or full voucher number" value="' + esc(UI.q) + '" oninput="UI.q=this.value;render();var e=document.getElementById(\'q\');e.focus();e.setSelectionRange(e.value.length,e.value.length)"/>'
+      + (n.expired ? '<div class="muted" style="margin-top:8px">' + n.expired + ' expired unused.</div>' : '')
+      + '<button class="btn btn-ghost" style="margin-top:12px" onclick="printList()">' + IC.print + 'Print list</button></div>'
+      + '<div class="card"><input class="search" id="q" placeholder="Search name or mobile number" value="' + esc(UI.q) + '" oninput="UI.q=this.value;render();var e=document.getElementById(\'q\');e.focus();e.setSelectionRange(e.value.length,e.value.length)"/>'
       + '<div class="chips">' + [['all', 'All', n.all], ['active', 'Unused', n.active || 0], ['redeemed', 'Redeemed', n.redeemed]].map(function (c) {
           return '<button class="chip' + (UI.f === c[0] ? ' on' : '') + '" onclick="UI.f=\'' + c[0] + '\';render()">' + c[1] + ' ' + c[2] + '</button>'; }).join('') + '</div>'
       + (shown.length ? '<div style="margin-top:6px">' + shown.map(function (r) {
-          return '<div class="vrow"><div style="min-width:0"><div class="no">' + esc(vsMaskNo(r.v.no)) + '</div><div class="it">' + esc(r.p.name) + '</div><div class="it">' + esc(r.o.buyer) + (r.o.email ? ' · ' + esc(maskEmail(r.o.email)) : '') + '</div></div>'
+          return '<div class="vrow"><div style="min-width:0"><div class="nm">' + esc(r.o.buyer) + '</div><div class="ph">' + esc(vsPhone(r.o) || '—') + '</div>'
+            + '<div class="it">' + esc(r.p.name) + ' · <span class="code">' + esc(vsMaskNo(r.v.no)) + '</span></div></div>'
             + '<div class="rt">' + pill[r.st] + (r.v.redemption ? '<div class="tm">' + fmt(r.v.redemption.at) + '<br/>' + esc(r.v.redemption.ref) + '</div>' : '') + '</div></div>'; }).join('') + '</div>'
         : '<div class="muted" style="padding:16px 0;text-align:center">' + (rows.length ? 'No vouchers match.' : 'No vouchers sold yet.') + '</div>')
       + '</div>'
       + '<a class="btn" style="text-decoration:none" href="redeem.html">Redeem a voucher</a>'
-      + '<div class="foot">Voucher numbers and emails are partly hidden. The list updates as vouchers are redeemed.</div>'
+      + '<div class="foot">Ask the buyer for their mobile number to check who they are. Voucher numbers are partly hidden. The list updates as vouchers are redeemed.</div>'
       + '<div class="notice n-warn">Demo: lists vouchers stored in this browser. With a server, every staff phone sees the same list.</div>';
   }
   view.innerHTML = h;
   var pi = document.getElementById('pass'); if (pi) setTimeout(function () { try { pi.focus(); } catch (e) {} }, 50);
 }
+// Print: a plain sheet of the vouchers shown (current filter and search), with a tick box per voucher
+function printList() {
+  var s = vsLoad(), ev = curEv(s); if (!ev || !isOpen()) return;
+  var rows = listRows(s, ev), shown = filtered(rows), n = { all: rows.length, active: 0, redeemed: 0 };
+  rows.forEach(function (r) { n[r.st] = (n[r.st] || 0) + 1; });
+  var label = { all: 'All vouchers', active: 'Unused vouchers', redeemed: 'Redeemed vouchers' }[UI.f] + (UI.q.trim() ? ' matching “' + esc(UI.q.trim()) + '”' : '');
+  document.getElementById('print-sheet').innerHTML = '<div class="ps-hd"><div><div class="ps-m">' + esc(ev.merchant) + '</div><div class="ps-t">' + esc(ev.title) + '</div>'
+    + '<div class="ps-s">Valid till ' + vsDate(ev.validTill) + ' · ' + label + '</div></div>'
+    + '<div class="ps-r"><div>Printed ' + fmt(Date.now()) + '</div><div>Sold ' + n.all + ' · Redeemed ' + n.redeemed + ' · Unused ' + (n.active || 0) + '</div></div></div>'
+    + '<table class="ps"><thead><tr><th class="ck"></th><th>Name</th><th>Mobile</th><th>Voucher</th><th>Voucher no.</th><th>Status</th><th>Redeemed</th></tr></thead><tbody>'
+    + shown.map(function (r) {
+        return '<tr><td class="ck"><span class="box">' + (r.st === 'redeemed' ? '✓' : '') + '</span></td><td>' + esc(r.o.buyer) + '</td><td class="nw">' + esc(vsPhone(r.o) || '—') + '</td><td>' + esc(r.p.name) + '</td>'
+          + '<td class="code nw">' + esc(vsMaskNo(r.v.no)) + '</td><td>' + STATUS[r.st] + '</td><td class="nw">' + (r.v.redemption ? fmt(r.v.redemption.at) + '<br/>' + esc(r.v.redemption.ref) : '') + '</td></tr>'; }).join('')
+    + '</tbody></table>'
+    + '<div class="ps-f">Status as at the time printed. Tick a voucher when you redeem it on paper, then redeem it in co·bee when you can. Confidential: buyer details for ' + esc(ev.merchant) + ' only.</div>';
+  vsMerchantSeen(ev, 'printed');
+  setTimeout(function () { window.print(); }, 50);
+}
 function unlock() {
   if (UI.lockedUntil > Date.now()) return;
-  var code = (document.getElementById('pass').value || '').trim(), s = vsLoad(), ev = vsEvent(s, evId());
+  var code = (document.getElementById('pass').value || '').trim(), s = vsLoad(), ev = curEv(s);
   if (!ev) { render(); return; }
   if (!code) { UI.err = 'Enter the manager passcode.'; render(); return; }
   var want = ev.mgrPin || ev.pin;   // events made before the manager passcode fall back to the staff one
@@ -394,10 +492,10 @@ function unlock() {
     render(); return;
   }
   UI.fails = 0; UI.err = ''; setOpen(true);
-  vsLog(s, 'report', 'Redemption report opened for ' + ev.title); vsSave(s);
+  vsLog(s, 'report', 'Merchant voucher list opened for ' + ev.title); ev.mlog = ev.mlog || {}; ev.mlog.opened = Date.now(); vsSave(s);
   render(); window.scrollTo(0, 0);
 }
-var IC = { lock: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>' };
+var IC = { print: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>', lock: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>' };
 window.addEventListener('storage', function (e) { if (e.key === VSTORE_KEY && !document.getElementById('q')) render(); else if (e.key === VSTORE_KEY) { var q = document.getElementById('q'), had = q === document.activeElement; render(); if (had) { q = document.getElementById('q'); q.focus(); } } });
 render();
 </script>
