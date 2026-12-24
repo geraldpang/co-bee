@@ -524,7 +524,7 @@ function vsSeedOne(s, eventId, price) {
   s.orders.push(o); vsIssue(s, o); o.emails[0].at = o.createdAt + 3600e3;
 }
 function vsSeedOrders(s) { vsSeedOne(s, 've1', 5.8); vsSeedOne(s, 've2', 28); vsSeedOne(s, 've3', 4.2); return s; }
-// Older demo data: random 8-digit voucher numbers in place of the sequential ones, and a manager passcode for the sample events
+// Older demo data: random 8-digit voucher numbers in place of the sequential ones, and a merchant passcode for the sample events
 function vsUpgrade4(s) {
   s.orders.forEach(function (o) {
     var map = {};
@@ -577,7 +577,7 @@ function vsSeedOthers(s) {
   s.demo5 = true; return s;
 }
 function vsLoad() {
-  try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) { if (!s.demo3) s = vsUpgrade3(s); if (!s.demo4) s = vsUpgrade4(s); if (!s.demo5) { vsSeedOthers(s); vsSave(s); } if (!s.demo6) s = vsUpgrade6(s); return s; } } } catch (e) {}
+  try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) { if (!s.demo3) s = vsUpgrade3(s); if (!s.demo4) s = vsUpgrade4(s); if (!s.demo5) { vsSeedOthers(s); vsSave(s); } if (!s.demo6) s = vsUpgrade6(s); if (!s.demo7) { var tel = { ve1: '6123 4567', ve2: '9876 5432', ve3: '6789 0123' }; s.events.forEach(function (e) { if (e.merchantPhone === undefined) e.merchantPhone = tel[e.id] || ''; }); s.demo7 = true; vsSave(s); } return s; } } } catch (e) {}
   var n = vsUpgrade6(vsSeedOthers(vsSeedOrders(vsSeed()))); return n;
 }
 function vsEvent(s, id) { for (var i = 0; i < s.events.length; i++) if (s.events[i].id === id) return s.events[i]; return null; }
@@ -607,7 +607,7 @@ function vsPublicRedeemUrl(secret) {
   return VS_PUBLIC_BASE + 'redeem.html?c=' + secret;
 }
 // The merchant's voucher list for one event: a private link with a random token (never the event id),
-// opened with the event's 6-digit manager passcode
+// opened with the event's 6-digit merchant passcode
 function vsMerchantUrl(ev) {
   var r = vsPublicRedeemUrl('X');
   return r.slice(0, r.lastIndexOf('/') + 1) + 'report.html?k=' + encodeURIComponent((ev && ev.mlink) || '');
@@ -617,25 +617,32 @@ function vsFindByLink(s, k) { for (var i = 0; i < s.events.length; i++) if (k &&
 function vsNewLink() { return vsRand(24); }
 // Reset link: the old link stops working at once
 function vsResetLink(s, ev) { ev.mlink = vsNewLink(); ev.mlog = ev.mlog || {}; ev.mlog.reset = Date.now(); vsLog(s, 'link', 'Merchant link reset for ' + ev.title); return ev.mlink; }
-// A manager passcode opens one event's list only, so no two of the host's events may share one
+// A merchant passcode opens one event's list only, so no two of the host's events may share one
 function vsMgrPinTaken(s, pin, exceptId) { return s.events.some(function (e) { return e.id !== exceptId && e.mgrPin && e.mgrPin === pin; }); }
 // When the merchant last opened or printed the list (shown to the host in Merchant Access)
 function vsMerchantSeen(ev, what) { var s = vsLoad(), e = vsEvent(s, ev.id); if (!e) return; e.mlog = e.mlog || {}; e.mlog[what] = Date.now(); vsSave(s); }
+// WhatsApp link: straight to the merchant's chat when their contact number is known (Singapore numbers get 65)
+function vsWhatsApp(phone) {
+  var d = String(phone || '').replace(/\D/g, '');
+  if (d.length === 8) d = '65' + d;
+  return 'https://wa.me/' + (d.length >= 10 ? d : '');
+}
 // The buyer's mobile: from their login, or asked at checkout when buying without logging in
 function vsPhone(o) { return (o && o.phone) || ''; }
-// Merchant link, merchant email, unique manager passcodes and buyers' mobiles for older demo data
+// Merchant link, merchant email, unique merchant passcodes and buyers' mobiles for older demo data
 function vsUpgrade6(s) {
-  var mail = { ve1: 'manager@sunrisecafe.sg', ve3: 'ahseng.kopitiam@gmail.com' }, mgr = { ve1: '246810', ve2: '357913', ve3: '135790' };
+  var mail = { ve1: 'manager@sunrisecafe.sg', ve3: 'ahseng.kopitiam@gmail.com' }, tel = { ve1: '6123 4567', ve2: '9876 5432', ve3: '6789 0123' }, mgr = { ve1: '246810', ve2: '357913', ve3: '135790' };
   s.events.forEach(function (e) {
     if (!e.mlink) e.mlink = vsNewLink();
     if (e.merchantEmail === undefined) e.merchantEmail = mail[e.id] || '';
+    if (e.merchantPhone === undefined) e.merchantPhone = tel[e.id] || '';
     if (e.ccHost === undefined) e.ccHost = true;
     if (mgr[e.id] && e.mgrPin === '246810') e.mgrPin = mgr[e.id];
     if (!e.mlog) e.mlog = e.id === 've1' ? { opened: Date.now() - 2 * 864e5, emailed: Date.now() - 21 * 864e5 } : e.id === 've3' ? { emailed: Date.now() - 5 * 864e5 } : {};
   });
   var phones = { 'Minh Cong': '9123 4567', 'Priya Nair': '9812 3344', 'Alex Tan': '8765 1209', 'Sarah Wong': '9001 7788', 'David Tan': '8234 5566', 'Janet Lee': '9456 1122', 'Tom Nguyen': '8890 4433' };
   s.orders.forEach(function (o) { if (!o.phone) o.phone = phones[o.buyer] || '9' + String(Math.floor(1e6 + Math.random() * 8999999)).replace(/(\d{3})(\d{4})$/, '$1 $2'); });
-  s.demo6 = true; vsSave(s); return s;
+  s.demo6 = true; s.demo7 = true; vsSave(s); return s;
 }
 // Demo without a server: the link also carries the voucher's details (never the passcode),
 // so a phone that didn't buy the voucher can still show and redeem it.
@@ -1058,11 +1065,11 @@ function buyerBulk(id, what) { VM.sel = {}; allRows().forEach(function (r) { if 
 
 /* ── Merchant access (per event) ──
    Each voucher event has its own private link to the merchant's voucher list (random token, never
-   the event id), its own manager passcode, and optionally the merchant's email. The link shows that
+   the event id), its own merchant passcode, and optionally the merchant's email. The link shows that
    event only, so one merchant never sees another's buyers. */
 function openMerchant(onlyId) {
   var s = vsLoad(), evs = onlyId ? [onlyId] : msSelected('ms-event'), list = s.events.filter(function (e) { return !evs.length || evs.indexOf(e.id) >= 0; });
-  document.getElementById('merchant-body').innerHTML = '<div class="vm-note">Each merchant gets a private link to their own voucher list (buyer names, mobile numbers and statuses) for one event. It opens with that event\'s manager passcode, which you give the merchant yourself: it is never emailed.</div>'
+  document.getElementById('merchant-body').innerHTML = '<div class="vm-note">Each merchant gets a private link to their own voucher list (buyer names, mobile numbers and statuses) for one event. It opens with that event\'s merchant passcode, which you give the merchant yourself: it is never emailed.</div>'
     + list.map(maCard).join('');
   openModal('merchant-modal');
 }
@@ -1073,15 +1080,16 @@ function maCard(e) {
     + '<div class="ma-lbl">Voucher list link</div>'
     + '<div class="ma-link"><input readonly value="' + esc(url) + '" onclick="this.select()" aria-label="Voucher list link for ' + esc(e.merchant) + '"/><button class="vm-primary" onclick="copyText(\'' + url + '\')">Copy</button></div>'
     + '<div class="ma-acts">'
-    +   '<a class="vm-sec" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent('Hi ' + e.merchant + ', here is your co·bee voucher list for "' + e.title + '": ' + url + '\nOpen it with the manager passcode I give you separately.') + '">WhatsApp</a>'
+    +   '<a class="vm-sec" target="_blank" rel="noopener" href="' + vsWhatsApp(e.merchantPhone) + '?text=' + encodeURIComponent('Hi ' + e.merchant + ', here is your co·bee voucher list for "' + e.title + '": ' + url + '\nOpen it with the merchant passcode I give you separately.') + '">WhatsApp</a>'
     +   '<button class="vm-sec" onclick="maPoster(' + q + ')">QR poster</button>'
     +   (e.merchantEmail ? '<button class="vm-sec" onclick="maEmail(' + q + ')">Email link</button>' : '')
     +   '<button class="vm-sec" onclick="maReset(' + q + ')">Reset link</button>'
     + '</div>'
+    + '<div class="bd-row"><span>Merchant contact</span><span>' + (e.merchantPhone ? '<a href="tel:' + esc(e.merchantPhone.replace(/\s/g, '')) + '">' + esc(e.merchantPhone) + '</a>' : '<span class="vm-sub">Not set</span>') + ' · <button class="vm-link" onclick="maEditPhone(' + q + ')">' + (e.merchantPhone ? 'Change' : 'Add') + '</button></span></div>'
     + '<div class="bd-row"><span>Merchant email</span><span>' + (e.merchantEmail ? esc(e.merchantEmail) : '<span class="vm-sub">Not set: share the link yourself</span>') + ' · <button class="vm-link" onclick="maEditEmail(' + q + ')">' + (e.merchantEmail ? 'Change' : 'Add merchant email') + '</button></span></div>'
     + (e.merchantEmail ? '<div class="bd-row"><span>Weekly statistics</span><span>Mondays, to ' + esc(e.merchantEmail) + (e.ccHost ? ' and you' : '') + '</span></div>' : '')
     + (pass ? '<div class="bd-row"><span>Staff passcode</span><span><b class="vm-mono" id="pin-' + id + '">••••</b> <button class="vm-link" onclick="peek(' + q + ',\'pin\')">Show</button> · <button class="vm-link" onclick="changePin(' + q + ',\'pin\')">Change</button></span></div>' : '')
-    + '<div class="bd-row"><span>Manager passcode</span><span><b class="vm-mono" id="mgr-' + id + '">••••••</b> <button class="vm-link" onclick="peek(' + q + ',\'mgr\')">Show</button> · <button class="vm-link" onclick="changePin(' + q + ',\'mgr\')">Change</button></span></div>'
+    + '<div class="bd-row"><span>Merchant passcode</span><span><b class="vm-mono" id="mgr-' + id + '">••••••</b> <button class="vm-link" onclick="peek(' + q + ',\'mgr\')">Show</button> · <button class="vm-link" onclick="changePin(' + q + ',\'mgr\')">Change</button></span></div>'
     + '<div class="bd-row"><span>Merchant activity</span><span class="' + (m.opened ? '' : 'ma-warn') + '">' + (m.opened ? 'Last opened ' + maAgo(m.opened) : 'Not opened yet') + (m.printed ? ' · printed ' + maAgo(m.printed) : '') + (m.emailed ? ' · link emailed ' + maAgo(m.emailed) : '') + '</span></div>'
     + '<div id="chg-' + id + '"></div></div>';
 }
@@ -1109,6 +1117,18 @@ function maEditEmail(id) {
     + '<label class="ma-cc"><input type="checkbox" id="mc-' + id + '"' + (e.ccHost !== false ? ' checked' : '') + '/> Send me a copy of the merchant\'s emails</label>'
     + '<div class="vm-err" id="me-err-' + id + '"></div></div>';
 }
+function maEditPhone(id) {
+  var e = vsEvent(vsLoad(), id);
+  document.getElementById('chg-' + id).innerHTML = '<div class="vm-field" style="margin-top:8px;"><label for="mp-' + id + '">Merchant contact number (optional)</label>'
+    + '<div style="display:flex;gap:8px;"><input id="mp-' + id + '" type="tel" inputmode="tel" value="' + esc(e.merchantPhone || '') + '" placeholder="e.g. 9123 4567" style="flex:1"/><button class="vm-primary" onclick="maSavePhone(\'' + id + '\')">Save</button></div>'
+    + '<div class="vm-err" id="mp-err-' + id + '"></div></div>';
+}
+function maSavePhone(id) {
+  var v = document.getElementById('mp-' + id).value.trim(), s = vsLoad(), e = vsEvent(s, id);
+  if (v && !/^\+?[\d\s-]{8,15}$/.test(v)) { document.getElementById('mp-err-' + id).textContent = 'Please check the number.'; return; }
+  e.merchantPhone = v; vsLog(s, 'host', HOST + (v ? ' set the merchant contact to ' + v : ' removed the merchant contact') + ' for ' + e.title); vsSave(s);
+  maRefresh(id); toast(v ? 'Merchant contact saved' : 'Merchant contact removed');
+}
 function maSaveEmail(id) {
   var v = document.getElementById('me-' + id).value.trim(), s = vsLoad(), e = vsEvent(s, id);
   if (v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { document.getElementById('me-err-' + id).textContent = 'Please check the email.'; return; }
@@ -1124,22 +1144,22 @@ function maPoster(id) {
   var w = window.open('', '_blank'); if (!w) { toast('Allow pop-ups to open the poster'); return; }
   w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Voucher list — ' + esc(e.merchant) + '</title><style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-align:center;color:#1a1a18;padding:40px 24px}h1{color:#007A77;font-size:28px;margin:0 0 6px}.ev{font-size:16px;color:#5F5E5A;margin-bottom:24px}.qr{width:300px;height:300px;margin:0 auto}.qr svg{width:100%;height:100%}.st{font-size:15px;line-height:1.6;margin-top:20px}.ft{font-size:12px;color:#888780;margin-top:28px}.brand{color:#009A97;font-weight:800;margin-bottom:20px}@media print{button{display:none}}button{margin-top:24px;background:#009A97;color:white;border:none;border-radius:10px;padding:12px 22px;font-size:15px;font-weight:600}</style></head><body>'
     + '<div class="brand">co·bee</div><h1>' + esc(e.merchant) + ' · Voucher list</h1><div class="ev">' + esc(e.title) + '</div><div class="qr">' + svg + '</div>'
-    + '<div class="st">1. Scan with your phone camera<br/>2. Enter the manager passcode<br/>3. See every voucher, with buyer name and mobile number</div>'
+    + '<div class="st">1. Scan with your phone camera<br/>2. Enter the merchant passcode<br/>3. See every voucher, with buyer name and mobile number</div>'
     + '<div class="ft">For ' + esc(e.merchant) + '\'s manager only. Keep it out of customers\' sight. The passcode is not on this poster.</div><button onclick="print()">Print</button></body></html>');
   w.document.close();
 }
 function peek(id, which) { var e = vsEvent(vsLoad(), id), el = document.getElementById(which + '-' + id); el.textContent = el.textContent.indexOf('•') >= 0 ? (which === 'pin' ? e.pin : (e.mgrPin || e.pin)) || '—' : (which === 'pin' ? '••••' : '••••••'); }
 function changePin(id, which) {
-  document.getElementById('chg-' + id).innerHTML = '<div class="vm-field" style="margin-top:8px;"><label for="np-' + id + '">New ' + (which === 'pin' ? 'staff passcode (4–6 digits)' : 'manager passcode (6 digits)') + '</label>'
+  document.getElementById('chg-' + id).innerHTML = '<div class="vm-field" style="margin-top:8px;"><label for="np-' + id + '">New ' + (which === 'pin' ? 'staff passcode (4–6 digits)' : 'merchant passcode (6 digits)') + '</label>'
     + '<div style="display:flex;gap:8px;"><input id="np-' + id + '" inputmode="numeric" maxlength="6" style="flex:1"/><button class="vm-primary" onclick="savePin(\'' + id + '\',\'' + which + '\')">Save</button></div><div class="vm-err" id="np-err-' + id + '"></div></div>';
 }
 function savePin(id, which) {
   var val = document.getElementById('np-' + id).value.trim(), s = vsLoad(), e = vsEvent(s, id), err = document.getElementById('np-err-' + id);
   if (which === 'pin' ? !/^\d{4,6}$/.test(val) : !/^\d{6}$/.test(val)) { err.textContent = which === 'pin' ? 'Use 4–6 digits.' : 'Use 6 digits.'; return; }
-  if ((which === 'pin' && val === e.mgrPin) || (which === 'mgr' && val === e.pin && vsMode(e) === 'passcode')) { err.textContent = 'Staff and manager passcodes must be different.'; return; }
-  if (which === 'mgr' && vsMgrPinTaken(s, val, id)) { err.textContent = 'Another of your voucher events uses that manager passcode. Choose a different one, so each merchant opens only their own list.'; return; }
+  if ((which === 'pin' && val === e.mgrPin) || (which === 'mgr' && val === e.pin && vsMode(e) === 'passcode')) { err.textContent = 'Staff and merchant passcodes must be different.'; return; }
+  if (which === 'mgr' && vsMgrPinTaken(s, val, id)) { err.textContent = 'Another of your voucher events uses that merchant passcode. Choose a different one, so each merchant opens only their own list.'; return; }
   if (which === 'pin') e.pin = val; else e.mgrPin = val;
-  vsLog(s, 'host', HOST + ' changed the ' + (which === 'pin' ? 'staff' : 'manager') + ' passcode for ' + e.title); vsSave(s);
+  vsLog(s, 'host', HOST + ' changed the ' + (which === 'pin' ? 'staff' : 'merchant') + ' passcode for ' + e.title); vsSave(s);
   document.getElementById('chg-' + id).innerHTML = '<div class="vm-note" style="margin-top:8px;">Saved. Tell the merchant the new passcode yourself; the old one stops working now.</div>';
 }
 function copyText(t) { try { navigator.clipboard.writeText(t).then(function () { toast('Link copied'); }, function () { prompt('Copy this link', t); }); } catch (e) { toast(t); } }
