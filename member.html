@@ -1437,7 +1437,22 @@ select:focus { border-color: #009A97; }
   .vb-tnc ol { margin:0 0 0 18px; padding:0; font-size:12px; color:#5F5E5A; line-height:1.6; }
   .vb-ft { background:#007A77; color:white; text-align:center; font-size:12px; padding:9px; } .vb-ft b { font-size:14px; margin-left:4px; }
   .vb .vslide { margin:12px 0 0; text-align:left; }
-  .vb-stub { position:relative; background:#E0F5F5; padding:14px 14px 16px; text-align:center; }
+  .vb-stub { position:relative; background:#F5FAFA; padding:18px 14px 16px; text-align:center; }
+  .vb-stub .vb-of { margin-top:0; color:#5F5E5A; font-weight:600; font-size:13px; }
+  .vb-stub .vb-stub-qr { box-shadow:0 1px 6px rgba(0,0,0,0.06); border-radius:14px; padding:10px; }
+  .vb-stub .vb-stub-sub { color:#5F5E5A; font-weight:400; font-size:13px; }
+  .vb-stub .vb-self { margin-top:6px; }
+  .vb-cut { height:0; border-top:1.5px dashed #D3D1C7; margin:0 16px; }
+  .vb-rows2 { padding:4px 18px 8px; }
+  .vb-row { display:flex; align-items:center; gap:10px; padding:12px 0; border-bottom:0.5px solid #E0DFD8; font-size:14px; color:#1a1a18; }
+  .vb-row-name { font-size:15px; font-weight:700; flex:1; min-width:0; }
+  .vb-row-amt { font-size:14px; color:#5F5E5A; white-space:nowrap; } .vb-row-amt b { color:#007A77; }
+  .vb-row-txt { flex:1; min-width:0; word-break:break-word; }
+  .vb-row-link { font-size:13px; font-weight:600; color:#007A77; white-space:nowrap; }
+  .vb-terms summary { list-style:none; display:flex; align-items:center; justify-content:space-between; padding:14px 0 8px; font-size:14px; font-weight:600; color:#1a1a18; cursor:pointer; min-height:24px; }
+  .vb-terms summary::-webkit-details-marker { display:none; }
+  .vb-terms[open] summary svg { transform:rotate(180deg); }
+  .vb-terms ol { margin:0 0 8px; padding-left:18px; font-size:13px; color:#5F5E5A; line-height:1.55; }
   .vb-stub-lbl { font-size:11px; font-weight:700; color:#007A77; text-transform:uppercase; letter-spacing:.06em; }
   .vb-stub-qr { width:200px; height:200px; margin:10px auto 8px; background:white; border-radius:10px; padding:6px; }
   .vb-stub-qr img { width:100%; height:100%; image-rendering:pixelated; display:block; }
@@ -8327,32 +8342,24 @@ function vStep(d) {
   } else vRenderVoucherPage();
 }
 function vVoucherHtml(ev, o, v) {
-  var p = vsPkg(ev, v.pkgId), st = vsStatus(ev, v), mode = vsMode(ev);
-  var pill = { active: ['Unused', ''], redeemed: ['Redeemed', ' used'], expired: ['Expired', ' exp'], pending: ['Pending', ' pend'], void: ['Cancelled', ' exp'] }[st] || ['Unused', ''];
+  // QR first: the QR is what the buyer opens this page for, then three short rows, then the terms folded away
+  var p = vsPkg(ev, v.pkgId), st = vsStatus(ev, v);
   var ini = String(ev.merchant || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('');
-  var pin = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#009A97" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px;"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
-  var help = { scan: 'At the shop, show this QR. Staff scan it to redeem.', passcode: 'At the shop, show this QR. Staff scan it and enter their passcode.', self: 'At the shop, slide to redeem below, in front of staff.' }[mode];
+  var ic = function (d) { return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#888780" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;">' + d + '</svg>'; };
   var terms = (ev.tnc || []).concat(p.tnc ? [p.tnc] : []);
-  var dir = '<a class="vb-dir" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(ev.redeemAt || ev.merchant) + '" target="_blank" rel="noopener">'
-    + '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>Directions</a>';
-  var used = st === 'redeemed' || st === 'expired';
-  var idx = o.vouchers.indexOf(v), total = o.vouchers.length, kindN = o.vouchers.filter(function (x) { return x.pkgId === v.pkgId; }).length;
-  var arrow = function (d) { var off = total < 2 || (d < 0 ? idx === 0 : idx === total - 1);
-    return '<button class="vb-arr' + (total < 2 ? ' none' : '') + '" aria-label="' + (d < 0 ? 'Previous' : 'Next') + ' voucher" ' + (off ? 'disabled' : '') + ' onclick="vStep(' + d + ')">' + (d < 0 ? '‹' : '›') + '</button>'; };
+  var used = st === 'redeemed' || st === 'expired' || st === 'void';
+  var kindN = o.vouchers.filter(function (x) { return x.pkgId === v.pkgId; }).length;
+  var maps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(ev.redeemAt || ev.merchant);
   return '<div class="vb">'
-    // Top: who, what, where
     + '<div class="vb-hd"><div class="vb-logo">' + vEsc(ini) + '</div><div style="min-width:0;"><div class="vb-mer">' + vEsc(ev.merchant) + '</div><div class="vb-evt">' + vEsc(ev.title) + '</div></div>' + vPurchasePill(ev, o) + '</div>'
-    + '<div class="vb-body"><div class="vb-photo">' + (p.img ? '<img src="' + p.img + '" alt="' + vEsc(p.name) + '"/>' : VCH_TICKET.replace(/22/g, '30')) + '</div>'
-    +   '<div style="min-width:0;"><div class="vb-name">' + vEsc(p.name) + ' <span class="vb-qty">Qty ' + kindN + '</span></div>' + (p.desc ? '<div class="vb-desc">' + vEsc(p.desc) + '</div>' : '')
-    +   '<div class="vb-paid">Paid <b>$' + (p.price * kindN).toFixed(2) + '</b>' + (p.orig > p.price ? '<s>Worth $' + (p.orig * kindN).toFixed(2) + '</s>' : '') + '</div>'
-    +   '<div class="vb-for">Issued to <b>' + vEsc(o.buyer) + '</b></div></div></div>'
-    + '<div class="vb-addr"><span>' + pin + vEsc(ev.redeemAt || ev.merchant) + '</span>' + dir + '</div>'
-    // Tear-off stub: what staff need
-    + '<div class="vb-perf"></div>'
     + '<div class="vb-stub' + (used ? ' used' : '') + '" id="vb-stub">' + vStubInner(ev, o, v) + '</div>'
-    // Fine print at the end of the voucher
-    + (terms.length ? '<div class="vb-tnc"><h4>Terms &amp; conditions</h4><ol>' + terms.map(function (t) { return '<li>' + vEsc(t) + '</li>'; }).join('') + '</ol></div>' : '')
-    + '</div>';
+    + '<div class="vb-cut"></div>'
+    + '<div class="vb-rows2">'
+    +   '<div class="vb-row"><b class="vb-row-name">' + vEsc(p.name) + '</b><span class="vb-row-amt">\u00d7 ' + kindN + ' \u00b7 <b>$' + (p.price * kindN).toFixed(2) + '</b></span></div>'
+    +   '<div class="vb-row">' + ic('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>') + '<span class="vb-row-txt">' + vEsc(o.buyer) + '</span></div>'
+    +   '<div class="vb-row">' + ic('<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>') + '<span class="vb-row-txt">' + vEsc(ev.redeemAt || ev.merchant) + '</span><a class="vb-row-link" href="' + maps + '" target="_blank" rel="noopener">Directions</a></div>'
+    +   (terms.length ? '<details class="vb-terms"><summary>Terms &amp; conditions<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888780" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></summary><ol>' + terms.map(function (t) { return '<li>' + vEsc(t) + '</li>'; }).join('') + '</ol></details>' : '')
+    + '</div></div>';
 }
 // Header pill = the whole purchase, never the voucher on screen: Unused · 1 of 2 redeemed · All redeemed · Expired
 function vPurchasePill(ev, o) {
@@ -8370,11 +8377,10 @@ function vStubInner(ev, o, v) {
   var pill = { active: ['Unused', ''], redeemed: ['Redeemed', ' used'], expired: ['Expired', ' exp'], pending: ['Pending', ' pend'], void: ['Cancelled', ' exp'] }[st] || ['Unused', ''];
   var arrow = function (d) { var off = total < 2 || (d < 0 ? idx === 0 : idx === total - 1);
     return '<button class="vb-arr' + (total < 2 ? ' none' : '') + '" aria-label="' + (d < 0 ? 'Previous' : 'Next') + ' voucher" ' + (off ? 'disabled' : '') + ' onclick="vStep(' + d + ')">' + (d < 0 ? '‹' : '›') + '</button>'; };
-  return '<div class="vb-stub-lbl">Show at the counter</div>'
-    + '<div class="vb-of">Voucher ' + (idx + 1) + ' of ' + total + ' <span class="vb-pill vb-pill-s' + pill[1] + '">' + pill[0] + '</span></div>'
+  return '<div class="vb-of">Voucher ' + (idx + 1) + ' of ' + total + (total > 1 ? ' <span class="vb-pill vb-pill-s' + pill[1] + '">' + pill[0] + '</span>' : '') + '</div>'
     + '<div class="vb-nav">' + arrow(-1) + '<div class="vb-stub-qr"><img alt="Voucher QR code" src="' + vQrImg(vsQrPayload(v)) + '"/></div>' + arrow(1) + '</div>'
     + '<div class="vb-no">' + v.no + '</div>'
-    + '<div class="vb-stub-sub">Valid till ' + vsDate(vsValidTill(ev, v)) + ' · One-time use</div>'
+    + '<div class="vb-stub-sub">Valid till ' + vsDate(vsValidTill(ev, v)) + '</div>'
     + '<button class="vb-self" onclick="vOpenSelfRedeem()"' + (st === 'active' ? '' : ' style="visibility:hidden" tabindex="-1" aria-hidden="true"') + '>QR won\'t scan? <u>Redeem on my phone</u></button>'
     + (used ? '<div class="vpic-stamp ' + (st === 'redeemed' ? 'red' : 'exp') + '"><div>' + (st === 'redeemed' ? 'REDEEMED' : st === 'void' ? 'CANCELLED' : 'EXPIRED') + '</div>' + (v.redemption ? '<small>' + vFmtTs(v.redemption.at) + ' · ' + v.redemption.ref + '</small>' : '') + '</div>' : '');
 }
