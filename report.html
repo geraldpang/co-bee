@@ -430,7 +430,12 @@ var UI = { fails: 0, lockedUntil: 0, err: '', q: '', f: 'all', ol: '' };
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function fmt(ts) { try { return new Intl.DateTimeFormat('en-SG', { timeZone: 'Asia/Singapore', day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(ts); } catch (e) { return new Date(ts).toLocaleString(); } }
 function linkKey() { var m = /[?&]k=([^&#]+)/.exec(location.search); return m ? decodeURIComponent(m[1]) : ''; }
-function curEv(s) { return vsFindByLink(s, linkKey()); }   // the private link's token names one event; an event id does not open anything
+function curEv(s) {
+  // DEMO ONLY (remove with the real backend): every browser makes its own random links, so the
+  // client test link uses the fixed name "sunrise-demo" for the Sunrise Café sample event
+  if (linkKey() === 'sunrise-demo') return vsEvent(s, 've1') || s.events[0] || null;
+  return vsFindByLink(s, linkKey());
+}   // the private link's token names one event; an event id does not open anything
 function okKey() { return 'cobee_report_open_' + linkKey(); }
 function isOpen() { try { var t = +sessionStorage.getItem(okKey()); return t && Date.now() - t < OPEN_MS; } catch (e) { return !!UI.open; } }
 function setOpen(on) { UI.open = on; try { if (on) sessionStorage.setItem(okKey(), String(Date.now())); else sessionStorage.removeItem(okKey()); } catch (e) {} }
