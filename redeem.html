@@ -570,7 +570,13 @@ function redeem() {
   vsSave(s); render(); window.scrollTo(0, 0);
 }
 window.addEventListener('storage', function (e) { if (e.key === VSTORE_KEY) render(); });
-(function () { var s = vsLoad(); if (vsImportFromLink(s, location.href)) vsSave(s); })();
+(function () {
+  var s = vsLoad(), href = location.href;
+  // DEMO ONLY: the sample e-voucher page (voucher-demo.html) has a short QR, ?c=DEMOSUNRISE01, so it scans
+  // easily from a screen. Its voucher details live here instead of in the QR.
+  if (/[?&]c=DEMOSUNRISE01\b/.test(href) && !/[?&]d=/.test(href)) href += '&d=eyJlIjoidmUxIiwidCI6Ik1lYWwgb2YgSG9wZSDigJQgQ2hpY2tlbiBSaWNlIFZvdWNoZXIiLCJtIjoiU3VucmlzZSBDYWbDqSAmIEJpc3RybyIsImEiOiIxMCBUYW1waW5lcyBDZW50cmFsIDEgIzAyLTE1IiwibyI6IlRhbXBpbmVzIiwiciI6InBhc3Njb2RlIiwidiI6IjIwMjctMDMtMzEiLCJrIjoiazEiLCJwIjoiQ2hpY2tlbiBSaWNlICsgRHJpbmsiLCJ4IjoiMSBwbGF0ZSBvZiBjaGlja2VuIHJpY2UgYW5kIDEgZHJpbmsiLCJuIjoiNDgyNi0xMjc4IiwiYiI6Ik1pbmggQ29uZyJ9';
+  if (vsImportFromLink(s, href)) vsSave(s);
+})();
 render();
 </script>
 </body>
