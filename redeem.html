@@ -399,7 +399,19 @@ var IC = {
 };
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function fmt(ts, sec) { try { var o = { timeZone: 'Asia/Singapore', day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit' }; if (sec) o.second = '2-digit'; return new Intl.DateTimeFormat('en-SG', o).format(ts); } catch (e) { return new Date(ts).toLocaleString(); } }
-function secret() { return vsSecretFrom(location.href) || UI.sec || null; }
+function secret() {
+  // DEMO ONLY (remove with the real backend): redeem.html?c=demo opens the newest unused voucher
+  // in this browser, so the client test link can show the staff screen without scanning
+  if (!UI.sec && /[?&]c=demo\b/.test(location.search)) {
+    var s = vsLoad(), best = null;
+    s.orders.forEach(function (o) {
+      var ev = vsEvent(s, o.eventId); if (!ev) return;
+      o.vouchers.forEach(function (v) { if (vsStatus(ev, v) === 'active' && (!best || (o.createdAt || 0) >= (best.o.createdAt || 0))) best = { o: o, v: v }; });
+    });
+    if (best) UI.sec = best.v.secret;
+  }
+  return vsSecretFrom(location.href) || UI.sec || null;
+}
 var DEMO_NOTE = '<div class="notice n-warn" style="text-align:left">Demo without a server: this redeem is recorded on this phone only. The buyer\'s voucher won\'t change, and the passcode can\'t be checked.</div>';
 function isDemo(f) { return !!(f && f.event.demoLink); }
 
