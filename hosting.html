@@ -179,6 +179,18 @@ select {
 select:focus { border-color: #009A97; }
 
 .date-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.vh-ol-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.vh-ol-count { font-weight: 400; color: #888780; margin-left: 4px; }
+.vh-ol-add { width: 32px; height: 32px; border-radius: 8px; border: 0.5px solid #80CCCB; background: #fff; color: #007A77; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; padding: 0; }
+.vh-ol-add:hover { background: #E0F5F5; }
+.vh-ol { display: grid; grid-template-columns: 24px minmax(0, 1fr) 30px; gap: 8px; align-items: start; padding: 10px; border: 0.5px solid #E0DFD8; border-radius: 10px; background: #FAFAF8; margin-top: 8px; }
+.vh-ol-n { width: 22px; height: 22px; border-radius: 50%; background: #E0F5F5; color: #007A77; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 9px; }
+.vh-ol-f { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.vh-ol-r { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+.vh-ol input { width: 100%; box-sizing: border-box; background: #fff; }
+.vh-ol-del { width: 30px; height: 30px; border: none; background: none; color: #888780; cursor: pointer; display: flex; align-items: center; justify-content: center; margin-top: 4px; border-radius: 8px; padding: 0; }
+.vh-ol-del:hover { background: #FCEBEB; color: #E24B4A; }
+.vh-ol-del[disabled] { visibility: hidden; }
 .time-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px; align-items: center; }
 .time-sep { font-size: 13px; color: #888780; text-align: center; }
 
@@ -836,6 +848,10 @@ Sweets $5
             <input type="tel" class="form-input" id="vh-mphone" inputmode="tel" autocomplete="off" placeholder="e.g. 9123 4567" />
           </div>
         </div>
+        <div class="form-group" id="vh-ol-wrap">
+          <div class="vh-ol-hd"><label class="form-label" style="margin:0;">Outlets to redeem <span class="req">*</span><span class="vh-ol-count" id="vh-ol-count"></span></label><button type="button" class="vh-ol-add" onclick="vhAddOutlet()" aria-label="Add another outlet" title="Add another outlet"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+          <div id="vh-ol-list"></div>
+        </div>
         <div class="form-group">
           <label class="form-label">Merchant email <span style="font-weight:400;color:#888780;">(optional)</span></label>
           <input type="email" class="form-input" id="vh-memail" placeholder="e.g. manager@sunrisecafe.sg" autocomplete="off" />
@@ -848,7 +864,7 @@ Sweets $5
             <input type="password" class="form-input" id="vh-mgr" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="6 digits" autocomplete="new-password" />
           </div>
         </div>
-        <div class="vh-note" id="vh-mgr-note">The <b>merchant passcode</b> opens the merchant's voucher list (buyer names, mobile numbers and voucher statuses). Give it to the merchant yourself, in person or on WhatsApp: it is never emailed. Each event needs its own merchant passcode.</div>
+        <div class="vh-note" id="vh-mgr-note">The merchant passcode opens the merchant's voucher list.</div>
         <div class="form-group">
           <label class="form-label">How vouchers are redeemed <span class="req">*</span></label>
           <div class="vh-modes" id="vh-modes" role="radiogroup" aria-label="How vouchers are redeemed"></div>
@@ -4066,8 +4082,8 @@ function vsSeedOthers(s) {
   s.demo5 = true; return s;
 }
 function vsLoad() {
-  try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) { if (!s.demo3) s = vsUpgrade3(s); if (!s.demo4) s = vsUpgrade4(s); if (!s.demo5) { vsSeedOthers(s); vsSave(s); } if (!s.demo6) s = vsUpgrade6(s); if (!s.demo7) { var tel = { ve1: '6123 4567', ve2: '9876 5432', ve3: '6789 0123' }; s.events.forEach(function (e) { if (e.merchantPhone === undefined) e.merchantPhone = tel[e.id] || ''; }); s.demo7 = true; vsSave(s); } return s; } } } catch (e) {}
-  var n = vsUpgrade6(vsSeedOthers(vsSeedOrders(vsSeed()))); return n;
+  try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) { if (!s.demo3) s = vsUpgrade3(s); if (!s.demo4) s = vsUpgrade4(s); if (!s.demo5) { vsSeedOthers(s); vsSave(s); } if (!s.demo6) s = vsUpgrade6(s); if (!s.demo7) { var tel = { ve1: '6123 4567', ve2: '9876 5432', ve3: '6789 0123' }; s.events.forEach(function (e) { if (e.merchantPhone === undefined) e.merchantPhone = tel[e.id] || ''; }); s.demo7 = true; vsSave(s); } if (!s.demo8) s = vsUpgrade8(s); return s; } } } catch (e) {}
+  var n = vsUpgrade8(vsUpgrade6(vsSeedOthers(vsSeedOrders(vsSeed())))); return n;
 }
 function vsEvent(s, id) { for (var i = 0; i < s.events.length; i++) if (s.events[i].id === id) return s.events[i]; return null; }
 function vsPkg(ev, id) { for (var i = 0; i < ev.packages.length; i++) if (ev.packages[i].id === id) return ev.packages[i]; return null; }
@@ -4139,7 +4155,8 @@ function vsB64e(str) { return btoa(unescape(encodeURIComponent(str))).replace(/\
 function vsB64d(str) { str = String(str).replace(/-/g, '+').replace(/_/g, '/'); while (str.length % 4) str += '='; return decodeURIComponent(escape(atob(str))); }
 function vsSnapshot(f) {
   var p = vsPkg(f.event, f.voucher.pkgId) || {};
-  return vsB64e(JSON.stringify({ e: f.event.id, t: f.event.title, m: f.event.merchant, a: f.event.redeemAt || '', r: vsMode(f.event), v: f.event.validTill,
+  var ol = vsOrderOutlet(f.event, f.order);
+  return vsB64e(JSON.stringify({ e: f.event.id, t: f.event.title, m: f.event.merchant, a: ol.addr || '', o: ol.name || '', r: vsMode(f.event), v: f.event.validTill,
     k: f.voucher.pkgId, p: p.name || '', x: p.desc || '', n: f.voucher.no, b: f.order.buyer }));
 }
 function vsQrPayload(v) {
@@ -4155,11 +4172,13 @@ function vsImportFromLink(s, href) {
   var ev = vsEvent(s, d.e);
   if (!ev) {
     ev = { id: d.e || ('vx' + sec), code: '', title: d.t || 'Voucher', merchant: d.m || '', redeemAt: d.a || '', redeemMode: VS_MODES[d.r] ? d.r : 'passcode',
-      validTill: d.v || '', host: '', group: '', pin: '', tnc: [], packages: [], demoLink: true, buys: 0 };
+      validTill: d.v || '', host: '', group: '', pin: '', tnc: [], packages: [], demoLink: true, buys: 0, outlets: [{ id: 'o1', name: d.o || '', addr: d.a || '', hours: '' }] };
     s.events.push(ev);
   }
   if (!vsPkg(ev, d.k)) ev.packages.push({ id: d.k, name: d.p || 'Voucher', desc: d.x || '', price: 0, orig: 0, qty: 0, sold: 0, tnc: '' });
-  s.orders.push({ id: 'ox' + sec, eventId: ev.id, orderNo: 0, buyer: d.b || 'Customer', items: {}, amount: 0, paidVia: '', status: 'paid', emails: [], demoLink: true,
+  var olx = null; vsOutlets(ev).forEach(function (x) { if (!olx && (x.name || '') === (d.o || '') && (x.addr || '') === (d.a || '')) olx = x; });
+  if (!olx && ev.demoLink) { olx = { id: 'o' + (vsOutlets(ev).length + 1), name: d.o || '', addr: d.a || '', hours: '' }; ev.outlets = (ev.outlets || []).concat([olx]); }
+  s.orders.push({ id: 'ox' + sec, outletId: olx ? olx.id : '', eventId: ev.id, orderNo: 0, buyer: d.b || 'Customer', items: {}, amount: 0, paidVia: '', status: 'paid', emails: [], demoLink: true,
     vouchers: [{ id: 'vx' + sec, no: d.n, pkgId: d.k, secret: sec, status: 'active', redemption: null }] });
   vsLog(s, 'scan', 'Voucher ' + d.n + ' opened from its QR link on this phone (demo)');
   return true;
@@ -4260,6 +4279,30 @@ function vsFindSecret(s, secret) {
   return null;
 }
 function vsLeft(ev, o) { return o.vouchers.filter(function (v) { return vsStatus(ev, v) === 'active'; }).length; }
+// Outlets to redeem: an event can have several. The buyer picks one when ordering, and the order keeps it.
+// Older events have only redeemAt: that becomes their one outlet.
+function vsOutlets(ev) {
+  if (ev && ev.outlets && ev.outlets.length) return ev.outlets;
+  return [{ id: 'o1', name: '', addr: (ev && ev.redeemAt) || '', hours: '' }];
+}
+function vsOutletById(ev, id) { var l = vsOutlets(ev); for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
+function vsOrderOutlet(ev, o) { return (o && o.outletId && vsOutletById(ev, o.outletId)) || vsOutlets(ev)[0]; }
+function vsOutletLabel(ol) { return ol ? (ol.name || ol.addr || '') : ''; }
+function vsMapsUrl(ol, ev) { return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent((ol && ol.addr) || (ev && ev.merchant) || ''); }
+// Demo: Sunrise Café gets three outlets, and its sample orders are spread across them
+function vsUpgrade8(s) {
+  var ve1 = vsEvent(s, 've1');
+  if (ve1 && !ve1.outlets) {
+    ve1.outlets = [
+      { id: 'o1', name: 'Punggol', addr: '1 Punggol Drive #01-06, One Punggol', hours: '8am – 9pm daily' },
+      { id: 'o2', name: 'Tampines', addr: '10 Tampines Central 1 #02-15', hours: '10am – 10pm daily' },
+      { id: 'o3', name: 'Jurong East', addr: '50 Jurong Gateway Road #01-22', hours: '' }];
+    ve1.redeemAt = ve1.outlets[0].addr;
+    var n = 0;
+    s.orders.forEach(function (o) { if (o.eventId === 've1' && !o.outletId) o.outletId = o.buyer === 'Minh Cong' ? 'o2' : ve1.outlets[(n++) % 3].id; });
+  }
+  s.demo8 = true; vsSave(s); return s;
+}
 /* ═══ end co·bee VOUCHER STORE ═══ */
 
 /* ═══════════════ VOUCHER EVENT TYPE ═══════════════
@@ -4278,8 +4321,37 @@ var VH_ADDR_HOME = null;
 function vhMoveAddress(v) {
   var grp = document.getElementById('ev-location').closest('.form-group'), merchant = document.getElementById('vh-merchant').closest('.vh-mrow') || document.getElementById('vh-merchant').closest('.form-group');
   if (!VH_ADDR_HOME) { VH_ADDR_HOME = document.createElement('span'); VH_ADDR_HOME.style.display = 'none'; grp.parentNode.insertBefore(VH_ADDR_HOME, grp); }
-  if (v) merchant.parentNode.insertBefore(grp, merchant.nextSibling);
-  else VH_ADDR_HOME.parentNode.insertBefore(grp, VH_ADDR_HOME.nextSibling);
+  // Voucher events list their outlets in Voucher settings, so the single address field is hidden
+  grp.style.display = v ? 'none' : '';
+  if (v && !document.querySelector('#vh-ol-list .vh-ol')) vhAddOutlet();
+}
+var VH_OL_SEQ = 0;
+function vhAddOutlet(d) {
+  d = d || {};
+  var list = document.getElementById('vh-ol-list'), row = document.createElement('div');
+  row.className = 'vh-ol'; row.id = 'vhol' + (++VH_OL_SEQ);
+  row.innerHTML = '<div class="vh-ol-n"></div><div class="vh-ol-f"><div class="vh-ol-r">'
+    + '<input type="text" class="form-input vh-ol-name" aria-label="Outlet name" placeholder="Outlet name, e.g. Punggol" value="' + vhEsc(d.name || '') + '"/>'
+    + '<input type="text" class="form-input vh-ol-hours" aria-label="Opening hours (optional)" placeholder="Opening hours (optional)" value="' + vhEsc(d.hours || '') + '"/></div>'
+    + '<input type="text" class="form-input vh-ol-addr" aria-label="Outlet address" placeholder="Address, e.g. 1 Punggol Drive #01-06" value="' + vhEsc(d.addr || '') + '"/></div>'
+    + '<button type="button" class="vh-ol-del" aria-label="Remove this outlet" onclick="vhDelOutlet(\'' + row.id + '\')">' + VH_ICON.del.replace(/12/g, '15') + '</button>';
+  list.appendChild(row);
+  vhNumberOutlets();
+  if (!d.addr && list.children.length > 1) row.querySelector('.vh-ol-name').focus();
+}
+function vhDelOutlet(id) { var r = document.getElementById(id); if (r) r.remove(); vhNumberOutlets(); }
+function vhNumberOutlets() {
+  var rows = document.querySelectorAll('#vh-ol-list .vh-ol');
+  Array.prototype.forEach.call(rows, function (r, i) { r.querySelector('.vh-ol-n').textContent = i + 1; r.querySelector('.vh-ol-del').disabled = rows.length < 2; });
+  document.getElementById('vh-ol-count').textContent = rows.length > 1 ? '· ' + rows.length : '';
+}
+function vhReadOutlets() {
+  var out = [];
+  Array.prototype.forEach.call(document.querySelectorAll('#vh-ol-list .vh-ol'), function (r) {
+    var o = { name: r.querySelector('.vh-ol-name').value.trim(), addr: r.querySelector('.vh-ol-addr').value.trim(), hours: r.querySelector('.vh-ol-hours').value.trim() };
+    if (o.name || o.addr || o.hours) { o.id = 'o' + (out.length + 1); out.push(o); }
+  });
+  return out;
 }
 function setEventType(type) {
   if (type === EV_TYPE) return;
@@ -4447,7 +4519,8 @@ populatePreview = function () {
   if (EV_TYPE !== 'voucher') { lbls.forEach(function (l) { l.textContent = l.getAttribute('data-orig'); }); return; }
   lbls[0].textContent = 'Sales close:'; lbls[1].textContent = 'Valid till:'; lbls[2].textContent = 'Redeem at:';
   var merchant = document.getElementById('vh-merchant').value.trim();
-  document.getElementById('preview-location').textContent = (merchant ? merchant + ', ' : '') + (document.getElementById('ev-location').value || '—');
+  var ols = vhReadOutlets();
+  document.getElementById('preview-location').textContent = (merchant ? merchant + ', ' : '') + (ols.length > 1 ? ols.length + ' outlets (' + ols.map(function (o) { return o.name || o.addr; }).join(', ') + ')' : (ols[0] ? ols[0].addr : '—'));
   var pk = vhReadPackages(), ticket = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#009A97" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4z"/><line x1="13" y1="5" x2="13" y2="19" stroke-dasharray="2 3"/></svg>';
   document.getElementById('preview-items-list').innerHTML = pk.map(function (p) {
     return '<div style="padding:16px 14px;border-bottom:0.5px solid #f0f0f0;"><div style="display:flex;gap:16px;align-items:flex-start;">'
@@ -4471,12 +4544,12 @@ populatePreview = function () {
 var _vhPublishEvent = publishEvent;
 publishEvent = function () {
   if (EV_TYPE !== 'voucher') return _vhPublishEvent();
-  var title = document.getElementById('ev-title').value.trim(), loc = document.getElementById('ev-location').value.trim();
+  var outlets = vhReadOutlets(), title = document.getElementById('ev-title').value.trim(), loc = outlets.length ? outlets[0].addr : '';
   var close = document.getElementById('ev-closing').value, valid = document.getElementById('ev-collection').value;
   var merchant = document.getElementById('vh-merchant').value.trim(), pin = document.getElementById('vh-pin').value.trim(), mgr = document.getElementById('vh-mgr').value.trim();
   var memail = document.getElementById('vh-memail').value.trim(), cc = document.getElementById('vh-cc').checked, mphone = document.getElementById('vh-mphone').value.trim();
   var pk = vhReadPackages();
-  var err = !title ? [1, 'Please enter an event title.'] : !loc ? [1, 'Please enter where vouchers are redeemed.'] : !close || !valid ? [1, 'Please set Sales close and Voucher valid till.']
+  var err = !title ? [1, 'Please enter an event title.'] : !outlets.length ? [1, 'Please add at least one outlet to redeem.'] : outlets.some(function (o) { return !o.addr; }) ? [1, 'Each outlet needs an address.'] : outlets.length > 1 && outlets.some(function (o) { return !o.name; }) ? [1, 'With more than one outlet, give each outlet a name so buyers can pick.'] : !close || !valid ? [1, 'Please set Sales close and Voucher valid till.']
     : valid < close ? [1, 'Vouchers must stay valid until at least the sales close date.'] : !merchant ? [1, 'Please enter the merchant name.'] : VH_MODE === 'passcode' && !/^\d{4,6}$/.test(pin) ? [1, 'Staff passcode must be 4–6 digits.'] : !/^\d{6}$/.test(mgr) ? [1, 'Merchant passcode must be 6 digits.'] : VH_MODE === 'passcode' && mgr === pin ? [1, 'Merchant passcode must be different from the staff passcode.'] : vsMgrPinTaken(vsLoad(), mgr) ? [1, 'That merchant passcode is used by another of your voucher events. Choose a different one, so each merchant opens only their own list.'] : memail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(memail) ? [1, 'Please check the merchant email.'] : mphone && !/^\+?[\d\s-]{8,15}$/.test(mphone) ? [1, 'Please check the merchant contact number.']
     : pk.some(function (p) { return !p.name || !(p.price > 0) || !(p.qty > 0); }) ? [2, 'Each voucher needs a name, a selling price and the number available.'] : null;
   if (err) { goToStep(err[0]); showToast(err[1], 'warning'); return; }
@@ -4484,7 +4557,7 @@ publishEvent = function () {
   var code = (document.getElementById('vh-code').value.trim() || merchant.replace(/[^A-Za-z]/g, '').slice(0, 3) || 'VCH').toUpperCase().slice(0, 4);
   var today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
   var evId = 've' + vsRand(6);
-  s.events.unshift({ id: evId, merchantPhone: mphone, merchantEmail: memail, ccHost: cc, mlink: vsNewLink(), mlog: memail ? { emailed: Date.now() } : {}, code: code, title: title, desc: document.getElementById('ev-desc').value.trim(), merchant: merchant, redeemAt: loc,
+  s.events.unshift({ id: evId, merchantPhone: mphone, merchantEmail: memail, ccHost: cc, mlink: vsNewLink(), mlog: memail ? { emailed: Date.now() } : {}, code: code, title: title, desc: document.getElementById('ev-desc').value.trim(), merchant: merchant, redeemAt: loc, outlets: outlets,
     host: 'Minh Cong', group: 'M6 group', salesOpen: today, salesClose: close, validTill: valid, pin: VH_MODE === 'passcode' ? pin : '', mgrPin: mgr, buys: 0, tnc: vhTnc(), packages: pk,
     adminFee: vhAdminFee(), notes: vhNotes(), links: vhLinks(), redeemMode: VH_MODE, linksCopy: !!(document.getElementById('extlinks-share-all') || {}).checked });
   vsLog(s, 'event', 'Voucher event published: ' + title + ' (' + pk.length + ' package' + (pk.length === 1 ? '' : 's') + ')');
