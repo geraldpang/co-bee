@@ -4155,7 +4155,7 @@ function vsSnapshot(f) {
   var p = vsPkg(f.event, f.voucher.pkgId) || {};
   var ol = vsOrderOutlet(f.event, f.order);
   return vsB64e(JSON.stringify({ e: f.event.id, t: f.event.title, m: f.event.merchant, a: ol.addr || '', o: ol.name || '', r: vsMode(f.event), v: f.event.validTill,
-    k: f.voucher.pkgId, p: p.name || '', x: p.desc || '', n: f.voucher.no, b: f.order.buyer }));
+    k: f.voucher.pkgId, p: p.name || '', x: p.desc || '', n: f.voucher.no, b: f.order.buyer, h: vsPhone(f.order) }));
 }
 function vsQrPayload(v) {
   var url = vsPublicRedeemUrl(v.secret), f = vsFindSecret(vsLoad(), v.secret);
@@ -4176,7 +4176,7 @@ function vsImportFromLink(s, href) {
   if (!vsPkg(ev, d.k)) ev.packages.push({ id: d.k, name: d.p || 'Voucher', desc: d.x || '', price: 0, orig: 0, qty: 0, sold: 0, tnc: '' });
   var olx = null; vsOutlets(ev).forEach(function (x) { if (!olx && (x.name || '') === (d.o || '') && (x.addr || '') === (d.a || '')) olx = x; });
   if (!olx && ev.demoLink) { olx = { id: 'o' + (vsOutlets(ev).length + 1), name: d.o || '', addr: d.a || '', hours: '' }; ev.outlets = (ev.outlets || []).concat([olx]); }
-  s.orders.push({ id: 'ox' + sec, outletId: olx ? olx.id : '', eventId: ev.id, orderNo: 0, buyer: d.b || 'Customer', items: {}, amount: 0, paidVia: '', status: 'paid', emails: [], demoLink: true,
+  s.orders.push({ id: 'ox' + sec, outletId: olx ? olx.id : '', eventId: ev.id, orderNo: 0, buyer: d.b || 'Customer', phone: d.h || '', items: {}, amount: 0, paidVia: '', status: 'paid', emails: [], demoLink: true,
     vouchers: [{ id: 'vx' + sec, no: d.n, pkgId: d.k, secret: sec, status: 'active', redemption: null }] });
   vsLog(s, 'scan', 'Voucher ' + d.n + ' opened from its QR link on this phone (demo)');
   return true;
