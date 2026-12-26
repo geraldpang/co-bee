@@ -44,6 +44,10 @@ html, body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
 .search:focus { outline:none; border-color:var(--teal); box-shadow:0 0 0 3px var(--teal-light); }
 .chips { display:flex; gap:6px; margin:10px 0 2px; }
 .chip { border:1px solid var(--border); background:white; border-radius:16px; padding:5px 12px; font-size:13px; font-weight:600; color:#5F5E5A; cursor:pointer; font-family:inherit; }
+.olf { display:flex; align-items:center; gap:8px; margin-top:10px; }
+.olf label { font-size:13px; font-weight:600; color:#5F5E5A; }
+.olf select { flex:1; min-width:0; font:inherit; font-size:14px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:white; color:var(--ink); }
+.olt { font-weight:600; color:#007A77; }
 .chip.on { background:var(--teal); border-color:var(--teal); color:white; }
 .vrow { display:flex; justify-content:space-between; gap:10px; padding:11px 0; border-top:0.5px solid var(--border-light); }
 .vrow:first-child { border-top:none; }
@@ -190,8 +194,8 @@ function vsSeedOthers(s) {
   s.demo5 = true; return s;
 }
 function vsLoad() {
-  try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) { if (!s.demo3) s = vsUpgrade3(s); if (!s.demo4) s = vsUpgrade4(s); if (!s.demo5) { vsSeedOthers(s); vsSave(s); } if (!s.demo6) s = vsUpgrade6(s); if (!s.demo7) { var tel = { ve1: '6123 4567', ve2: '9876 5432', ve3: '6789 0123' }; s.events.forEach(function (e) { if (e.merchantPhone === undefined) e.merchantPhone = tel[e.id] || ''; }); s.demo7 = true; vsSave(s); } return s; } } } catch (e) {}
-  var n = vsUpgrade6(vsSeedOthers(vsSeedOrders(vsSeed()))); return n;
+  try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) { if (!s.demo3) s = vsUpgrade3(s); if (!s.demo4) s = vsUpgrade4(s); if (!s.demo5) { vsSeedOthers(s); vsSave(s); } if (!s.demo6) s = vsUpgrade6(s); if (!s.demo7) { var tel = { ve1: '6123 4567', ve2: '9876 5432', ve3: '6789 0123' }; s.events.forEach(function (e) { if (e.merchantPhone === undefined) e.merchantPhone = tel[e.id] || ''; }); s.demo7 = true; vsSave(s); } if (!s.demo8) s = vsUpgrade8(s); return s; } } } catch (e) {}
+  var n = vsUpgrade8(vsUpgrade6(vsSeedOthers(vsSeedOrders(vsSeed())))); return n;
 }
 function vsEvent(s, id) { for (var i = 0; i < s.events.length; i++) if (s.events[i].id === id) return s.events[i]; return null; }
 function vsPkg(ev, id) { for (var i = 0; i < ev.packages.length; i++) if (ev.packages[i].id === id) return ev.packages[i]; return null; }
@@ -263,7 +267,8 @@ function vsB64e(str) { return btoa(unescape(encodeURIComponent(str))).replace(/\
 function vsB64d(str) { str = String(str).replace(/-/g, '+').replace(/_/g, '/'); while (str.length % 4) str += '='; return decodeURIComponent(escape(atob(str))); }
 function vsSnapshot(f) {
   var p = vsPkg(f.event, f.voucher.pkgId) || {};
-  return vsB64e(JSON.stringify({ e: f.event.id, t: f.event.title, m: f.event.merchant, a: f.event.redeemAt || '', r: vsMode(f.event), v: f.event.validTill,
+  var ol = vsOrderOutlet(f.event, f.order);
+  return vsB64e(JSON.stringify({ e: f.event.id, t: f.event.title, m: f.event.merchant, a: ol.addr || '', o: ol.name || '', r: vsMode(f.event), v: f.event.validTill,
     k: f.voucher.pkgId, p: p.name || '', x: p.desc || '', n: f.voucher.no, b: f.order.buyer }));
 }
 function vsQrPayload(v) {
@@ -279,11 +284,13 @@ function vsImportFromLink(s, href) {
   var ev = vsEvent(s, d.e);
   if (!ev) {
     ev = { id: d.e || ('vx' + sec), code: '', title: d.t || 'Voucher', merchant: d.m || '', redeemAt: d.a || '', redeemMode: VS_MODES[d.r] ? d.r : 'passcode',
-      validTill: d.v || '', host: '', group: '', pin: '', tnc: [], packages: [], demoLink: true, buys: 0 };
+      validTill: d.v || '', host: '', group: '', pin: '', tnc: [], packages: [], demoLink: true, buys: 0, outlets: [{ id: 'o1', name: d.o || '', addr: d.a || '', hours: '' }] };
     s.events.push(ev);
   }
   if (!vsPkg(ev, d.k)) ev.packages.push({ id: d.k, name: d.p || 'Voucher', desc: d.x || '', price: 0, orig: 0, qty: 0, sold: 0, tnc: '' });
-  s.orders.push({ id: 'ox' + sec, eventId: ev.id, orderNo: 0, buyer: d.b || 'Customer', items: {}, amount: 0, paidVia: '', status: 'paid', emails: [], demoLink: true,
+  var olx = null; vsOutlets(ev).forEach(function (x) { if (!olx && (x.name || '') === (d.o || '') && (x.addr || '') === (d.a || '')) olx = x; });
+  if (!olx && ev.demoLink) { olx = { id: 'o' + (vsOutlets(ev).length + 1), name: d.o || '', addr: d.a || '', hours: '' }; ev.outlets = (ev.outlets || []).concat([olx]); }
+  s.orders.push({ id: 'ox' + sec, outletId: olx ? olx.id : '', eventId: ev.id, orderNo: 0, buyer: d.b || 'Customer', items: {}, amount: 0, paidVia: '', status: 'paid', emails: [], demoLink: true,
     vouchers: [{ id: 'vx' + sec, no: d.n, pkgId: d.k, secret: sec, status: 'active', redemption: null }] });
   vsLog(s, 'scan', 'Voucher ' + d.n + ' opened from its QR link on this phone (demo)');
   return true;
@@ -384,6 +391,30 @@ function vsFindSecret(s, secret) {
   return null;
 }
 function vsLeft(ev, o) { return o.vouchers.filter(function (v) { return vsStatus(ev, v) === 'active'; }).length; }
+// Outlets to redeem: an event can have several. The buyer picks one when ordering, and the order keeps it.
+// Older events have only redeemAt: that becomes their one outlet.
+function vsOutlets(ev) {
+  if (ev && ev.outlets && ev.outlets.length) return ev.outlets;
+  return [{ id: 'o1', name: '', addr: (ev && ev.redeemAt) || '', hours: '' }];
+}
+function vsOutletById(ev, id) { var l = vsOutlets(ev); for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
+function vsOrderOutlet(ev, o) { return (o && o.outletId && vsOutletById(ev, o.outletId)) || vsOutlets(ev)[0]; }
+function vsOutletLabel(ol) { return ol ? (ol.name || ol.addr || '') : ''; }
+function vsMapsUrl(ol, ev) { return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent((ol && ol.addr) || (ev && ev.merchant) || ''); }
+// Demo: Sunrise Café gets three outlets, and its sample orders are spread across them
+function vsUpgrade8(s) {
+  var ve1 = vsEvent(s, 've1');
+  if (ve1 && !ve1.outlets) {
+    ve1.outlets = [
+      { id: 'o1', name: 'Punggol', addr: '1 Punggol Drive #01-06, One Punggol', hours: '8am – 9pm daily' },
+      { id: 'o2', name: 'Tampines', addr: '10 Tampines Central 1 #02-15', hours: '10am – 10pm daily' },
+      { id: 'o3', name: 'Jurong East', addr: '50 Jurong Gateway Road #01-22', hours: '' }];
+    ve1.redeemAt = ve1.outlets[0].addr;
+    var n = 0;
+    s.orders.forEach(function (o) { if (o.eventId === 've1' && !o.outletId) o.outletId = o.buyer === 'Minh Cong' ? 'o2' : ve1.outlets[(n++) % 3].id; });
+  }
+  s.demo8 = true; vsSave(s); return s;
+}
 /* ═══ end co·bee VOUCHER STORE ═══ */
 
 
@@ -395,7 +426,7 @@ function vsLeft(ev, o) { return o.vouchers.filter(function (v) { return vsStatus
    the server checks the passcode and returns the list.
    ============================================================ */
 var MAX_TRIES = 5, LOCK_MS = 30000, OPEN_MS = 30 * 60e3;
-var UI = { fails: 0, lockedUntil: 0, err: '', q: '', f: 'all' };
+var UI = { fails: 0, lockedUntil: 0, err: '', q: '', f: 'all', ol: '' };
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function fmt(ts) { try { return new Intl.DateTimeFormat('en-SG', { timeZone: 'Asia/Singapore', day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(ts); } catch (e) { return new Date(ts).toLocaleString(); } }
 function linkKey() { var m = /[?&]k=([^&#]+)/.exec(location.search); return m ? decodeURIComponent(m[1]) : ''; }
@@ -409,7 +440,7 @@ function listRows(s, ev) {
   var rows = [];
   s.orders.forEach(function (o) {
     if (o.eventId !== ev.id || o.status !== 'paid') return;
-    o.vouchers.forEach(function (v) { rows.push({ o: o, v: v, st: vsStatus(ev, v), p: vsPkg(ev, v.pkgId) || { name: 'Voucher' } }); });
+    o.vouchers.forEach(function (v) { rows.push({ o: o, v: v, st: vsStatus(ev, v), p: vsPkg(ev, v.pkgId) || { name: 'Voucher' }, ol: vsOrderOutlet(ev, o) }); });
   });
   return rows;
 }
@@ -417,6 +448,7 @@ function filtered(rows) {
   var raw = UI.q.trim(), q = raw.toLowerCase().replace(/[^a-z0-9]/g, ''), d = digits(raw), onlyDigits = /^[\d\s-]+$/.test(raw);
   return rows.filter(function (r) {
     if (UI.f !== 'all' && r.st !== UI.f) return false;
+    if (UI.ol && r.ol.id !== UI.ol) return false;
     if (!raw) return true;
     // Digits: a mobile number (any 4+ digits of it) or a voucher number (whole, or the 4 digits shown)
     if (onlyDigits) return (d.length >= 4 && digits(vsPhone(r.o)).indexOf(d) >= 0) || digits(r.v.no) === d || r.v.no.slice(-4) === d;
@@ -442,7 +474,7 @@ function render() {
   } else {
     var rows = listRows(s, ev), n = { all: rows.length, active: 0, redeemed: 0, expired: 0 };
     rows.forEach(function (r) { n[r.st] = (n[r.st] || 0) + 1; });
-    var shown = filtered(rows);
+    var shown = filtered(rows), many = vsOutlets(ev).length > 1;
     var pill = { active: '<span class="pill p-ok">Unused</span>', redeemed: '<span class="pill p-used">Redeemed</span>', expired: '<span class="pill p-bad">Expired</span>', void: '<span class="pill p-used">Cancelled</span>' };
     h = '<div class="card"><div class="between"><div><span class="label" style="margin:0">' + esc(ev.merchant) + '</span><div class="title" style="margin-top:2px;font-size:17px">' + esc(ev.title) + '</div></div>'
       + '<button class="link" onclick="setOpen(false);render()">Lock</button></div>'
@@ -451,11 +483,15 @@ function render() {
       + (n.expired ? '<div class="muted" style="margin-top:8px">' + n.expired + ' expired unused.</div>' : '')
       + '<button class="btn btn-ghost" style="margin-top:12px" onclick="printList()">' + IC.print + 'Print list</button></div>'
       + '<div class="card"><input class="search" id="q" placeholder="Search name or mobile number" value="' + esc(UI.q) + '" oninput="UI.q=this.value;render();var e=document.getElementById(\'q\');e.focus();e.setSelectionRange(e.value.length,e.value.length)"/>'
-      + '<div class="chips">' + [['all', 'All', n.all], ['active', 'Unused', n.active || 0], ['redeemed', 'Redeemed', n.redeemed]].map(function (c) {
+      + (many ? '<div class="olf"><label for="olf">Outlet</label><select id="olf" onchange="UI.ol=this.value;render()"><option value="">All outlets · ' + rows.length + '</option>'
+          + vsOutlets(ev).map(function (o) { var c = rows.filter(function (r) { return r.ol.id === o.id; }), red = c.filter(function (r) { return r.st === 'redeemed'; }).length;
+              return '<option value="' + esc(o.id) + '"' + (UI.ol === o.id ? ' selected' : '') + '>' + esc(vsOutletLabel(o)) + ' · ' + c.length + ' sold, ' + red + ' redeemed</option>'; }).join('') + '</select></div>' : '')
+      + '<div class="chips">' + (function () { var m = { all: 0, active: 0, redeemed: 0 }; rows.forEach(function (r) { if (UI.ol && r.ol.id !== UI.ol) return; m.all++; m[r.st] = (m[r.st] || 0) + 1; });
+          return [['all', 'All', m.all], ['active', 'Unused', m.active], ['redeemed', 'Redeemed', m.redeemed]]; })().map(function (c) {
           return '<button class="chip' + (UI.f === c[0] ? ' on' : '') + '" onclick="UI.f=\'' + c[0] + '\';render()">' + c[1] + ' ' + c[2] + '</button>'; }).join('') + '</div>'
       + (shown.length ? '<div style="margin-top:6px">' + shown.map(function (r) {
           return '<div class="vrow"><div style="min-width:0"><div class="nm">' + esc(r.o.buyer) + '</div><div class="ph">' + esc(vsPhone(r.o) || '—') + '</div>'
-            + '<div class="it">' + esc(r.p.name) + ' · <span class="code">' + esc(vsMaskNo(r.v.no)) + '</span></div></div>'
+            + '<div class="it">' + esc(r.p.name) + ' · <span class="code">' + esc(vsMaskNo(r.v.no)) + '</span>' + (many ? ' · <b class="olt">' + esc(vsOutletLabel(r.ol)) + '</b>' : '') + '</div></div>'
             + '<div class="rt">' + pill[r.st] + (r.v.redemption ? '<div class="tm">' + fmt(r.v.redemption.at) + '<br/>' + esc(r.v.redemption.ref) + '</div>' : '') + '</div></div>'; }).join('') + '</div>'
         : '<div class="muted" style="padding:16px 0;text-align:center">' + (rows.length ? 'No vouchers match.' : 'No vouchers sold yet.') + '</div>')
       + '</div>'
@@ -469,15 +505,15 @@ function render() {
 // Print: a plain sheet of the vouchers shown (current filter and search), with a tick box per voucher
 function printList() {
   var s = vsLoad(), ev = curEv(s); if (!ev || !isOpen()) return;
-  var rows = listRows(s, ev), shown = filtered(rows), n = { all: rows.length, active: 0, redeemed: 0 };
+  var rows = listRows(s, ev), shown = filtered(rows), n = { all: rows.length, active: 0, redeemed: 0 }, many = vsOutlets(ev).length > 1, olSel = UI.ol && vsOutletById(ev, UI.ol);
   rows.forEach(function (r) { n[r.st] = (n[r.st] || 0) + 1; });
-  var label = { all: 'All vouchers', active: 'Unused vouchers', redeemed: 'Redeemed vouchers' }[UI.f] + (UI.q.trim() ? ' matching “' + esc(UI.q.trim()) + '”' : '');
+  var label = { all: 'All vouchers', active: 'Unused vouchers', redeemed: 'Redeemed vouchers' }[UI.f] + (olSel ? ' at ' + esc(vsOutletLabel(olSel)) : '') + (UI.q.trim() ? ' matching “' + esc(UI.q.trim()) + '”' : '');
   document.getElementById('print-sheet').innerHTML = '<div class="ps-hd"><div><div class="ps-m">' + esc(ev.merchant) + '</div><div class="ps-t">' + esc(ev.title) + '</div>'
     + '<div class="ps-s">Valid till ' + vsDate(ev.validTill) + ' · ' + label + '</div></div>'
     + '<div class="ps-r"><div>Printed ' + fmt(Date.now()) + '</div><div>Sold ' + n.all + ' · Redeemed ' + n.redeemed + ' · Unused ' + (n.active || 0) + '</div></div></div>'
-    + '<table class="ps"><thead><tr><th class="ck"></th><th>Name</th><th>Mobile</th><th>Voucher</th><th>Voucher no.</th><th>Status</th><th>Redeemed</th></tr></thead><tbody>'
+    + '<table class="ps"><thead><tr><th class="ck"></th><th>Name</th><th>Mobile</th><th>Voucher</th>' + (many ? '<th>Outlet</th>' : '') + '<th>Voucher no.</th><th>Status</th><th>Redeemed</th></tr></thead><tbody>'
     + shown.map(function (r) {
-        return '<tr><td class="ck"><span class="box">' + (r.st === 'redeemed' ? '✓' : '') + '</span></td><td>' + esc(r.o.buyer) + '</td><td class="nw">' + esc(vsPhone(r.o) || '—') + '</td><td>' + esc(r.p.name) + '</td>'
+        return '<tr><td class="ck"><span class="box">' + (r.st === 'redeemed' ? '✓' : '') + '</span></td><td>' + esc(r.o.buyer) + '</td><td class="nw">' + esc(vsPhone(r.o) || '—') + '</td><td>' + esc(r.p.name) + '</td>' + (many ? '<td>' + esc(vsOutletLabel(r.ol)) + '</td>' : '')
           + '<td class="code nw">' + esc(vsMaskNo(r.v.no)) + '</td><td>' + STATUS[r.st] + '</td><td class="nw">' + (r.v.redemption ? fmt(r.v.redemption.at) + '<br/>' + esc(r.v.redemption.ref) : '') + '</td></tr>'; }).join('')
     + '</tbody></table>'
     + '<div class="ps-f">Status as at the time printed. Tick a voucher when you redeem it on paper, then redeem it in co·bee when you can. Confidential: buyer details for ' + esc(ev.merchant) + ' only.</div>';
