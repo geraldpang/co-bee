@@ -412,7 +412,8 @@ function secret() {
   }
   return vsSecretFrom(location.href) || UI.sec || null;
 }
-var DEMO_NOTE = '<div class="notice n-warn" style="text-align:left">Demo without a server: this redeem is recorded on this phone only. The buyer\'s voucher won\'t change, and the passcode can\'t be checked.</div>';
+var VS_DEMO_PIN = '4826';
+var DEMO_NOTE = '<div class="notice n-warn" style="text-align:left">Demo without a server: use staff passcode 4826. This redeem is recorded on this phone only.</div>';
 function isDemo(f) { return !!(f && f.event.demoLink); }
 
 function details(f) {
@@ -549,7 +550,8 @@ function redeem() {
   if (!f) { render(); return; }
   if (f.voucher.status === 'redeemed') { vsLog(s, 'rescan', 'Redeem page: ' + f.voucher.no + ' already redeemed'); vsSave(s); UI.done = null; render(); return; }
   var want = vsMode(f.event) === 'scan' ? (f.event.mgrPin || f.event.pin) : f.event.pin;   // typed number on a scan-and-confirm event: merchant passcode
-  if (isDemo(f) ? !/^\d{4,6}$/.test(code) : (!want || code !== want)) {
+  // A voucher scanned onto another phone (no server) can't know the event's passcode: the demo uses 4826
+  if (isDemo(f) ? code !== VS_DEMO_PIN : (!want || code !== want)) {
     UI.fails++;
     var left = MAX_TRIES - UI.fails;
     if (left <= 0) {
