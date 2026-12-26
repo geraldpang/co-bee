@@ -684,7 +684,8 @@ select:focus { border-color: #009A97; }
 .vh-share-st.warn { background:#FEF2DC; color:#854F0B; }
 .vh-share-note { font-size:12px; color:#5F5E5A; line-height:1.45; }
 .vh-share-done { padding:11px; margin-top:4px; }
-.vh-modes { display:flex; flex-direction:column; gap:8px; }
+.vh-modes { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
+.vh-modes .vh-mode { height:100%; box-sizing:border-box; }
 .vh-mode { display:flex; gap:10px; align-items:flex-start; text-align:left; width:100%; background:white; border:0.5px solid #D3D1C7; border-radius:10px; padding:10px 12px; cursor:pointer; font-family:inherit; }
 .vh-mode i { width:16px; height:16px; border-radius:50%; border:1.5px solid #B4B2A9; flex-shrink:0; margin-top:2px; box-sizing:border-box; }
 .vh-mode b { display:block; font-size:13px; font-weight:600; color:#1a1a18; }
@@ -848,23 +849,20 @@ Sweets $5
             <input type="tel" class="form-input" id="vh-mphone" inputmode="tel" autocomplete="off" placeholder="e.g. 9123 4567" />
           </div>
         </div>
-        <div class="form-group" id="vh-ol-wrap">
-          <div class="vh-ol-hd"><label class="form-label" style="margin:0;">Outlets to redeem <span class="req">*</span><span class="vh-ol-count" id="vh-ol-count"></span></label><button type="button" class="vh-ol-add" onclick="vhAddOutlet()" aria-label="Add another outlet" title="Add another outlet"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
-          <div id="vh-ol-list"></div>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Merchant email <span style="font-weight:400;color:#888780;">(optional)</span></label>
-          <input type="email" class="form-input" id="vh-memail" placeholder="e.g. manager@sunrisecafe.sg" autocomplete="off" />
-          <label class="vh-cc"><input type="checkbox" id="vh-cc" checked /> Send me a copy of the merchant's emails</label>
-          <div class="vh-note">We email the merchant a private link to their voucher list when you publish, then weekly redemption statistics. Without an email, copy the link from Voucher Management › Merchant Access and send it yourself.</div>
-        </div>
         <div class="date-row">
+          <div class="form-group">
+            <label class="form-label">Merchant email <span style="font-weight:400;color:#888780;">(optional)</span></label>
+            <input type="email" class="form-input" id="vh-memail" placeholder="e.g. manager@cafe.sg" autocomplete="off" />
+          </div>
           <div class="form-group">
             <label class="form-label">Merchant passcode <span class="req">*</span></label>
             <input type="password" class="form-input" id="vh-mgr" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="6 digits" autocomplete="new-password" />
           </div>
         </div>
-        <div class="vh-note" id="vh-mgr-note">The merchant passcode opens the merchant's voucher list.</div>
+        <div class="form-group" id="vh-ol-wrap">
+          <div class="vh-ol-hd"><label class="form-label" style="margin:0;">Outlets to redeem <span class="req">*</span><span class="vh-ol-count" id="vh-ol-count"></span></label><button type="button" class="vh-ol-add" onclick="vhAddOutlet()" aria-label="Add another outlet" title="Add another outlet"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+          <div id="vh-ol-list"></div>
+        </div>
         <div class="form-group">
           <label class="form-label">How vouchers are redeemed <span class="req">*</span></label>
           <div class="vh-modes" id="vh-modes" role="radiogroup" aria-label="How vouchers are redeemed"></div>
@@ -880,7 +878,7 @@ Sweets $5
         <div class="form-group">
           <label class="form-label">Voucher terms &amp; conditions</label>
           <textarea id="vh-tnc" rows="4" placeholder="One per line"></textarea>
-          <div class="vh-note">Shown on the event page and printed on every voucher. One per line.</div>
+          <div class="vh-note">One per line.</div>
         </div>
       </div>
 
@@ -4331,9 +4329,9 @@ function vhAddOutlet(d) {
   var list = document.getElementById('vh-ol-list'), row = document.createElement('div');
   row.className = 'vh-ol'; row.id = 'vhol' + (++VH_OL_SEQ);
   row.innerHTML = '<div class="vh-ol-n"></div><div class="vh-ol-f"><div class="vh-ol-r">'
-    + '<input type="text" class="form-input vh-ol-name" aria-label="Outlet name" placeholder="Outlet name, e.g. Punggol" value="' + vhEsc(d.name || '') + '"/>'
-    + '<input type="text" class="form-input vh-ol-hours" aria-label="Opening hours (optional)" placeholder="Opening hours (optional)" value="' + vhEsc(d.hours || '') + '"/></div>'
-    + '<input type="text" class="form-input vh-ol-addr" aria-label="Outlet address" placeholder="Address, e.g. 1 Punggol Drive #01-06" value="' + vhEsc(d.addr || '') + '"/></div>'
+    + '<input type="text" class="form-input vh-ol-name" aria-label="Outlet name" placeholder="Outlet name" value="' + vhEsc(d.name || '') + '"/>'
+    + '<input type="text" class="form-input vh-ol-hours" aria-label="Opening hours (optional)" placeholder="Hours (optional)" value="' + vhEsc(d.hours || '') + '"/></div>'
+    + '<input type="text" class="form-input vh-ol-addr" aria-label="Outlet address" placeholder="Address" value="' + vhEsc(d.addr || '') + '"/></div>'
     + '<button type="button" class="vh-ol-del" aria-label="Remove this outlet" onclick="vhDelOutlet(\'' + row.id + '\')">' + VH_ICON.del.replace(/12/g, '15') + '</button>';
   list.appendChild(row);
   vhNumberOutlets();
@@ -4362,7 +4360,7 @@ function setEventType(type) {
   document.getElementById('evtype-group').classList.toggle('on', !v);
   document.getElementById('evtype-voucher').classList.toggle('on', v);
   document.getElementById('evtype-hint').textContent = v
-    ? 'Members buy prepaid vouchers and redeem them at a merchant. Each unit bought becomes its own voucher with a QR code.'
+    ? 'Buyers pay now and redeem with a QR code.'
     : 'Members order products, then collect them or get them delivered.';
   lblLoc.innerHTML = v ? 'Redeem at (address) <span class="req">*</span>' : VH_SAVED.loc;
   lblClose.innerHTML = v ? 'Sales close <span class="req">*</span>' : VH_SAVED.close;
@@ -4490,16 +4488,17 @@ function vhLinks() {
 }
 
 /* How vouchers are redeemed (VS_MODES from the voucher store) */
-var VH_MODE = 'passcode';
+var VH_MODE = 'scan';
 var VH_MODE_SUB = {
-  scan: 'Staff scan the QR with their phone camera and tap Confirm. Quickest, but anyone who opens the link could confirm it.',
-  passcode: 'Staff scan the QR and type a passcode only they know. Recommended.'
+  scan: 'Quickest. Anyone with the QR could confirm it.',
+  passcode: 'Recommended. Only staff can redeem.'
 };
+var VH_MODE_NAME = { scan: 'Scan and confirm', passcode: 'Scan and enter staff passcode' };
 function vhRenderModes() {
   var el = document.getElementById('vh-modes'); if (!el) return;
   if (VH_MODE !== 'scan' && VH_MODE !== 'passcode') VH_MODE = 'scan';
   el.innerHTML = ['scan', 'passcode'].map(function (k, i) {
-    return '<button type="button" role="radio" aria-checked="' + (k === VH_MODE) + '" class="vh-mode' + (k === VH_MODE ? ' on' : '') + '" onclick="vhPickMode(\'' + k + '\')"><i></i><div><b>' + (i + 1) + '. ' + VS_MODES[k].name + '</b><span>' + VH_MODE_SUB[k] + '</span></div></button>';
+    return '<button type="button" role="radio" aria-checked="' + (k === VH_MODE) + '" class="vh-mode' + (k === VH_MODE ? ' on' : '') + '" onclick="vhPickMode(\'' + k + '\')"><i></i><div><b>' + VH_MODE_NAME[k] + '</b><span>' + VH_MODE_SUB[k] + '</span></div></button>';
   }).join('');
   // Staff passcode: only for "merchant scans and enters a passcode". The merchant passcode (report) is always set.
   var needPin = VH_MODE === 'passcode';
@@ -4547,7 +4546,7 @@ publishEvent = function () {
   var outlets = vhReadOutlets(), title = document.getElementById('ev-title').value.trim(), loc = outlets.length ? outlets[0].addr : '';
   var close = document.getElementById('ev-closing').value, valid = document.getElementById('ev-collection').value;
   var merchant = document.getElementById('vh-merchant').value.trim(), pin = document.getElementById('vh-pin').value.trim(), mgr = document.getElementById('vh-mgr').value.trim();
-  var memail = document.getElementById('vh-memail').value.trim(), cc = document.getElementById('vh-cc').checked, mphone = document.getElementById('vh-mphone').value.trim();
+  var memail = document.getElementById('vh-memail').value.trim(), cc = true /* the host always gets a copy of the merchant's emails */, mphone = document.getElementById('vh-mphone').value.trim();
   var pk = vhReadPackages();
   var err = !title ? [1, 'Please enter an event title.'] : !outlets.length ? [1, 'Please add at least one outlet to redeem.'] : outlets.some(function (o) { return !o.addr; }) ? [1, 'Each outlet needs an address.'] : outlets.length > 1 && outlets.some(function (o) { return !o.name; }) ? [1, 'With more than one outlet, give each outlet a name so buyers can pick.'] : !close || !valid ? [1, 'Please set Sales close and Voucher valid till.']
     : valid < close ? [1, 'Vouchers must stay valid until at least the sales close date.'] : !merchant ? [1, 'Please enter the merchant name.'] : VH_MODE === 'passcode' && !/^\d{4,6}$/.test(pin) ? [1, 'Staff passcode must be 4–6 digits.'] : !/^\d{6}$/.test(mgr) ? [1, 'Merchant passcode must be 6 digits.'] : VH_MODE === 'passcode' && mgr === pin ? [1, 'Merchant passcode must be different from the staff passcode.'] : vsMgrPinTaken(vsLoad(), mgr) ? [1, 'That merchant passcode is used by another of your voucher events. Choose a different one, so each merchant opens only their own list.'] : memail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(memail) ? [1, 'Please check the merchant email.'] : mphone && !/^\+?[\d\s-]{8,15}$/.test(mphone) ? [1, 'Please check the merchant contact number.']
@@ -4576,11 +4575,11 @@ function vhSharePanel(ev) {
   var d = document.createElement('div'); d.className = 'vh-share-bg'; d.id = 'vh-share';
   d.innerHTML = '<div class="vh-share" role="dialog" aria-labelledby="vh-share-t">'
     + '<div class="vh-share-t" id="vh-share-t">Share with the merchant</div>'
-    + '<div class="vh-share-sub">' + vhEsc(ev.merchant) + ' opens this private link to see their vouchers, with buyer names and mobile numbers. It shows this event only.</div>'
+    + '<div class="vh-share-sub">' + vhEsc(ev.merchant) + '\'s private voucher list link.</div>'
     + '<div class="vh-share-link"><input readonly id="vh-share-url" value="' + vhEsc(url) + '" onclick="this.select()"/><button type="button" onclick="vhCopyShare()">Copy</button></div>'
-    + '<a class="vh-share-wa" href="' + wa + '" target="_blank" rel="noopener">Send on WhatsApp' + (ev.merchantPhone ? ' to ' + vhEsc(ev.merchantPhone) : '') + '</a>'
-    + '<div class="vh-share-st ' + (ev.merchantEmail ? 'ok' : 'warn') + '">' + (ev.merchantEmail ? 'Emailed to ' + vhEsc(ev.merchantEmail) + (ev.ccHost ? ', with a copy to you' : '') + '.' : 'No merchant email: send this link yourself. You can also find it later in Voucher Management › Merchant Access.') + '</div>'
-    + '<div class="vh-share-note">Give the <b>merchant passcode</b> separately, in person or on WhatsApp. The link alone does not open the list.</div>'
+    + '<a class="vh-share-wa" href="' + wa + '" target="_blank" rel="noopener">WhatsApp' + (ev.merchantPhone ? ' ' + vhEsc(ev.merchantPhone) : '') + '</a>'
+    + '<div class="vh-share-st ' + (ev.merchantEmail ? 'ok' : 'warn') + '">' + (ev.merchantEmail ? 'Emailed to ' + vhEsc(ev.merchantEmail) : 'Not emailed. Send the link yourself.') + '</div>'
+    + '<div class="vh-share-note">Give the <b>merchant passcode</b> separately.</div>'
     + '<button type="button" class="vh-share-done" onclick="vhGoEvents()">Done</button></div>';
   document.body.appendChild(d);
 }
@@ -4597,6 +4596,8 @@ function vhCopyShare() {
    to publish a voucher event for a non-Premium group. */
 var PREMIUM_KEY = 'cobee_dev_premium_host';
 var IS_PREMIUM = (function () {
+  // Client demo link: hosting.html?premium=1 previews as a Premium host
+  try { if (/[?&]premium=1\b/.test(location.search)) { localStorage.setItem(PREMIUM_KEY, '1'); return true; } } catch (e) {}
   try { var v = localStorage.getItem(PREMIUM_KEY); if (v === '1' || v === '0') return v === '1'; } catch (e) {}
   // Inside a Premium group's portal (its group switcher reads "Premium")
   try {
