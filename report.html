@@ -57,6 +57,9 @@ html, body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
 .vrow .tm { font-size:11px; color:var(--mid); margin-top:4px; }
 .vrow .nm { font-size:14px; font-weight:700; }
 .vrow .ph { font-size:13px; font-weight:600; color:var(--teal-dark); margin-top:1px; font-variant-numeric:tabular-nums; }
+.vrow .ph { display:flex; align-items:center; gap:4px; }
+.vrow .ph svg { flex-shrink:0; }
+.vrow .lbl { font-weight:400; color:var(--mid); }
 .btn-ghost { background:white !important; color:var(--teal-dark) !important; border:1px solid var(--teal-mid,#80CCCB) !important; font-size:14px; min-height:44px; padding:10px; }
 #print-sheet { display:none; }
 @media print {
@@ -429,6 +432,7 @@ var MAX_TRIES = 5, LOCK_MS = 30000, OPEN_MS = 30 * 60e3;
 var UI = { fails: 0, lockedUntil: 0, err: '', q: '', f: 'all', ol: '' };
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function fmt(ts) { try { return new Intl.DateTimeFormat('en-SG', { timeZone: 'Asia/Singapore', day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(ts); } catch (e) { return new Date(ts).toLocaleString(); } }
+var PHONE_ICO = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="11" y1="18" x2="13" y2="18"/></svg>';
 function linkKey() { var m = /[?&]k=([^&#]+)/.exec(location.search); return m ? decodeURIComponent(m[1]) : ''; }
 function curEv(s) {
   // DEMO ONLY (remove with the real backend): every browser makes its own random links, so the
@@ -495,8 +499,9 @@ function render() {
           return [['all', 'All', m.all], ['active', 'Unused', m.active], ['redeemed', 'Redeemed', m.redeemed]]; })().map(function (c) {
           return '<button class="chip' + (UI.f === c[0] ? ' on' : '') + '" onclick="UI.f=\'' + c[0] + '\';render()">' + c[1] + ' ' + c[2] + '</button>'; }).join('') + '</div>'
       + (shown.length ? '<div style="margin-top:6px">' + shown.map(function (r) {
-          return '<div class="vrow"><div style="min-width:0"><div class="nm">' + esc(r.o.buyer) + '</div><div class="ph">' + esc(vsPhone(r.o) || '—') + '</div>'
-            + '<div class="it">' + esc(r.p.name) + ' · <span class="code">' + esc(vsMaskNo(r.v.no)) + '</span>' + (many ? ' · <b class="olt">' + esc(vsOutletLabel(r.ol)) + '</b>' : '') + '</div></div>'
+          return '<div class="vrow"><div style="min-width:0"><div class="nm">' + esc(r.o.buyer) + '</div><div class="ph">' + PHONE_ICO + '<span class="lbl">Mobile</span> ' + esc(vsPhone(r.o) || '—') + '</div>'
+            + '<div class="it">' + esc(r.p.name) + (many ? ' · <b class="olt">' + esc(vsOutletLabel(r.ol)) + '</b>' : '') + '</div>'
+            + '<div class="it"><span class="lbl">Voucher no.</span> <span class="code">' + esc(vsMaskNo(r.v.no)) + '</span></div></div>'
             + '<div class="rt">' + pill[r.st] + (r.v.redemption ? '<div class="tm">' + fmt(r.v.redemption.at) + '<br/>' + esc(r.v.redemption.ref) + '</div>' : '') + '</div></div>'; }).join('') + '</div>'
         : '<div class="muted" style="padding:16px 0;text-align:center">' + (rows.length ? 'No vouchers match.' : 'No vouchers sold yet.') + '</div>')
       + '</div>'
