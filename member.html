@@ -8530,6 +8530,16 @@ window.addEventListener('storage', function (e) {
   renderVoucherPurchases();
   var m = /[?&]tab=(\w+)/.exec(location.search);
   if (m) switchTab(m[1]);
+  // Client demo link: member.html?event=ve1 opens that voucher event straight away
+  var e = /[?&]event=(\w+)/.exec(location.search);
+  if (e && vsEvent(vsLoad(), e[1])) openVoucherEvent(e[1]);
+  // Client demo link: member.html?voucher=latest opens the newest e-voucher bought in this browser,
+  // so its QR can be scanned with a phone camera
+  if (/[?&]voucher=latest\b/.test(location.search)) {
+    var vs = vsLoad(), newest = null;
+    vs.orders.forEach(function (o) { if (o.vouchers && o.vouchers.length && !o.other && !o.demoLink && vsEvent(vs, o.eventId) && (!newest || (o.createdAt || 0) > (newest.createdAt || 0))) newest = o; });
+    if (newest) vOpenVoucher(newest.id, 0);
+  }
 })();
 
 </script>
