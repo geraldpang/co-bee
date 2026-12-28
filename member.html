@@ -1442,6 +1442,17 @@ select:focus { border-color: #009A97; }
   .vb-stub .vb-stub-qr { box-shadow:0 1px 6px rgba(0,0,0,0.06); border-radius:14px; padding:10px; }
   .vb-stub .vb-stub-sub { color:#5F5E5A; font-weight:400; font-size:13px; }
   .vb-stub .vb-self { margin-top:6px; }
+  .vb-hd2 { position:relative; background:#007A77; color:white; }
+  .vb-hd2.img { height:204px; }
+  .vb-hd-img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+  .vb-hd-in { position:relative; display:flex; align-items:flex-end; gap:12px; padding:16px 14px 14px; }
+  .vb-hd2.img .vb-hd-in { position:absolute; left:0; right:0; bottom:0; padding-top:56px; background:linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.55) 40%, rgba(0,0,0,0.78) 100%); }
+  .vb-hd-txt { flex:1; min-width:0; }
+  .vb-hd-mer { display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; opacity:.92; }
+  .vb-hd-logo { width:20px; height:20px; border-radius:5px; background:white; color:#007A77; font-weight:800; font-size:9px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .vb-hd-item { font-size:24px; font-weight:800; line-height:1.15; letter-spacing:-0.01em; margin-top:4px; word-break:break-word; }
+  .vb-hqty { flex-shrink:0; background:white; color:#007A77; font-size:18px; font-weight:800; border-radius:20px; padding:6px 14px; white-space:nowrap; }
+  .vb-row-paid { color:#007A77; font-weight:700; }
   .vb-cut { height:0; border-top:1.5px dashed #D3D1C7; margin:0 16px; }
   .vb-rows2 { padding:4px 18px 8px; }
   .vb-row { display:flex; align-items:center; gap:10px; padding:12px 0; border-bottom:0.5px solid #E0DFD8; font-size:14px; color:#1a1a18; }
@@ -7507,8 +7518,8 @@ function vsSeed() {
         salesOpen: vsIsoDays(-21), salesClose: vsIsoDays(40), validTill: '2027-03-31', pin: '4826', mgrPin: '246810', buys: 18, color: 'pink', redeemMode: 'passcode',
         tnc: ['Valid for in-store dining only', 'Show the voucher (a screenshot is fine) at the counter', 'Not exchangeable for cash or other items', 'Each voucher can be redeemed once', 'Takeaway: S$0.30 per container, charged at redemption'],
         packages: [
-          { id: 'k1', name: 'Chicken Rice + Drink', desc: '1 plate of chicken rice and 1 drink', price: 5.8, orig: 7.5, qty: 300, sold: 46, tnc: '' },
-          { id: 'k2', name: 'Laksa + Drink', desc: '1 bowl of laksa and 1 drink', price: 6.8, orig: 8.5, qty: 150, sold: 12, tnc: 'Available from 11AM daily' }
+          { id: 'k1', name: 'Chicken Rice + Drink', desc: '1 plate of chicken rice and 1 drink', price: 5.8, orig: 7.5, qty: 300, sold: 46, tnc: '', img: 'img/demo-chicken-rice.jpg' },
+          { id: 'k2', name: 'Laksa + Drink', desc: '1 bowl of laksa and 1 drink', price: 6.8, orig: 8.5, qty: 150, sold: 12, img: 'img/demo-laksa.jpg', tnc: 'Available from 11AM daily' }
         ] },
       { id: 've2', code: 'SPP', title: 'Sunrise Pilates in the Park',
         desc: 'Prepay for an outdoor mat Pilates class led by a certified instructor. Mats provided — just bring water.',
@@ -7594,8 +7605,8 @@ function vsSeedOthers(s) {
   s.demo5 = true; return s;
 }
 function vsLoad() {
-  try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) { if (!s.demo3) s = vsUpgrade3(s); if (!s.demo4) s = vsUpgrade4(s); if (!s.demo5) { vsSeedOthers(s); vsSave(s); } if (!s.demo6) s = vsUpgrade6(s); if (!s.demo7) { var tel = { ve1: '6123 4567', ve2: '9876 5432', ve3: '6789 0123' }; s.events.forEach(function (e) { if (e.merchantPhone === undefined) e.merchantPhone = tel[e.id] || ''; }); s.demo7 = true; vsSave(s); } if (!s.demo8) s = vsUpgrade8(s); if (!s.demo9) s = vsUpgrade9(s); return s; } } } catch (e) {}
-  var n = vsUpgrade9(vsUpgrade8(vsUpgrade6(vsSeedOthers(vsSeedOrders(vsSeed()))))); return n;
+  try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) { if (!s.demo3) s = vsUpgrade3(s); if (!s.demo4) s = vsUpgrade4(s); if (!s.demo5) { vsSeedOthers(s); vsSave(s); } if (!s.demo6) s = vsUpgrade6(s); if (!s.demo7) { var tel = { ve1: '6123 4567', ve2: '9876 5432', ve3: '6789 0123' }; s.events.forEach(function (e) { if (e.merchantPhone === undefined) e.merchantPhone = tel[e.id] || ''; }); s.demo7 = true; vsSave(s); } if (!s.demo8) s = vsUpgrade8(s); if (!s.demo9) s = vsUpgrade9(s); if (!s.demo10) s = vsUpgrade10(s); return s; } } } catch (e) {}
+  var n = vsUpgrade10(vsUpgrade9(vsUpgrade8(vsUpgrade6(vsSeedOthers(vsSeedOrders(vsSeed())))))); return n;
 }
 function vsEvent(s, id) { for (var i = 0; i < s.events.length; i++) if (s.events[i].id === id) return s.events[i]; return null; }
 function vsPkg(ev, id) { for (var i = 0; i < ev.packages.length; i++) if (ev.packages[i].id === id) return ev.packages[i]; return null; }
@@ -7820,6 +7831,12 @@ function vsUpgrade9(s) {
     if (ev.tnc) ev.tnc = ev.tnc.map(function (t) { return /slide to redeem/i.test(t) ? 'Show the voucher at the counter; staff redeem it' : t; });
   });
   s.demo9 = true; vsSave(s); return s;
+}
+// Demo: the Sunrise Café vouchers get sample product pictures (shown on the e-voucher header)
+function vsUpgrade10(s) {
+  var ev = vsEvent(s, 've1'), pics = { k1: 'img/demo-chicken-rice.jpg', k2: 'img/demo-laksa.jpg' };
+  if (ev) (ev.packages || []).forEach(function (p) { if (!p.img && pics[p.id]) p.img = pics[p.id]; });
+  s.demo10 = true; vsSave(s); return s;
 }
 /* ═══ end co·bee VOUCHER STORE ═══ */
 
@@ -8435,12 +8452,15 @@ function vVoucherHtml(ev, o, v) {
   var kindN = o.vouchers.filter(function (x) { return x.pkgId === v.pkgId; }).length;
   var ol = vsOrderOutlet(ev, o), maps = vsMapsUrl(ol, ev);
   return '<div class="vb">'
-    + '<div class="vb-hd"><div class="vb-logo">' + vEsc(ini) + '</div><div style="min-width:0;"><div class="vb-mer">' + vEsc(ev.merchant) + '</div><div class="vb-evt">' + vEsc(ev.title) + '</div></div>' + vPurchasePill(ev, o) + '</div>'
+    // Header = this voucher's item: its product picture (if the host uploaded one), merchant, item name and quantity
+    + '<div class="vb-hd2' + (p.img ? ' img' : '') + '">' + (p.img ? '<img class="vb-hd-img" src="' + vEsc(p.img) + '" alt="' + vEsc(p.name) + '"/>' : '')
+    +   '<div class="vb-hd-in"><div class="vb-hd-txt"><div class="vb-hd-mer"><span class="vb-hd-logo">' + vEsc(ini) + '</span>' + vEsc(ev.merchant) + '</div>'
+    +   '<div class="vb-hd-item">' + vEsc(p.name) + '</div></div><span class="vb-hqty">Qty 1</span></div></div>'
     + '<div class="vb-stub' + (used ? ' used' : '') + '" id="vb-stub">' + vStubInner(ev, o, v) + '</div>'
     + '<div class="vb-cut"></div>'
     + '<div class="vb-rows2">'
-    +   '<div class="vb-row"><b class="vb-row-name">' + vEsc(p.name) + '</b><span class="vb-row-amt">\u00d7 ' + kindN + ' \u00b7 <b>$' + (p.price * kindN).toFixed(2) + '</b></span></div>'
     +   '<div class="vb-row">' + ic('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>') + '<span class="vb-row-txt">' + vEsc(o.buyer) + '</span></div>'
+    +   '<div class="vb-row">' + ic('<rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>') + '<span class="vb-row-txt">' + (o.status === 'paid' ? 'Paid' : 'To pay') + '</span><b class="vb-row-paid">$' + Number(p.price || 0).toFixed(2) + '</b></div>'
     +   '<div class="vb-row">' + ic('<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>') + '<span class="vb-row-txt">' + (ol.name ? '<b class="vb-row-ol">' + vEsc(ol.name) + '</b><small>' + vEsc(ol.addr) + '</small>' : vEsc(ol.addr || ev.merchant)) + '</span><a class="vb-row-link" href="' + maps + '" target="_blank" rel="noopener">Directions</a></div>'
     +   (terms.length ? '<details class="vb-terms"><summary>Terms &amp; conditions<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888780" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></summary><ol>' + terms.map(function (t) { return '<li>' + vEsc(t) + '</li>'; }).join('') + '</ol></details>' : '')
     + '</div></div>';
@@ -8461,12 +8481,13 @@ function vStubInner(ev, o, v) {
   var pill = { active: ['Unused', ''], redeemed: ['Redeemed', ' used'], expired: ['Expired', ' exp'], pending: ['Pending', ' pend'], void: ['Cancelled', ' exp'] }[st] || ['Unused', ''];
   var arrow = function (d) { var off = total < 2 || (d < 0 ? idx === 0 : idx === total - 1);
     return '<button class="vb-arr' + (total < 2 ? ' none' : '') + '" aria-label="' + (d < 0 ? 'Previous' : 'Next') + ' voucher" ' + (off ? 'disabled' : '') + ' onclick="vStep(' + d + ')">' + (d < 0 ? '‹' : '›') + '</button>'; };
-  return '<div class="vb-of">Voucher ' + (idx + 1) + ' of ' + total + (total > 1 ? ' <span class="vb-pill vb-pill-s' + pill[1] + '">' + pill[0] + '</span>' : '') + '</div>'
+  // Where this voucher sits in the order, and the order's progress
+  var nRed = o.vouchers.filter(function (x) { return x.status === 'redeemed'; }).length;
+  var extra = o.status !== 'paid' ? ' \u00b7 Payment pending' : (total > 1 && nRed ? ' \u00b7 ' + (nRed === total ? 'All redeemed' : nRed + ' redeemed') : '');
+  return '<div class="vb-of">Voucher ' + (idx + 1) + ' of ' + total + extra + '</div>'
     + '<div class="vb-nav">' + arrow(-1) + '<div class="vb-stub-qr"><img alt="Voucher QR code" src="' + vQrImg(vsQrPayload(v)) + '"/></div>' + arrow(1) + '</div>'
     + '<div class="vb-no">' + v.no + '</div>'
     + '<div class="vb-stub-sub">Valid till ' + vsDate(vsValidTill(ev, v)) + '</div>'
-    // Only merchant staff redeem: no buyer self-redeem. If the QR won't scan, staff type the number above.
-    + '<div class="vb-self"' + (st === 'active' ? '' : ' style="visibility:hidden" aria-hidden="true"') + '>QR won\'t scan? Staff can type the number above.</div>'
     + (used ? '<div class="vpic-stamp ' + (st === 'redeemed' ? 'red' : 'exp') + '"><div>' + (st === 'redeemed' ? 'REDEEMED' : st === 'void' ? 'CANCELLED' : 'EXPIRED') + '</div>' + (v.redemption ? '<small>' + vFmtTs(v.redemption.at) + ' · ' + v.redemption.ref + '</small>' : '') + '</div>' : '');
 }
 function vEmailHtml(ev, o, e) {
