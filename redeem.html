@@ -71,8 +71,8 @@ function vsSeed() {
         salesOpen: vsIsoDays(-21), salesClose: vsIsoDays(40), validTill: '2027-03-31', pin: '4826', mgrPin: '246810', buys: 18, color: 'pink', redeemMode: 'passcode',
         tnc: ['Valid for in-store dining only', 'Show the voucher (a screenshot is fine) at the counter', 'Not exchangeable for cash or other items', 'Each voucher can be redeemed once', 'Takeaway: S$0.30 per container, charged at redemption'],
         packages: [
-          { id: 'k1', name: 'Chicken Rice + Drink', desc: '1 plate of chicken rice and 1 drink', price: 5.8, orig: 7.5, qty: 300, sold: 46, tnc: '' },
-          { id: 'k2', name: 'Laksa + Drink', desc: '1 bowl of laksa and 1 drink', price: 6.8, orig: 8.5, qty: 150, sold: 12, tnc: 'Available from 11AM daily' }
+          { id: 'k1', name: 'Chicken Rice + Drink', desc: '1 plate of chicken rice and 1 drink', price: 5.8, orig: 7.5, qty: 300, sold: 46, tnc: '', img: 'img/demo-chicken-rice.jpg' },
+          { id: 'k2', name: 'Laksa + Drink', desc: '1 bowl of laksa and 1 drink', price: 6.8, orig: 8.5, qty: 150, sold: 12, img: 'img/demo-laksa.jpg', tnc: 'Available from 11AM daily' }
         ] },
       { id: 've2', code: 'SPP', title: 'Sunrise Pilates in the Park',
         desc: 'Prepay for an outdoor mat Pilates class led by a certified instructor. Mats provided — just bring water.',
@@ -158,8 +158,8 @@ function vsSeedOthers(s) {
   s.demo5 = true; return s;
 }
 function vsLoad() {
-  try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) { if (!s.demo3) s = vsUpgrade3(s); if (!s.demo4) s = vsUpgrade4(s); if (!s.demo5) { vsSeedOthers(s); vsSave(s); } if (!s.demo6) s = vsUpgrade6(s); if (!s.demo7) { var tel = { ve1: '6123 4567', ve2: '9876 5432', ve3: '6789 0123' }; s.events.forEach(function (e) { if (e.merchantPhone === undefined) e.merchantPhone = tel[e.id] || ''; }); s.demo7 = true; vsSave(s); } if (!s.demo8) s = vsUpgrade8(s); if (!s.demo9) s = vsUpgrade9(s); return s; } } } catch (e) {}
-  var n = vsUpgrade9(vsUpgrade8(vsUpgrade6(vsSeedOthers(vsSeedOrders(vsSeed()))))); return n;
+  try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) { if (!s.demo3) s = vsUpgrade3(s); if (!s.demo4) s = vsUpgrade4(s); if (!s.demo5) { vsSeedOthers(s); vsSave(s); } if (!s.demo6) s = vsUpgrade6(s); if (!s.demo7) { var tel = { ve1: '6123 4567', ve2: '9876 5432', ve3: '6789 0123' }; s.events.forEach(function (e) { if (e.merchantPhone === undefined) e.merchantPhone = tel[e.id] || ''; }); s.demo7 = true; vsSave(s); } if (!s.demo8) s = vsUpgrade8(s); if (!s.demo9) s = vsUpgrade9(s); if (!s.demo10) s = vsUpgrade10(s); return s; } } } catch (e) {}
+  var n = vsUpgrade10(vsUpgrade9(vsUpgrade8(vsUpgrade6(vsSeedOthers(vsSeedOrders(vsSeed())))))); return n;
 }
 function vsEvent(s, id) { for (var i = 0; i < s.events.length; i++) if (s.events[i].id === id) return s.events[i]; return null; }
 function vsPkg(ev, id) { for (var i = 0; i < ev.packages.length; i++) if (ev.packages[i].id === id) return ev.packages[i]; return null; }
@@ -384,6 +384,12 @@ function vsUpgrade9(s) {
     if (ev.tnc) ev.tnc = ev.tnc.map(function (t) { return /slide to redeem/i.test(t) ? 'Show the voucher at the counter; staff redeem it' : t; });
   });
   s.demo9 = true; vsSave(s); return s;
+}
+// Demo: the Sunrise Café vouchers get sample product pictures (shown on the e-voucher header)
+function vsUpgrade10(s) {
+  var ev = vsEvent(s, 've1'), pics = { k1: 'img/demo-chicken-rice.jpg', k2: 'img/demo-laksa.jpg' };
+  if (ev) (ev.packages || []).forEach(function (p) { if (!p.img && pics[p.id]) p.img = pics[p.id]; });
+  s.demo10 = true; vsSave(s); return s;
 }
 /* ═══ end co·bee VOUCHER STORE ═══ */
 
