@@ -2512,8 +2512,8 @@ function VS_SEED_VE3() {
   return { id: 've3', code: 'KKT', title: 'Kopi & Kaya Toast Breakfast Set',
     desc: 'Start the day right: a breakfast set of kaya toast, two soft-boiled eggs and kopi or teh. Buy a few and use them one morning at a time.',
     merchant: 'Ah Seng Kopitiam', redeemAt: '681 Punggol Drive #01-02, Oasis Terraces', host: 'Minh Cong', group: 'M6 group',
-    salesOpen: vsIsoDays(-5), salesClose: vsIsoDays(30), validTill: vsIsoDays(90), pin: '4826', mgrPin: '246810', buys: 11, color: 'white', redeemMode: 'self',
-    tnc: ['Valid 7AM–11AM daily', 'Slide to redeem only at the counter, in front of staff', 'Not exchangeable for cash', 'Each voucher can be redeemed once'],
+    salesOpen: vsIsoDays(-5), salesClose: vsIsoDays(30), validTill: vsIsoDays(90), pin: '4826', mgrPin: '246810', buys: 11, color: 'white', redeemMode: 'scan',
+    tnc: ['Valid 7AM–11AM daily', 'Show the voucher at the counter; staff redeem it', 'Not exchangeable for cash', 'Each voucher can be redeemed once'],
     packages: [
       { id: 'k1', name: 'Kaya Toast Set', desc: 'Kaya toast, 2 soft-boiled eggs, kopi or teh', price: 4.2, orig: 5.6, qty: 200, sold: 23, tnc: '' }
     ] };
@@ -2569,7 +2569,7 @@ function vsSeedOthers(s) {
     return o;
   };
   var red = function (o, i, by, daysAgo) { var v = o.vouchers[i]; v.status = 'redeemed'; v.redemption = { ref: 'RDM-' + vsRand(4) + '-' + vsRand(4), at: now - daysAgo * day, staff: by, eventId: o.eventId, batch: 'B' + vsRand(6), batchSize: 1 }; };
-  var a = add('ve1', 'Priya Nair', 'priya.nair@example.com', { k1: 3 }, 9); if (a) { red(a, 0, 'Staff at Sunrise Café & Bistro (scanned QR)', 6); red(a, 1, 'Buyer, in front of staff (slide to redeem)', 2); }
+  var a = add('ve1', 'Priya Nair', 'priya.nair@example.com', { k1: 3 }, 9); if (a) { red(a, 0, 'Staff at Sunrise Café & Bistro (scanned QR)', 6); red(a, 1, 'Staff at Sunrise Café & Bistro (typed voucher number)', 2); }
   var b = add('ve1', 'Alex Tan', 'alex.tan@example.com', { k1: 1, k2: 2 }, 7); if (b) { red(b, 1, 'Staff at Sunrise Café & Bistro (typed number)', 1); }
   var c = add('ve2', 'Sarah Wong', 'sarah.wong@example.com', { k1: 2 }, 20); if (c) { c.vouchers[0].validTill = iso(5); c.vouchers[1].validTill = iso(5); }
   var d = add('ve2', 'David Tan', 'david.tan@example.com', { k1: 1, k2: 1 }, 40); if (d) { d.vouchers.forEach(function (v) { v.validTill = iso(-3); }); }
@@ -2578,8 +2578,8 @@ function vsSeedOthers(s) {
   s.demo5 = true; return s;
 }
 function vsLoad() {
-  try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) { if (!s.demo3) s = vsUpgrade3(s); if (!s.demo4) s = vsUpgrade4(s); if (!s.demo5) { vsSeedOthers(s); vsSave(s); } if (!s.demo6) s = vsUpgrade6(s); if (!s.demo7) { var tel = { ve1: '6123 4567', ve2: '9876 5432', ve3: '6789 0123' }; s.events.forEach(function (e) { if (e.merchantPhone === undefined) e.merchantPhone = tel[e.id] || ''; }); s.demo7 = true; vsSave(s); } if (!s.demo8) s = vsUpgrade8(s); return s; } } } catch (e) {}
-  var n = vsUpgrade8(vsUpgrade6(vsSeedOthers(vsSeedOrders(vsSeed())))); return n;
+  try { var r = localStorage.getItem(VSTORE_KEY); if (r) { var s = JSON.parse(r); if (s && s.v === 2) { if (!s.demo3) s = vsUpgrade3(s); if (!s.demo4) s = vsUpgrade4(s); if (!s.demo5) { vsSeedOthers(s); vsSave(s); } if (!s.demo6) s = vsUpgrade6(s); if (!s.demo7) { var tel = { ve1: '6123 4567', ve2: '9876 5432', ve3: '6789 0123' }; s.events.forEach(function (e) { if (e.merchantPhone === undefined) e.merchantPhone = tel[e.id] || ''; }); s.demo7 = true; vsSave(s); } if (!s.demo8) s = vsUpgrade8(s); if (!s.demo9) s = vsUpgrade9(s); return s; } } } catch (e) {}
+  var n = vsUpgrade9(vsUpgrade8(vsUpgrade6(vsSeedOthers(vsSeedOrders(vsSeed()))))); return n;
 }
 function vsEvent(s, id) { for (var i = 0; i < s.events.length; i++) if (s.events[i].id === id) return s.events[i]; return null; }
 function vsPkg(ev, id) { for (var i = 0; i < ev.packages.length; i++) if (ev.packages[i].id === id) return ev.packages[i]; return null; }
@@ -2687,9 +2687,7 @@ var VS_MODES = {
   scan:     { name: 'Merchant scans and confirms',
               steps: ['At {merchant}, show the voucher\'s QR code to the staff.', 'Staff will scan it and your voucher will be redeemed and marked as used.'] },
   passcode: { name: 'Merchant scans and enters a passcode',
-              steps: ['At {merchant}, show the voucher\'s QR code to the staff.', 'Staff will scan it and your voucher will be redeemed and marked as used.'] },
-  self:     { name: 'Buyer redeems from the voucher',
-              steps: ['At {merchant}, open the voucher in My Purchase when you\'re at the counter.', 'In front of the staff, slide to redeem, then show them the green Redeemed screen.'] }
+              steps: ['At {merchant}, show the voucher\'s QR code to the staff.', 'Staff will scan it and your voucher will be redeemed and marked as used.'] }
 };
 // The 4 "How it works" steps for an event (plain text; {merchant} filled in)
 function vsHowSteps(ev) {
@@ -2697,7 +2695,7 @@ function vsHowSteps(ev) {
   return ['Select your vouchers and pay.',
           'Once payment is confirmed, your e-vouchers will be in My Purchase and a copy sent to your email. Each voucher has its own QR code.',
           'At ' + who + ', show the voucher\'s QR code to the staff. They scan it and your voucher is redeemed.',
-          'If the QR won\'t scan, tap Redeem on my phone and slide to redeem in front of the staff.'];
+          'If the QR won\'t scan, staff can type the 8-digit voucher number printed under it. Only the merchant\'s staff can redeem a voucher.'];
 }
 function vsMode(ev) { var m = ev && ev.redeemMode; return m === 'scan' || m === 'passcode' ? m : (m === 'self' ? 'scan' : 'passcode'); }
 function vsSecretFrom(text) {   // a scanned link (or an older COBEE1. code) → the secret
@@ -2798,6 +2796,14 @@ function vsUpgrade8(s) {
     s.orders.forEach(function (o) { if (o.eventId === 've1' && !o.outletId) o.outletId = o.buyer === 'Minh Cong' ? 'o2' : ve1.outlets[(n++) % 3].id; });
   }
   s.demo8 = true; vsSave(s); return s;
+}
+// Only merchant staff redeem vouchers: older demo events set to buyer self-redeem become scan-and-confirm
+function vsUpgrade9(s) {
+  s.events.forEach(function (ev) {
+    if (ev.redeemMode === 'self') ev.redeemMode = 'scan';
+    if (ev.tnc) ev.tnc = ev.tnc.map(function (t) { return /slide to redeem/i.test(t) ? 'Show the voucher at the counter; staff redeem it' : t; });
+  });
+  s.demo9 = true; vsSave(s); return s;
 }
 /* ═══ end co·bee VOUCHER STORE ═══ */
 
